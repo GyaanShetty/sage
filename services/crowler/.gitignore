@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local data / secrets (never commit)
+.test-data/
+*.sqlite
+*.sqlite3
+*.db
+.env
+.env.*
+
+# Node / desktop
+node_modules/
+dist/
+dist-ssr/
+desktop/src-tauri/target/
+*.local
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

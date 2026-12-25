@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Market Mentor",
+  "version": "0.1.0",
+  "description": "Side panel that reads the ticker on the page you're viewing and shows how it fits your portfolio. Read-only; never touches orders.",
+  "permissions": ["sidePanel", "activeTab", "scripting", "tabs"],
+  "host_permissions": [
+    "http://127.0.0.1:8787/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://kite.zerodha.com/*",
+        "https://www.screener.in/*",
+        "https://www.tradingview.com/*",
+        "https://www.moneycontrol.com/*",
+        "https://www.tickertape.in/*"
+      ],
+      "js": ["ticker.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": { "default_title": "Open Market Mentor panel" }
+}

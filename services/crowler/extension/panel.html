@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Market Mentor</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        background: #0d1117; color: #c9d1d9; margin: 0; padding: 14px;
+        font-size: 13px;
+      }
+      h1 { font-size: 14px; letter-spacing: .5px; margin: 0 0 10px; }
+      .sym { font-size: 20px; color: #58a6ff; }
+      .sym2 { color: #58a6ff; }
+      .muted { color: #8b949e; }
+      .card { border: 1px solid #21262d; border-radius: 8px; padding: 10px; margin-top: 10px; }
+      .label { color: #8b949e; font-size: 10px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+      a { color: #c9d1d9; text-decoration: none; }
+      a:hover { color: #58a6ff; }
+      .disclaimer { color: #8b949e; font-size: 10px; margin-top: 14px; border-top: 1px solid #21262d; padding-top: 8px; }
+      input#search {
+        width: 100%; box-sizing: border-box; background: #161b22; color: #c9d1d9;
+        border: 1px solid #21262d; border-radius: 6px; padding: 8px 10px; font: inherit;
+      }
+      input#search:focus { outline: none; border-color: #58a6ff; }
+      ul.hits { list-style: none; margin: 4px 0 0; padding: 0; }
+      ul.hits li {
+        display: flex; justify-content: space-between; padding: 6px 8px;
+        border-radius: 4px; cursor: pointer;
+      }
+      ul.hits li:hover { background: #161b22; }
+      .badge {
+        font-size: 9px; color: #3fb950; border: 1px solid #3fb950;
+        border-radius: 4px; padding: 1px 5px; margin-left: 6px;
+      }
+      .news-item { padding: 4px 0; border-bottom: 1px solid #21262d; }
+      .news-item:last-child { border-bottom: none; }
+    </style>
+  </head>
+  <body>
+    <h1>MARKET MENTOR</h1>
+    <input id="search" placeholder="Search any ticker — INFY, TATA, HDFC…" autocomplete="off" />
+    <ul id="hits" class="hits"></ul>
+    <div id="status" class="muted">
+      Search a ticker above, or open a stock page on Kite, Screener,
+      TradingView, Moneycontrol or Tickertape.
+    </div>
+    <div id="content"></div>
+    <div class="disclaimer">
+      Educational and decision-support tool, not SEBI-registered investment advice.
+      Reads only the ticker symbol from the page.
+    </div>
+    <script src="panel.js"></script>
+  </body>
+</html>

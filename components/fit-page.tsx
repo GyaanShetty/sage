@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { readLook } from "@/lib/look";
 
 /**
  * Make a page fit the screen, when that is an honest thing to do.
@@ -79,7 +80,9 @@ export function FitPage() {
 
     const clear = () => { main.style.zoom = ""; };
 
-    if (NEVER_FIT.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    // Fitting everything on one screen is what the terminal is for. The field
+    // look has type that is meant to be read at the size it was set.
+    if (readLook(document.cookie) === "field" || NEVER_FIT.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
       clear();
       return;
     }

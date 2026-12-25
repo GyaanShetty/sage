@@ -126,9 +126,9 @@ function Stocks({ size }: TileProps) {
   // His own come first; the market's extremes are company for them.
   const rows = [...o.mine, ...[0, 1, 2, 3, 4].flatMap((i) => [o.gainers[i], o.losers[i]])].filter((m, i, a) => m && a.findIndex((x) => x?.symbol === m.symbol) === i);
   return (
-    <div className="sk">
-      <div className="sk-top"><b className="fig">{Math.round((b.up / b.total) * 100)}%</b><span>of the NSE rose</span></div>
-      <div className="sk-bar" role="img" aria-label={`${b.up} up, ${b.flat} unchanged, ${b.down} down`}><i className="u" style={{ flexGrow: b.up }} /><i style={{ flexGrow: b.flat }} /><i className="d" style={{ flexGrow: b.down }} /></div>
+    <div className="stk">
+      <div className="stk-top"><b className="fig">{Math.round((b.up / b.total) * 100)}%</b><span>of the NSE rose</span></div>
+      <div className="stk-bar" role="img" aria-label={`${b.up} up, ${b.flat} unchanged, ${b.down} down`}><i className="u" style={{ flexGrow: b.up }} /><i style={{ flexGrow: b.flat }} /><i className="d" style={{ flexGrow: b.down }} /></div>
       {tall(size) && <ul>{rows.slice(0, 5).map((m) => <li key={m.symbol}><b>{m.symbol}</b><span className={m.changePct >= 0 ? "up" : "dn"}>{m.changePct >= 0 ? "+" : "−"}{Math.abs(m.changePct).toFixed(1)}%</span></li>)}</ul>}
     </div>
   );

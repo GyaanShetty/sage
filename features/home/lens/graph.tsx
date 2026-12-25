@@ -94,7 +94,8 @@ export function GraphLens({ data, find }: { data: Ontology; find: string }) {
     // The rings are named over the points, on a patch of ground, so the name wins.
     g.font = "500 11px " + family; g.textAlign = "center"; g.textBaseline = "middle";
     for (const ring of RINGS) {
-      if (narrow && ring.days < 30) continue;
+      // The outermost is the edge itself, and the edge has the kinds' names on it.
+      if (ring.days >= 365 || (narrow && ring.days !== 30)) continue;
       const y = cy + ry * radiusFor(ring.days) * grow, wide = g.measureText(ring.label).width + 12;
       g.globalAlpha = 0.85; g.fillStyle = ground; g.fillRect(cx - wide / 2, y - 8, wide, 16);
       g.globalAlpha = 0.95; g.fillStyle = dim; g.fillText(ring.label, cx, y);

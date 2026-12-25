@@ -56,7 +56,7 @@ export function TerrainLens({ data }: { data: Ontology }) {
   const ref = useCanvas(({ g, w, h, t, at, ink, still }) => {
     const narrow = w < 720;
     const steel = ink("steel"), bone = ink("bone"), dim = ink("steel-2"), ground = ink("panel"), pale = ink("ink-3");
-    const top = h * (narrow ? 0.34 : 0.3), bottom = h * 0.93;
+    const top = h * (narrow ? 0.34 : 0.3), bottom = h * (narrow ? 0.93 : 0.84);
     const rise = ease((t - 0.1) / 1.8);
     const lift = h * (narrow ? 0.2 : 0.27);
     const yOf = (r: number) => top + (bottom - top) * Math.pow(r / (ROWS - 1), 1.35);

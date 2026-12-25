@@ -63,7 +63,8 @@ html[data-look="field"] {
   --border-glass: var(--f-line); --border-glass-strong: var(--f-line-2);
   --lit-top: var(--f-line); --lit-side: var(--f-line); --lit-wash: transparent;
   --cast: none; --cast-hi: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
-  --signal: var(--f-steel); --signal-dim: rgba(163, 192, 199, 0.4); --signal-glow: transparent;
+  --signal: var(--f-steel); --signal-dim: rgba(163, 192, 199, 0.4); --signal-glow: transparent; --signal-faint: rgba(163, 192, 199, 0.08);
+  --sig: var(--f-steel); --sig-dim: rgba(163, 192, 199, 0.4); --sig-glow: transparent;
   --claret: var(--f-steel);
   --live: var(--f-ink); --live-dim: rgba(236, 238, 238, 0.4); --live-glow: transparent;
 
@@ -165,14 +166,16 @@ html[data-look="field"] button[title="Pages"] { display: none; }
   .fb { padding-right: 68px; }
 }
 
+/* A laptop. Everything on the rail has to be on it. */
+@media (min-width: 900px) and (max-height: 960px) { .fl a.fl-stop, .fl button.fl-stop { height: 34px; } .fl-gap { margin-block: 5px; } .fl-list { margin-top: 8px; } .fl-dot { top: 6px; } }
+@media (min-width: 900px) and (max-height: 800px) { .fl a.fl-stop, .fl button.fl-stop { height: 29px; } .fl-list { gap: 1px; } .fl-foot { gap: 1px; } }
 @media (max-width: 1180px) { .fb-quotes { display: none; } }
 @media (max-width: 899px) {
   .shellframe:has(.fl) { flex-direction: column-reverse; }
   .fl, .fl.wide { width: 100%; flex-direction: row; padding: 6px 8px calc(6px + var(--sab)); border-right: 0; border-top: 1px solid var(--f-line); }
   .fl-mark, .fl-gap, .fl-foot, .fl-stop.fl-wideonly { display: none !important; }
   .fl-list { flex-direction: row; margin: 0; justify-content: space-between; overflow: visible; }
-  .fl-list li { flex: 1; }
-  .fl a.fl-stop, .fl button.fl-stop { flex-direction: column; justify-content: center; gap: 4px; height: 48px; padding: 0; font-size: 11px; }
+  .fl a.fl-stop, .fl button.fl-stop { flex: 1 1 0; width: auto; min-width: 0; flex-direction: column; justify-content: center; gap: 4px; height: 48px; padding: 0; font-size: 11px; }
   .fl:not(.wide) .fl-t { opacity: 1; }
   .fl-stop.on { background: none; color: var(--f-ink); }
   .fl-stop.on svg { stroke-width: 2.4; }
@@ -186,3 +189,38 @@ html[data-look="field"] button[title="Pages"] { display: none; }
 /* In both bars, so it has to be legible in both. */
 .look-sw { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink-3); cursor: pointer; }
 .look-sw:hover { color: var(--ink); border-color: var(--line-2); }
+
+/* ── the other pages ──────────────────────────────────────────────────────────
+   Thirty screens were drawn for the terminal: tracked capitals in eight-pixel
+   monospace, hard corners, a red line sweeping down every wall. Their layout
+   is right and stays. This takes the costume off, in one place, instead of
+   thirty stylesheets learning about two looks. The three pages drawn for this
+   look are left alone. */
+
+html[data-look="field"] .wall { background-image: none; }
+html[data-look="field"] .wall::after { display: none; }
+html[data-look="field"] :is(.wall-shell, .deck) { background: none; }
+html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *, .cw, .cw *, .hbt, .hbt *)) {
+  letter-spacing: normal !important;
+  /* Tabular figures in this face come with a slashed zero. */
+  font-variant-numeric: normal !important;
+  font-feature-settings: normal !important;
+  text-shadow: none !important;
+}
+html[data-look="field"] main.hud-grid :is(h1, h2, h3):not(:is(.hm *, .cw *, .hbt *)) { letter-spacing: -0.015em !important; font-weight: 600; }
+html[data-look="field"] main.hud-grid h1:not(:is(.hm *, .cw *, .hbt *)) { font-size: clamp(26px, 2.6vw, 38px); font-weight: 500; letter-spacing: -0.025em !important; }
+
+html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *, .cw, .cw *, .hbt, .hbt *, .capitalize)) { text-transform: none !important; }
+
+/* One family, except that code is still code. */
+html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *, .cw, .cw *, .hbt, .hbt *, pre, pre *, code, samp, .cl-wrap textarea)),
+html[data-look="field"] main.hud-grid .cl-statement { font-family: var(--mono) !important; }
+html[data-look="field"] main.hud-grid :is(pre:not(.cl-statement), code, samp, .cl-wrap textarea) { font-family: var(--code) !important; }
+
+/* A panel is a panel wherever it was written. */
+html[data-look="field"] main.hud-grid :is(.border.p-3, .border.p-4, .border.p-5, .border.p-6, .bg-card, .pane, .wall-cell) {
+  border-radius: 12px; border-color: var(--f-line); background-color: var(--f-panel);
+}
+html[data-look="field"] main.hud-grid :is(button, input, select, textarea).border { border-radius: 8px; }
+html[data-look="field"] :is(.pane, .bg-card, .wall-cell)::before,
+html[data-look="field"] :is(.pane, .bg-card, .wall-cell)::after { display: none; }

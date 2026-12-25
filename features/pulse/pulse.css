@@ -1,0 +1,127 @@
+/* ══ PULSE ════════════════════════════════════════════════════════════════
+ *
+ * Read in one glance or not at all: the sentence at the top is the page, and
+ * everything under it is the reason. Red belongs to what is down. What only
+ * needs a look is white, what is fine is grey — and the marks differ in shape
+ * as well, so none of it depends on seeing the red.
+ */
+
+.pu {
+  --pu-rule: rgba(255, 255, 255, .08);
+  --pu-rule-hi: rgba(255, 255, 255, .18);
+  --pu-t1: #ffffff;
+  --pu-t2: rgba(255, 255, 255, .78);
+  --pu-t3: rgba(255, 255, 255, .56);
+  --pu-mono: var(--font-mono-f), ui-monospace, monospace;
+
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px 28px;
+  align-items: start;
+  padding: 20px 18px 40px;
+  max-width: 1500px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pu-top { grid-column: span 12; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.pu-top h1 { margin: 0; font-size: 30px; font-weight: 300; letter-spacing: -.01em; color: var(--pu-t1); }
+.pu-top h1.down { color: var(--down); }
+.pu-when { font-family: var(--pu-mono); font-size: 11px; color: var(--pu-t3); }
+
+.pu-quiet { grid-column: span 12; margin: 0; font-size: 14px; color: var(--pu-t3); }
+.pu-quiet.bad { color: var(--down); }
+
+/* ── what it leans on ───────────────────────────────────────────────── */
+
+.pu-systems { grid-column: span 5; border-top: 1px solid var(--pu-rule-hi); }
+.pu-line {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  column-gap: 12px; row-gap: 2px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--pu-rule);
+}
+.pu-mark {
+  width: 8px; height: 8px; margin-top: 6px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .4);
+}
+.pu-line.ok .pu-mark { background: rgba(255, 255, 255, .4); }
+.pu-line.watch .pu-mark { border: 2px solid var(--pu-t1); }
+.pu-line.down .pu-mark { background: var(--down); border-color: var(--down); border-radius: 0; }
+.pu-line h2 { margin: 0; font-size: 14px; font-weight: 500; color: var(--pu-t2); }
+.pu-line.down h2, .pu-line.watch h2 { color: var(--pu-t1); }
+.pu-line strong { font-family: var(--pu-mono); font-size: 12px; font-weight: 400; color: var(--pu-t3); text-align: right; }
+.pu-line.watch strong { color: var(--pu-t1); }
+.pu-line.down strong { color: var(--down); }
+.pu-line p { grid-column: 2; margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--pu-t3); }
+.pu-fix {
+  grid-column: 3; align-self: end; justify-self: end;
+  font-size: 12.5px; color: var(--pu-t1);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--pu-rule-hi);
+}
+.pu-fix:hover { text-decoration-color: currentColor; }
+
+/* ── the schedule ───────────────────────────────────────────────────── */
+
+.pu-jobs { grid-column: span 7; }
+.pu-hd { display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--pu-rule-hi); }
+.pu-hd h2 { margin: 0; font-size: 14px; font-weight: 500; color: var(--pu-t1); }
+.pu-hd span { font-size: 12px; color: var(--pu-t3); }
+.pu-jobs ul { margin: 0; padding: 0; list-style: none; }
+.pu-jobs li {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) 92px 46px minmax(0, 1.6fr) 32px;
+  align-items: center; gap: 12px;
+  min-height: 34px;
+  border-bottom: 1px solid var(--pu-rule);
+}
+.pu-job { font-size: 13px; color: var(--pu-t2); }
+.pu-every, .pu-at { font-family: var(--pu-mono); font-size: 11px; color: var(--pu-t3); }
+.pu-at { text-align: right; color: var(--pu-t2); }
+.pu-note {
+  font-size: 12px; color: var(--pu-t3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pu-jobs li.failed .pu-job { color: var(--pu-t1); }
+.pu-jobs li.failed .pu-note { color: var(--down); white-space: normal; padding: 6px 0; }
+.pu-jobs li.never .pu-job, .pu-jobs li.never .pu-at { color: var(--pu-t3); }
+.pu-run {
+  display: grid; place-items: center; width: 32px; height: 32px;
+  background: none; border: 0; cursor: pointer; color: var(--pu-t3);
+}
+.pu-run:hover:not(:disabled) { color: var(--pu-t1); }
+.pu-run:disabled { cursor: default; opacity: .5; }
+
+/* ── how to fix the two that need more than a click ─────────────────── */
+
+.pu-help { grid-column: span 6; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--pu-rule-hi); scroll-margin-top: 20px; }
+.pu-help h2 { margin: 0 0 6px; font-size: 14px; font-weight: 500; color: var(--pu-t1); }
+.pu-help p { margin: 0 0 10px; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--pu-t3); }
+.pu-help ol { margin: 0; padding-left: 18px; max-width: 62ch; font-size: 13px; line-height: 1.7; color: var(--pu-t2); list-style: decimal; }
+.pu-help code { font-family: var(--pu-mono); font-size: 12px; color: var(--pu-t1); overflow-wrap: anywhere; }
+.pu-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pu-btn {
+  display: inline-flex; align-items: center; gap: 6px; justify-self: start; white-space: nowrap;
+  padding: 8px 13px; background: none; border: 1px solid var(--pu-rule-hi); cursor: pointer;
+  font-size: 12.5px; color: var(--pu-t2);
+}
+.pu-btn:hover:not(:disabled) { color: var(--pu-t1); border-color: rgba(255, 255, 255, .4); }
+.pu-btn:disabled { opacity: .5; cursor: default; }
+.pu-help .pu-said { margin: 10px 0 0; color: var(--pu-t1); }
+.pu-help .pu-said.bad { color: var(--down); }
+
+.pu-spin { animation: pu-rot 1s linear infinite; }
+@keyframes pu-rot { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .pu-spin { animation: none } }
+
+@media (max-width: 1000px) {
+  .pu { gap: 12px 0; }
+  .pu-systems, .pu-jobs, .pu-help { grid-column: span 12; }
+  .pu-jobs { margin-top: 18px; }
+  .pu-jobs li { grid-template-columns: minmax(0, 1fr) auto 44px; gap: 2px 10px; padding: 8px 0; }
+  .pu-job { grid-column: 1; }
+  .pu-every { display: none; }
+  .pu-note { grid-column: 1 / span 2; grid-row: 2; }
+  .pu-jobs li.failed .pu-note { padding: 0; }
+  .pu-run { grid-column: 3; grid-row: 1 / span 2; width: 44px; height: 44px; }
+}

@@ -12,7 +12,8 @@ const LINES = [
   "KNOWLEDGE INDEX ........ ONLINE",
   "MARKET FEEDS ........... LIVE",
   "VOICE LINK ............. STANDBY",
-  "ALL SYSTEMS NOMINAL",
+  // It has checked nothing yet. /pulse has.
+  "BOOT COMPLETE",
 ];
 
 /** How long the finished wordmark holds before the dashboard comes up. */

@@ -1,5 +1,5 @@
 import {
-  Gauge,
+  HeartPulse,
   LayoutDashboard, Sunrise, MessageSquare, CandlestickChart, Briefcase, Wallet,
   FolderKanban, BookOpen, GraduationCap, Zap, Brain, Network, Bot, PenLine, LayoutGrid,
   Settings, Activity, ScrollText, BookMarked, Mail, Code2, PiggyBank,
@@ -50,6 +50,7 @@ export const PAGES: Item[] = [
   { href: "/board", label: "Boards", icon: PenLine, hint: "draw · note · attach", group: "MIND" },
   { href: "/health", label: "Health", icon: Activity, group: "MIND" },
 
+  { href: "/pulse", label: "Pulse", icon: HeartPulse, hint: "what's running", group: "MIND" },
   { href: "/settings", label: "Settings", icon: Settings, group: "MIND" },
 ];
 
@@ -72,5 +73,6 @@ export const ALIASES: Record<string, string> = {
   inbox: "/mail", email: "/mail", research: "/read", brief: "/read",
   capture: "/capture", dictate: "/capture", voice: "/capture", screenshot: "/capture",
   ramble: "/capture", jot: "/capture",
+  pulse: "/pulse", backup: "/pulse", heartbeat: "/pulse", clock: "/pulse", jobs: "/pulse", diagnostics: "/pulse", broken: "/pulse",
   exam: "/exam", test: "/exam", revision: "/exam", syllabus: "/exam", countdown: "/exam",
 };

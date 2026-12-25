@@ -17,6 +17,7 @@ import { HudLayer } from "@/components/hud-layer";
 import { GestureNav } from "@/features/gestures/gesture-nav";
 import { ErrorReporter } from "@/components/error-reporter";
 import { ReminderTicker } from "@/components/reminder-ticker";
+import { AppClock } from "@/components/app-clock";
 import { VoiceContinue } from "@/components/voice-continue";
 import { FrameRail } from "@/components/frame-rail";
 import { FitPage } from "@/components/fit-page";
@@ -29,6 +30,7 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
       <BootSequence />
       <BootBriefing />
       <ReminderTicker />
+      <AppClock />
       <VoiceContinue />
 
       {/* The rail is the frame: eight destinations, always on screen.

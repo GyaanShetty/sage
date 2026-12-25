@@ -37,6 +37,17 @@ function ConnectedBadge({ provider, onDone }: { provider: string; onDone: () => 
   );
 }
 
+function ConnectLink({ provider, expired }: { provider: string; expired: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      {expired && <span className="text-xs text-[var(--down)]">Signed out</span>}
+      <a href={`/api/integrations/${provider}`} className="bg-accent px-3.5 py-1.5 text-xs font-medium text-background">
+        {expired ? "Reconnect" : "Connect"}
+      </a>
+    </div>
+  );
+}
+
 export function SettingsView({
   googleConnected,
   googleConfigured,
@@ -44,6 +55,7 @@ export function SettingsView({
   spotifyConfigured,
   ticktickConnected = false,
   ticktickConfigured = false,
+  expired = [],
 }: {
   googleConnected: boolean;
   googleConfigured: boolean;
@@ -51,6 +63,8 @@ export function SettingsView({
   spotifyConfigured: boolean;
   ticktickConnected?: boolean;
   ticktickConfigured?: boolean;
+  /** Providers that were connected and have since been signed out. */
+  expired?: string[];
 }) {
   const router = useRouter();
   const refresh = () => router.refresh();
@@ -78,9 +92,7 @@ export function SettingsView({
             {googleConnected ? (
               <ConnectedBadge provider="google" onDone={refresh} />
             ) : googleConfigured ? (
-              <a href="/api/integrations/google" className="bg-accent px-3.5 py-1.5 text-xs font-medium text-background">
-                Connect
-              </a>
+              <ConnectLink provider="google" expired={expired.includes("google")} />
             ) : (
               <span className="text-xs text-subtle">Set GOOGLE_OAUTH_CLIENT_ID/SECRET to enable</span>
             )}
@@ -98,9 +110,7 @@ export function SettingsView({
             {spotifyConnected ? (
               <ConnectedBadge provider="spotify" onDone={refresh} />
             ) : spotifyConfigured ? (
-              <a href="/api/integrations/spotify" className="bg-accent px-3.5 py-1.5 text-xs font-medium text-background">
-                Connect
-              </a>
+              <ConnectLink provider="spotify" expired={expired.includes("spotify")} />
             ) : (
               <span className="text-xs text-subtle">Set SPOTIFY_CLIENT_ID/SECRET</span>
             )}
@@ -117,9 +127,7 @@ export function SettingsView({
             {ticktickConnected ? (
               <ConnectedBadge provider="ticktick" onDone={refresh} />
             ) : ticktickConfigured ? (
-              <a href="/api/integrations/ticktick" className="bg-accent px-3.5 py-1.5 text-xs font-medium text-background">
-                Connect
-              </a>
+              <ConnectLink provider="ticktick" expired={expired.includes("ticktick")} />
             ) : (
               <span className="text-xs text-subtle">Set TICKTICK_CLIENT_ID/SECRET</span>
             )}

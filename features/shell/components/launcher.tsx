@@ -212,18 +212,6 @@ export function Launcher() {
     };
   }, [go]);
 
-  // ⌘K / Ctrl-K from anywhere, the shortcut everyone already knows.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((s) => !s);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   const indexOf = (item: Item) => matches.indexOf(item);
 
   const Tile = ({ item }: { item: Item }) => {

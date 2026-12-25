@@ -8,27 +8,27 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-async function connected(provider: string): Promise<boolean> {
+/** Provider → its status. Three states, because "signed out by itself" and
+ *  "never connected" call for different words. */
+async function connections(): Promise<Record<string, string>> {
   const { data } = await db
     .from("Integration")
-    .select("id")
-    .eq("userId", DEFAULT_USER_ID)
-    .eq("provider", provider)
-    .eq("status", "active")
-    .maybeSingle();
-  return !!data;
+    .select("provider, status")
+    .eq("userId", DEFAULT_USER_ID);
+  return Object.fromEntries((data ?? []).map((r) => [r.provider as string, r.status as string]));
 }
 
 export default async function SettingsPage() {
-  const [google, spotify, ticktick] = await Promise.all([connected("google"), connected("spotify"), connected("ticktick")]);
+  const status = await connections();
   return (
     <SettingsView
-      googleConnected={google}
+      googleConnected={status.google === "active"}
       googleConfigured={!!process.env.GOOGLE_OAUTH_CLIENT_ID}
-      spotifyConnected={spotify}
+      spotifyConnected={status.spotify === "active"}
       spotifyConfigured={!!process.env.SPOTIFY_CLIENT_ID}
-      ticktickConnected={ticktick}
+      ticktickConnected={status.ticktick === "active"}
       ticktickConfigured={!!process.env.TICKTICK_CLIENT_ID}
+      expired={Object.keys(status).filter((p) => status[p] === "expired")}
     />
   );
 }

@@ -19,12 +19,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { asArray } from "@/lib/as-array";
+import { usePulse } from "@/features/pulse/use-pulse";
 
 interface Check { key: string; set: boolean; note: string }
 interface Preflight {
   verdict: string;
   database: string;
-  heartbeat: { healthy: boolean; ageMinutes: number | null };
   required: Check[];
 }
 
@@ -47,7 +47,6 @@ export function HealthBanner() {
           const out: string[] = [];
           if (d.database !== "ok") out.push("the database is not answering");
           for (const c of asArray<Check>(d.required)) if (!c.set) out.push(`${c.key} is not set`);
-          if (!d.heartbeat?.healthy) out.push("nothing is driving the clock — no reminders or alerts will fire");
           setFaults(out);
         })
         .catch(() => {});
@@ -55,18 +54,24 @@ export function HealthBanner() {
     return () => clearTimeout(id);
   }, []);
 
-  if (!faults.length) return null;
+  // What is configured is one question and what is alive is another. Only what
+  // is down gets a place here; what merely needs a look can wait for the page.
+  const { pulse } = usePulse();
+  const dead = (pulse?.lines ?? []).filter((l) => l.state === "down").map((l) => `${l.label}: ${l.value.toLowerCase()}`);
+  const all = [...faults, ...dead];
+
+  if (!all.length) return null;
 
   return (
     <div className="hb" role="status">
       <AlertTriangle className="size-3.5" strokeWidth={1.75} aria-hidden />
       <span className="hb-t">
-        {faults.length === 1 ? "SAGE is missing something:" : `SAGE is missing ${faults.length} things:`}
+        {all.length === 1 ? "SAGE needs one thing:" : `SAGE needs ${all.length} things:`}
       </span>
       {/* The faults themselves, not a count — "1 problem" makes you go and look
           to find out whether it is the one you already know about. */}
-      <span className="hb-d">{faults.slice(0, 3).join(" · ")}{faults.length > 3 ? ` · +${faults.length - 3} more` : ""}</span>
-      <Link href="/settings#diagnostics" className="hb-a">DIAGNOSTICS →</Link>
+      <span className="hb-d">{all.slice(0, 3).join(" · ")}{all.length > 3 ? ` · +${all.length - 3} more` : ""}</span>
+      <Link href="/pulse" className="hb-a">PULSE →</Link>
     </div>
   );
 }

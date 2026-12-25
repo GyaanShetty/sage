@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { APP_CREED, TZ } from "@/lib/config";
+import { usePulse } from "@/features/pulse/use-pulse";
 
 /**
  * The frame around the workspace.
@@ -46,6 +47,12 @@ export function FrameRail({ edge }: { edge: "top" | "bottom" }) {
   // The route, as a coordinate. "/" is the dashboard rather than an empty label.
   const route = (pathname === "/" ? "dashboard" : pathname.replace(/^\//, "")).toUpperCase();
 
+  // NOMINAL was printed here unconditionally, through seven weeks of dead
+  // calendar. It has to be earned now.
+  const { pulse, failed } = usePulse();
+  const down = pulse?.lines.filter((l) => l.state === "down").length ?? 0;
+  const status = failed ? "NO ANSWER" : !pulse ? "····" : down ? `${down} DOWN` : "NOMINAL";
+
   return (
     <div className={`frame-rail ${edge}`} aria-hidden="true">
       {edge === "top" ? (
@@ -58,7 +65,7 @@ export function FrameRail({ edge }: { edge: "top" | "bottom" }) {
         </>
       ) : (
         <>
-          <span className="fr-k">STATUS</span><span className="fr-sig">NOMINAL</span>
+          <span className="fr-k">STATUS</span><span className={failed || down ? "fr-sig" : "fr-v"}>{status}</span>
           <span className="fr-rule" />
           {/* The creed from his identity sheet. The one field on this rail
               that is not a measurement, which is why it sits apart and

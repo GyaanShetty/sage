@@ -163,6 +163,18 @@ export const JOBS: ScheduledJob[] = [
     },
   },
   {
+    // Hourly is plenty for noticing that something died, and it only speaks
+    // when something newly has.
+    name: "watchdog",
+    label: "Watch for faults",
+    everyMin: 60,
+    maxMs: 20_000,
+    run: async () => {
+      const { runWatchdog } = await import("./pulse-read");
+      return runWatchdog();
+    },
+  },
+  {
     // The day's close only means anything at the day's close, so neither this
     // nor the digest is marked catchUp.
     name: "close-day",
@@ -319,6 +331,9 @@ export const JOBS: ScheduledJob[] = [
     catchUp: true,
     needsMs: 20_000,
     run: async () => {
+      // Pulse has a line for "no backup is set up". A job that was never asked
+      // to do anything has not failed at it.
+      if (!process.env.BACKUP_REPO) return { skipped: "BACKUP_REPO is not set" };
       const { runBackup } = await import("./backup");
       const r = await runBackup();
       return r.ok ? { rows: r.rows } : { ok: false, error: r.error };

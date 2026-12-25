@@ -1,0 +1,36 @@
+.hbt { padding: 28px clamp(16px, 3vw, 44px) 80px; max-width: 1360px; }
+.hbt-head { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; }
+.hbt-head h1 { margin: 0; font-size: clamp(30px, 4vw, 48px); font-weight: 500; letter-spacing: -0.025em; line-height: 1.05; }
+.hbt-head form { display: flex; gap: 8px; flex: 0 1 520px; }
+.hbt-head :is(input, select, button) { height: 42px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 400 14px/1 var(--mono); padding: 0 13px; }
+.hbt-head input { flex: 1; min-width: 0; }
+.hbt-head button { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: var(--deep); font-weight: 600; border-color: transparent; cursor: pointer; }
+.hbt-head button:disabled { opacity: 0.4; cursor: default; }
+.hbt-list { list-style: none; margin: 0; padding: 0; }
+.hbt-list li { display: grid; grid-template-columns: auto minmax(120px, 1fr) 92px 62px auto auto; gap: 20px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
+.hbt-tick { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--line-2); background: none; color: transparent; display: grid; place-items: center; cursor: pointer; transition: background-color 0.15s, transform 0.15s; }
+.hbt-tick svg { width: 20px; }
+.hbt-tick:hover { border-color: var(--ink); color: var(--ink-4); }
+.hbt-tick:active { transform: scale(0.92); }
+.hbt-tick.on { background: var(--ink); border-color: var(--ink); color: var(--deep); }
+.hbt-what b { display: block; font-size: 17px; font-weight: 600; }
+.hbt-what span, .hbt-run span { font-size: 13px; color: var(--ink-3); }
+.hbt-run b { display: block; font-size: 30px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
+.hbt-run.dim b { color: var(--ink-4); }
+.hbt-year { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; }
+.hbt-year button { padding: 0; border: 0; border-radius: 2px; background: var(--panel-hi); cursor: pointer; }
+.hbt-year button:hover:not(:disabled) { outline: 1px solid var(--ink-3); }
+.hbt-year button.on { background: var(--signal); }
+.hbt-year button:disabled { opacity: 0.3; cursor: default; }
+.hbt-x { border: 0; background: none; color: var(--ink-4); padding: 10px; cursor: pointer; border-radius: 8px; }
+.hbt-x:hover { color: var(--ink); background: var(--panel); }
+.hbt-note { color: var(--ink-3); max-width: 60ch; }
+.hbt-err { color: var(--down); }
+@media (max-width: 960px) {
+  .hbt-list li { grid-template-columns: auto 1fr auto auto; gap: 14px; }
+  .hbt-run.dim { display: none; }
+  .hbt-year { grid-column: 1 / -1; grid-row: 2; overflow: hidden; justify-content: end; }
+  .hbt-head form { flex: 1 1 100%; flex-wrap: wrap; }
+  .hbt-head input { flex: 1 1 100%; }
+  .hbt-head select { flex: 1; }
+}

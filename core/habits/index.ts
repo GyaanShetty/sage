@@ -97,17 +97,16 @@ export function nudgeFor(states: HabitState[]): string | null {
   return risk.length === 1 ? lead : `${lead} ${risk.length - 1} more open.`;
 }
 
-/** The one habit he means, or nothing when it could be two. "read" is enough
- *  for "Read 20 pages" as long as only one habit has that word in it. */
+const FILLER = new Set("a an and at did do done finished for from had i in it just my of on some the to today went with".split(" "));
+
+/** The one habit he means, or nothing when it could be two. "Did the leetcode"
+ *  is enough for "One LeetCode"; "read" is not enough when two habits read. */
 export function findHabit<T extends { name: string }>(all: T[], said: string): T | null {
   const words = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  const want = words(said);
-  if (!want.length) return null;
-  const exact = all.filter((h) => words(h.name).join(" ") === want.join(" "));
-  if (exact.length === 1) return exact[0];
-  const near = all.filter((h) => {
-    const has = words(h.name);
-    return want.every((w) => has.includes(w)) || has.every((w) => want.includes(w));
-  });
-  return near.length === 1 ? near[0] : null;
+  const same = all.filter((h) => words(h.name).join(" ") === words(said).join(" "));
+  if (same.length === 1) return same[0];
+  const want = new Set(words(said).filter((w) => !FILLER.has(w)));
+  const scored = all.map((h) => ({ h, n: words(h.name).filter((w) => want.has(w)).length })).sort((a, b) => b.n - a.n);
+  if (!scored.length || !scored[0].n || scored[1]?.n === scored[0].n) return null;
+  return scored[0].h;
 }

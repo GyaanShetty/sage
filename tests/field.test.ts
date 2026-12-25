@@ -195,6 +195,7 @@ test("a habit is found by a word of its name, never guessed between two", () => 
   const all = ["Read 20 pages", "Gym", "One LeetCode", "Read the news"].map((name) => ({ name }));
   assert.equal(findHabit(all, "leetcode")?.name, "One LeetCode");
   assert.equal(findHabit(all, "went to the gym")?.name, "Gym");
+  assert.equal(findHabit(all, "I did the leetcode today")?.name, "One LeetCode");
   assert.equal(findHabit(all, "read"), null, "two habits have that word");
   assert.equal(findHabit(all, "Read the news")?.name, "Read the news");
   assert.equal(findHabit(all, "swim"), null);

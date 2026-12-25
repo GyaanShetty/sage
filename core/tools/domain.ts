@@ -43,6 +43,25 @@ async function events<T>(type: string, limit = 50): Promise<T[]> {
 }
 
 export const domainTools = {
+  stock_market: tool({
+    description:
+      "The Indian stock market (NSE) from SAGE's own crawler: how many companies rose and fell, the biggest movers, today's market headlines, and one company's last closing price. Use for any question about Indian shares or how the market did. Facts only: report them, never recommend buying or selling.",
+    inputSchema: z.object({
+      symbol: z.string().max(25).optional().describe("NSE symbol such as INFY, for one company. Leave out for the whole market."),
+    }),
+    execute: async ({ symbol }) => {
+      const { overview, ticker } = await import("@/core/crowler/client");
+      try {
+        if (symbol) return { ok: true, company: await ticker(symbol), note: "Change is from open to close." };
+        const o = await overview(5);
+        if (o.status !== "ready") return { ok: false, error: o.status === "empty" ? "The crawler has collected nothing yet." : "The stock crawler is not running." };
+        return { ok: true, breadth: o.breadth, rose: o.gainers, fell: o.losers, his: o.mine, headlines: o.news.slice(0, 8).map((n) => ({ title: n.title, source: n.source, at: n.at })), note: "Change is from open to close." };
+      } catch (e) {
+        return { ok: false, error: (e as Error).message };
+      }
+    },
+  }),
+
   // ── Career ──────────────────────────────────────────────────────────────
   career_pipeline: tool({
     description:

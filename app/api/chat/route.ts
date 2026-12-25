@@ -8,6 +8,7 @@ import {
 } from "ai";
 import { nativeTools } from "@/core/tools/native";
 import { planningTools } from "@/core/tools/planning";
+import { domainTools } from "@/core/tools/domain";
 import { getModel } from "@/infrastructure/llm";
 import {
   getThreadSummary,
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
     model,
     system: SYSTEM_PROMPT + nowBlock + renderMemoryBlock(memories) + summaryBlock,
     messages: await convertToModelMessages(contextMessages),
-    tools: { ...nativeTools, ...planningTools },
+    tools: { ...nativeTools, ...planningTools, stock_market: domainTools.stock_market },
     stopWhen: stepCountIs(12),
   });
 

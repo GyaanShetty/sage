@@ -246,6 +246,23 @@ export const JOBS: ScheduledJob[] = [
     },
   },
   {
+    // The exchange publishes the day's file in the early evening. The crawler
+    // can keep its own timetable, but only if whoever hosts it switched that
+    // on; asking costs one request and it skips what it already has.
+    name: "stocks",
+    label: "Collect the day's share prices",
+    everyMin: DAILY,
+    hours: [19, 24],
+    needsMs: 25_000,
+    maxMs: 55_000,
+    run: async () => {
+      if (!process.env.CROWLER_URL) return { skipped: "no crawler set up" };
+      const { refresh } = await import("@/core/crowler/client");
+      const r = await refresh();
+      return { prices: r.prices, news: r.news };
+    },
+  },
+  {
     // Cheap, idempotent, and catches a session logged during the day.
     name: "hevy",
     label: "Workout sync",

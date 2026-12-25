@@ -25,6 +25,7 @@ const healthy: PulseInput = {
   backup: { configured: true, takenAt: ago(60 * 5), rows: 900, error: null, drill: { ok: true, at: ago(60 * 24), problems: [] } },
   ai: { keys: 5, healthy: 5 },
   push: { configured: true, devices: 2 },
+  crowler: { configured: true, up: true, date: NOW.toISOString().slice(0, 10) },
 };
 const line = (input: PulseInput, key: string) => assess(input, NOW).find((l) => l.key === key)!;
 

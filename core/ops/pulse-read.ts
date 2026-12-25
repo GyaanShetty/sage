@@ -1,6 +1,7 @@
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { modelKeyStatus, refreshKeys } from "@/infrastructure/llm";
 import { sendPush } from "@/infrastructure/push";
+import { crowlerHealth } from "@/core/crowler/client";
 import { lastBackup, lastDrill } from "./backup";
 import { readClock, readRuns } from "./heartbeat";
 import { JOBS } from "./jobs";
@@ -25,13 +26,14 @@ const CREDENTIALS: Record<string, string> = {
 };
 
 export async function readPulse(now = new Date()): Promise<Pulse> {
-  const [clock, runs, connections, devices, backup, drill] = await Promise.all([
+  const [clock, runs, connections, devices, backup, drill, crowler] = await Promise.all([
     readClock(),
     readRuns(),
     db.from("Integration").select("provider, status, expiresAt, refreshToken").eq("userId", DEFAULT_USER_ID),
     db.from("Event").select("id", { count: "exact", head: true }).eq("userId", DEFAULT_USER_ID).eq("type", "push.subscription"),
     lastBackup().catch(() => null),
     lastDrill().catch(() => null),
+    crowlerHealth(),
     refreshKeys().catch(() => {}),
   ]);
   if (connections.error) throw new Error(connections.error.message);
@@ -56,6 +58,7 @@ export async function readPulse(now = new Date()): Promise<Pulse> {
     },
     ai: { keys: keys.length, healthy: keys.filter((k) => k.healthy).length },
     push: { configured: !!process.env.VAPID_PUBLIC_KEY && !!process.env.VAPID_PRIVATE_KEY, devices: devices.count ?? 0 },
+    crowler,
   }, now);
   lines.push(jobsLine(jobs, now));
 

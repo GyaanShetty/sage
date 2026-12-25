@@ -37,6 +37,8 @@ export interface PulseInput {
   };
   ai: { keys: number; healthy: number };
   push: { configured: boolean; devices: number };
+  /** `date` is the trading day its newest prices are from. */
+  crowler: { configured: boolean; up: boolean; date: string | null };
 }
 
 const MIN = 60_000;
@@ -130,6 +132,21 @@ function backupLine(b: PulseInput["backup"], now: Date): PulseLine {
   };
 }
 
+/** A long weekend with a holiday against it is five days without a price. */
+const PRICES_STALE = 6 * DAY;
+
+function crowlerLine(c: PulseInput["crowler"], now: Date): PulseLine {
+  const base = { key: "crowler", label: "Stock Crowler" };
+  const open = { label: "Open", href: "/crowler" };
+  if (!c.configured) return { ...base, state: "off", value: "Not set up", detail: "Set CROWLER_URL once it is running somewhere.", fix: open };
+  if (!c.up) return { ...base, state: "down", value: "Not answering", detail: "No share prices, movers or company lookups." };
+  if (!c.date) return { ...base, state: "watch", value: "Empty", detail: "Running, with nothing collected yet.", fix: open };
+  const age = now.getTime() - new Date(`${c.date}T10:00:00Z`).getTime();
+  return age > PRICES_STALE
+    ? { ...base, state: "watch", value: `${span(age)} old`, detail: "Running, but the evening collection has stopped.", fix: open }
+    : { ...base, state: "ok", value: "Running", detail: `Prices from ${c.date}.` };
+}
+
 export function assess(input: PulseInput, now = new Date()): PulseLine[] {
   const { ai, push } = input;
   return [
@@ -146,6 +163,7 @@ export function assess(input: PulseInput, now = new Date()): PulseLine[] {
       : push.devices === 0
         ? { key: "push", label: "Notifications", state: "watch", value: "No device", detail: "Nothing is signed up to receive them.", fix: { label: "Turn on", href: "/settings" } }
         : { key: "push", label: "Notifications", state: "ok", value: `${push.devices} device${push.devices === 1 ? "" : "s"}`, detail: "Signed up for push." },
+    crowlerLine(input.crowler, now),
   ];
 }
 

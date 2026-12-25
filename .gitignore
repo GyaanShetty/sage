@@ -52,3 +52,7 @@ next-env.d.ts
 
 # Session scratch — never part of the app.
 scratchpad/
+
+# python
+__pycache__/
+*.pyc

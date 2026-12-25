@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import { logTaskDone } from "@/core/tasks/done";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { embedText, toVectorLiteral } from "@/infrastructure/embeddings";
 import { searchKnowledge } from "@/core/knowledge/search";
@@ -79,7 +80,10 @@ export const nativeTools = {
         .ilike("title", `%${titleContains}%`)
         .limit(1);
       if (!data?.length) return { ok: false, error: "No matching open task" };
-      await db.from("Task").update({ status: "done" }).eq("id", data[0].id);
+      const { error } = await db.from("Task").update({ status: "done" }).eq("id", data[0].id);
+      // "Done, sir" about a task that is still open is worse than an error.
+      if (error) return { ok: false, error: error.message };
+      await logTaskDone({ id: data[0].id as string, title: data[0].title as string });
       return { ok: true, completed: data[0].title };
     },
   }),

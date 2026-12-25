@@ -1,6 +1,7 @@
 import { generateText } from "ai";
 import { getModel } from "@/infrastructure/llm";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
+import { shippedSince } from "@/core/tasks/done";
 import { TZ, tzHour, startOfTodayUtc, OWNER } from "@/lib/config";
 
 function tzDay(d = new Date()): string {
@@ -30,15 +31,14 @@ export async function maybeSaveDailyDigest(): Promise<boolean> {
   if (already) return false;
 
   const since = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
-  const [{ data: doneTasks }, { data: notes }, { data: memories }, { data: searches }] =
+  const [done, { data: notes }, { data: memories }, { data: searches }] =
     await Promise.all([
-      db.from("Task").select("title").eq("userId", DEFAULT_USER_ID).eq("status", "done").gte("updatedAt", since).limit(20),
+      shippedSince(since, 20).catch(() => [] as string[]),
       db.from("Note").select("title").eq("userId", DEFAULT_USER_ID).gte("updatedAt", since).limit(20),
       db.from("Memory").select("content").eq("userId", DEFAULT_USER_ID).gte("createdAt", since).limit(20),
       db.from("Event").select("payload").eq("userId", DEFAULT_USER_ID).eq("type", "search").gte("createdAt", since).limit(20),
     ]);
 
-  const done = (doneTasks ?? []).map((t) => t.title);
   const noteTitles = (notes ?? []).map((n) => n.title).filter(Boolean);
   const learned = (memories ?? []).map((m) => m.content);
   const queries = (searches ?? [])

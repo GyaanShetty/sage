@@ -106,7 +106,7 @@ export async function gatherSignals(days = 7): Promise<Signals> {
     memoriesAdded, notes, retired,
     automationRuns, briefs,
   ] = await Promise.all([
-    db.from("Task").select("id", { count: "exact", head: true }).eq("userId", DEFAULT_USER_ID).eq("status", "done").gte("updatedAt", since),
+    countEvents("task.done", since),
     db.from("Task").select("id", { count: "exact", head: true }).eq("userId", DEFAULT_USER_ID).neq("status", "done").neq("status", "cancelled"),
     db.from("Task").select("id", { count: "exact", head: true }).eq("userId", DEFAULT_USER_ID).neq("status", "done").neq("status", "cancelled").lt("dueAt", nowIso).not("dueAt", "is", null),
     db.from("Task").select("id", { count: "exact", head: true }).eq("userId", DEFAULT_USER_ID).gte("createdAt", since),
@@ -142,7 +142,7 @@ export async function gatherSignals(days = 7): Promise<Signals> {
   return {
     days,
     tasks: {
-      done: doneTasks.count ?? 0, open: openTasks.count ?? 0,
+      done: doneTasks, open: openTasks.count ?? 0,
       overdue: overdueTasks.count ?? 0, created: createdTasks.count ?? 0,
     },
     career: {

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { getTaskMeta, setTaskMeta, toggleTaskTimer } from "@/core/tasks/meta";
 import { linksFor } from "@/core/links/graph";
+import { logTaskDone, unlogTaskDone } from "@/core/tasks/done";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,8 +49,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (p.priority !== undefined) row.priority = p.priority;
   if (p.dueAt !== undefined) row.dueAt = p.dueAt;
   if (Object.keys(row).length > 0) {
-    const { error } = await db.from("Task").update(row).eq("id", id).eq("userId", DEFAULT_USER_ID);
+    const { data: saved, error } = await db.from("Task").update(row)
+      .eq("id", id).eq("userId", DEFAULT_USER_ID).select("title").maybeSingle();
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    if (p.status === "done" && saved) await logTaskDone({ id, title: saved.title as string });
+    else if (p.status !== undefined) await unlogTaskDone(id);
   }
 
   if (p.timer === "toggle") {

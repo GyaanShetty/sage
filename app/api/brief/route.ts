@@ -39,7 +39,9 @@ export async function GET(req: Request) {
     recentBriefs("brief.generated", 4),
   ]);
 
-  const { text } = await generateText({
+  let text = "";
+  try {
+    ({ text } = await generateText({
     model,
     prompt: `You are SAGE, the user's chief of staff. Write a 2-3 sentence brief on where his day stands. Warm, direct, no fluff, no headers, no lists, and do NOT open with a greeting — jump straight into what matters most.
 
@@ -48,7 +50,12 @@ Lead with whatever is most pressing: an overdue task, the next commitment, a sha
 ${describeDay(picture)}
 
 Headlines right now: ${headlines.map((h) => h.title).slice(0, 6).join(" | ") || "feeds quiet"}${noRepeatClause(previous)}`,
-  });
+    }));
+  } catch (e) {
+    // No key, or every key spent. The panel has a line for "no brief yet"; it
+    // had nothing for a 500, and neither did the console it filled with them.
+    return NextResponse.json({ ok: true, data: { text: null, reason: (e as Error).message.slice(0, 160) } });
+  }
 
   await db.from("Event").insert({
     id: crypto.randomUUID(),

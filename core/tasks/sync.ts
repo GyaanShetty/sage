@@ -42,6 +42,7 @@
  * left alone where he can see it.
  */
 
+import { logTaskDone } from "./done";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import {
   getTickTickTasks,
@@ -314,6 +315,7 @@ export async function syncTasks(): Promise<SyncReport> {
     } else if (d.complete === "sage") {
       await db.from("Task").update({ status: "done" })
         .eq("id", s.id).eq("userId", DEFAULT_USER_ID);
+      await logTaskDone({ id: s.id, title: s.title });
       report.completedInSage++;
     }
 

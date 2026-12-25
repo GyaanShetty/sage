@@ -62,7 +62,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
+    // The script below sets data-density before React wakes up, which is the
+    // whole point of it — so this one element is expected to differ.
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         {/*
           Density, applied before the first paint.

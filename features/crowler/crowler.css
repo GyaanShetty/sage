@@ -64,3 +64,26 @@
   .cw-rs form { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .cw .spin { animation: none; } }
+
+/* ── in the terminal ──────────────────────────────────────────────────────────
+   Same page, a third of the height: rows instead of rounded blocks, and the
+   figures in the face the rest of the terminal uses. */
+html[data-look="terminal"] .cw { padding: 14px 16px 40px; max-width: none; font-variant-numeric: tabular-nums; }
+html[data-look="terminal"] .cw h1 { font: 400 20px/1.2 var(--mono); letter-spacing: 0; }
+html[data-look="terminal"] .cw h2 { font: 400 10px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+html[data-look="terminal"] .cw :is(input, select, button, pre, .cw-co, .cw-find ul, .cw-mix div, .cw-bar i) { border-radius: 0; }
+html[data-look="terminal"] .cw :is(input, select) { height: 32px; font-size: 12px; }
+html[data-look="terminal"] .cw-find > svg { top: 8px; }
+html[data-look="terminal"] .cw-find ul { top: 34px; padding: 0; } html[data-look="terminal"] .cw-find li button { padding: 7px 10px; font-size: 12px; }
+html[data-look="terminal"] .cw :is(.cw-go, .cw-act, .cw-rs form > button, .cw-next button) { height: 32px; padding: 0 12px; border: 1px solid var(--line-2); background: none; color: var(--ink); font: 400 11px/1 var(--mono); }
+html[data-look="terminal"] .cw :is(.cw-go, .cw-act, .cw-rs form > button, .cw-next button):hover:not(:disabled) { border-color: var(--ink); }
+html[data-look="terminal"] .cw-head { align-items: center; gap: 10px 32px; margin-bottom: 8px; } html[data-look="terminal"] .cw-head p { margin-top: 4px; font: 400 11px/1.5 var(--mono); }
+html[data-look="terminal"] .cw-floor { height: 116px; margin: 8px 0 14px; }
+html[data-look="terminal"] :is(.cw-main, .cw-lists) { gap: 18px; } html[data-look="terminal"] .cw-main.with { grid-template-columns: minmax(0, 1fr) 300px; }
+html[data-look="terminal"] .cw-mv ol { margin-top: 5px; } html[data-look="terminal"] .cw-mv li button { padding: 4px 0; font-size: 11.5px; } html[data-look="terminal"] .cw-mv b { font-weight: 400; } html[data-look="terminal"] .cw-mv em { font-size: 10px; } html[data-look="terminal"] .cw-bar i { height: 6px; }
+html[data-look="terminal"] .cw-co { gap: 10px; padding: 12px; border: 1px solid var(--line-2); } html[data-look="terminal"] .cw-px b { font: 300 28px/1 var(--mono); letter-spacing: 0; } html[data-look="terminal"] .cw-co dl div { padding: 5px 0; font-size: 11.5px; }
+html[data-look="terminal"] .cw-hl { margin-top: 20px; } html[data-look="terminal"] .cw-news li { padding: 6px 0; } html[data-look="terminal"] .cw-news a { font-size: 12.5px; font-weight: 400; } html[data-look="terminal"] .cw-news span { margin-top: 2px; font: 400 10px/1.4 var(--mono); }
+html[data-look="terminal"] .cw-tabs button { padding: 6px 9px; font: 400 10.5px/1 var(--mono); }
+html[data-look="terminal"] .cw-two { margin-top: 24px; gap: 28px; } html[data-look="terminal"] :is(.cw-rs, .cw-ln) { gap: 9px; }
+html[data-look="terminal"] .cw :is(.cw-note, .cw-md) { font-size: 12.5px; line-height: 1.5; } html[data-look="terminal"] .cw-mix { height: 58px; } html[data-look="terminal"] .cw-mix b { font: 400 16px/1.2 var(--mono); }
+html[data-look="terminal"] .cw-ln fieldset button { padding: 7px 10px; font-size: 12px; } html[data-look="terminal"] .cw-end { margin-top: 24px !important; }

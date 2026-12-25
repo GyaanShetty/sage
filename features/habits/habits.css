@@ -34,3 +34,16 @@
   .hbt-head input { flex: 1 1 100%; }
   .hbt-head select { flex: 1; }
 }
+
+/* ── in the terminal ────────────────────────────────────────────────────────── */
+html[data-look="terminal"] .hbt { padding: 14px 16px 40px; max-width: none; font-variant-numeric: tabular-nums; }
+html[data-look="terminal"] .hbt-head { align-items: center; margin-bottom: 10px; } html[data-look="terminal"] .hbt-head h1 { font: 400 20px/1.2 var(--mono); letter-spacing: 0; }
+html[data-look="terminal"] .hbt-head :is(input, select, button) { height: 32px; border-radius: 0; font-size: 12px; } html[data-look="terminal"] .hbt-head button { background: none; color: var(--ink); border-color: var(--line-2); font-weight: 400; }
+html[data-look="terminal"] .hbt-list li { grid-template-columns: auto minmax(120px, 1fr) 100px 54px auto auto; gap: 14px; padding: 8px 0; }
+html[data-look="terminal"] .hbt-tick { width: 26px; height: 26px; border-width: 1px; border-radius: 0; } html[data-look="terminal"] .hbt-tick svg { width: 14px; }
+html[data-look="terminal"] .hbt-what b { font-size: 13px; font-weight: 400; } html[data-look="terminal"] :is(.hbt-what, .hbt-run) span { font: 400 10.5px/1.4 var(--mono); }
+html[data-look="terminal"] .hbt-run b { font: 300 20px/1.1 var(--mono); letter-spacing: 0; }
+html[data-look="terminal"] .hbt-year { grid-template-rows: repeat(7, 8px); grid-auto-columns: 8px; gap: 2px; } html[data-look="terminal"] .hbt-year button { border-radius: 0; } html[data-look="terminal"] .hbt-year button.on { background: var(--ink-2); }
+@media (max-width: 960px) {
+  html[data-look="terminal"] .hbt-list li { grid-template-columns: auto 1fr auto auto; } html[data-look="terminal"] .hbt-tick { width: 40px; height: 40px; }
+}

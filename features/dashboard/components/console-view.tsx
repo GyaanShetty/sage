@@ -55,6 +55,7 @@ import { ActivityTile } from "./activity-tile";
 import { ReadinessTile } from "./readiness-tile";
 import { TZ, APP_NAME } from "@/lib/config";
 import type { EventRow, TaskRow } from "./command-view";
+import { HabitsPane, NsePane } from "./nse-habits";
 import "../console.css";
 
 const clock = (d: Date) =>
@@ -168,6 +169,8 @@ export function ConsoleView({
           <button className="cns-mi on">Console</button>
           <button className="cns-mi" onClick={onWall}>Wall</button>
           <Link className="cns-mi" href="/markets">Markets</Link>
+          <Link className="cns-mi cns-more" href="/crowler">NSE</Link>
+          <Link className="cns-mi cns-more" href="/habits">Habits</Link>
           <Link className="cns-mi" href="/study">Study</Link>
           <Link className="cns-mi" href="/workspace">Board</Link>
           <Link className="cns-mi" href="/gods-eye">God&rsquo;s Eye</Link>
@@ -196,11 +199,12 @@ export function ConsoleView({
           <TileGuard name="SITREP"><div className="wall-cell"><SitrepBand compact /></div></TileGuard>
           <TileGuard name="AGENDA"><AgendaPanel n={1} events={events} /></TileGuard>
           <TileGuard name="CALENDAR"><MiniCalendar n={2} events={events} /></TileGuard>
-          <TileGuard name="TRAINING"><TrainingTile n={3} events={events} /></TileGuard>
+          <TileGuard name="HABITS"><HabitsPane n={3} /></TileGuard>
+          <TileGuard name="TRAINING"><TrainingTile n={4} events={events} /></TileGuard>
           <TileGuard name="DIRECTIVES">
-            <DirectivesPanel n={4} tasks={tasks} setTasks={setTasks} />
+            <DirectivesPanel n={5} tasks={tasks} setTasks={setTasks} />
           </TileGuard>
-          <TileGuard name="INBOX"><GmailPanel n={5} /></TileGuard>
+          <TileGuard name="INBOX"><GmailPanel n={6} /></TileGuard>
         </div>
       </section>
 
@@ -257,18 +261,19 @@ export function ConsoleView({
           {/* The morning read leads: it is the one thing on this rail
               written for today specifically, and by the afternoon it is
               the only thing here that has stopped being true. */}
-          <TileGuard name="MORNING"><MorningTile n={6} /></TileGuard>
-          <TileGuard name="BRIEF"><BriefTile n={7} /></TileGuard>
-          <TileGuard name="DOCKET"><Docket n={8} /></TileGuard>
-          <TileGuard name="PROGRESS"><ProgressPanel n={9} /></TileGuard>
-          <TileGuard name="MARKETS"><MarketsList n={10} limit={8} /></TileGuard>
-          <TileGuard name="ACTIVITY"><ActivityTile n={11} /></TileGuard>
+          <TileGuard name="MORNING"><MorningTile n={7} /></TileGuard>
+          <TileGuard name="BRIEF"><BriefTile n={8} /></TileGuard>
+          <TileGuard name="DOCKET"><Docket n={9} /></TileGuard>
+          <TileGuard name="PROGRESS"><ProgressPanel n={10} /></TileGuard>
+          <TileGuard name="MARKETS"><MarketsList n={11} limit={8} /></TileGuard>
+          <TileGuard name="NSE"><NsePane n={12} /></TileGuard>
+          <TileGuard name="ACTIVITY"><ActivityTile n={13} /></TileGuard>
           {/* Last, because it is the panel you want to stop needing. It
               sits directly under Activity on purpose: an empty activity
               band and the reason for it, one after the other. */}
-          <TileGuard name="READINESS"><ReadinessTile n={12} /></TileGuard>
-          <TileGuard name="HOTTOPICS"><HotTopics n={13} /></TileGuard>
-          <TileGuard name="MORNINGWIRE"><MorningWire n={14} /></TileGuard>
+          <TileGuard name="READINESS"><ReadinessTile n={14} /></TileGuard>
+          <TileGuard name="HOTTOPICS"><HotTopics n={15} /></TileGuard>
+          <TileGuard name="MORNINGWIRE"><MorningWire n={16} /></TileGuard>
         </div>
       </section>
 

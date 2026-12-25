@@ -14,11 +14,11 @@ spite of them, which is most of what makes it interesting.
 
 ## What it actually does
 
-**The home page** — One picture of everything you have put in, with four ways
-to look at it: every record by kind and age, SAGE's own parts, the Earth right
-now, and half a year of your hours. Under it, a board of tiles you can move,
-resize, recolour and put away. The original wall of terminal panes is still
-there, one switch away.
+**The home page** — A terminal: control on the left, live screens in the middle,
+intelligence on the right, the day along the bottom, all on one screen. A wall
+of every pane is one click away. There is a second, roomier look too, with one
+picture of everything you have put in and a board of tiles you can rearrange;
+the button in the top bar switches.
 
 **Capture** — Talk at it for two minutes, or drop in a screenshot. It sorts the
 result into tasks, reminders, memories, expenses, decisions, questions and

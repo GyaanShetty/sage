@@ -7,7 +7,7 @@ import { readLook, setLook, type Look } from "@/lib/look";
 const never = () => () => {};
 
 export function useLook(): Look {
-  return useSyncExternalStore(never, () => readLook(document.cookie), () => "field");
+  return useSyncExternalStore(never, () => readLook(document.cookie), () => "terminal");
 }
 
 /** Mounted in one look and absent in the other — absent rather than hidden,
@@ -19,7 +19,7 @@ export function OnlyLook({ is, children }: { is: Look; children: ReactNode }) {
 /** The way across, in both bars, naming where it goes. */
 export function LookSwitch() {
   const field = useLook() === "field";
-  const to = field ? "Terminal look" : "New look";
+  const to = field ? "Terminal look" : "Field look";
   const Icon = field ? SquareTerminal : LayoutDashboard;
   return (
     <button className="look-sw" onClick={() => setLook(field ? "terminal" : "field")} aria-label={to} title={to}>

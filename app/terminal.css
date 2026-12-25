@@ -531,3 +531,22 @@
 .mw-vchan { font-family: var(--mono); font-size: 7.5px; letter-spacing: .16em; color: var(--ink-label); }
 .mw-out { color: var(--ink-label); flex: none; opacity: 0; transition: opacity .15s var(--ease); }
 .wire-row:hover .mw-out { opacity: 1; }
+
+/* ── the rail and the pages tab, side by side ───────────────────────────────
+   The tab predates the rail and sat on top of it, over whichever stop was
+   halfway down. Every page already keeps a gutter for it; it goes there. */
+@media (min-width: 641px) {
+  .shellframe:has(> .rail:not(.rail-offwide)) button[title="Pages"] { left: 78px; }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .shellframe:has(> .rail:not(.rail-offwide)) button[title="Pages"] { left: 56px; }
+}
+/* Ten stops on a laptop. */
+@media (min-width: 641px) and (max-height: 820px) { .rail-stop { padding-block: 7px; } }
+@media (max-width: 640px) {
+  .rail-wide { display: none; }
+  .rail-stop { justify-content: center; }
+  /* Down beside the mic, which the pages already leave room for. Halfway up
+     the screen it stood on the tick boxes. */
+  button[title="Pages"] { top: auto; bottom: calc(84px + var(--sab)); translate: none; }
+}

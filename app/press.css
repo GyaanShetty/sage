@@ -2131,9 +2131,9 @@ body::before { background: repeating-linear-gradient(to bottom, rgba(0,0,0,.1) 0
 /* The wall's way back to the console. Pinned rather than in the flow: as a
    grid child it would take a row of its own and push the hero down. */
 .wall-back {
-  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%);
   z-index: 60; cursor: pointer;
-  padding: 6px 14px; border-radius: 999px;
+  padding: 6px 14px; border-radius: 0;
   background: rgba(13, 13, 13, .92); border: 1px solid var(--sig-dim);
   backdrop-filter: blur(8px);
   font-family: var(--font-disp), sans-serif; font-size: var(--t-micro);
@@ -2141,6 +2141,7 @@ body::before { background: repeating-linear-gradient(to bottom, rgba(0,0,0,.1) 0
   transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
 .wall-back:hover { color: var(--sig); border-color: var(--sig); }
+@media (max-width: 640px) { .wall-back { bottom: calc(94px + var(--sab)); } }
 
 /* ── pictures ─────────────────────────────────────────────────────────── */
 

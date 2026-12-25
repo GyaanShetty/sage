@@ -727,6 +727,17 @@ main.hud-grid:has(.console) { padding: 0; overflow: hidden; display: block; }
  */
 main.hud-grid:has(.console) > *,
 main.hud-grid:has(.console) > * > * { height: 100%; min-height: 0; }
+/* The health strip shares that box. Two things at full height is one of them
+   pushed off the bottom of the screen, and it was the day and the status bar. */
+main.hud-grid :has(> .console) { display: flex; flex-direction: column; }
+main.hud-grid :has(> .console) > .console { flex: 1; height: auto; }
+main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding: 4px 10px; }
+/* The pages tab, cut down to the bezel it sits on. At its full width it covers
+   the first inch of whatever panel is behind it, tick boxes included. */
+@media (min-width: 1120px) {
+  .shellframe:has(.console) button[title="Pages"] { width: 18px; padding: 14px 0; display: grid; place-items: center; }
+  .shellframe:has(.console) button[title="Pages"] svg { width: 13px; }
+}
 
 /* ══ NARROW ═══════════════════════════════════════════════════════════════ */
 
@@ -737,8 +748,9 @@ main.hud-grid:has(.console) > * > * { height: 100%; min-height: 0; }
   main.hud-grid:has(.console) { overflow-y: auto; }
   main.hud-grid:has(.console) > *,
   main.hud-grid:has(.console) > * > * { height: auto; }
+  main.hud-grid :has(> .console) > .console,
   .console {
-    height: auto; overflow: visible;
+    flex: none; height: auto; overflow: visible;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 22px 46vh auto auto auto 19px;
     grid-template-areas: "top" "stage" "foot" "left" "right" "bar";
@@ -1142,88 +1154,99 @@ main.hud-grid:has(.console) > * > * { height: 100%; min-height: 0; }
 
 /* ══ THE MARKETS BOARD ════════════════════════════════════════════════════ */
 
-.console .mk { display: flex; flex-direction: column; gap: 6px; }
+/* The same pane stands on the wall, which has none of the console's tokens.
+   Unstyled, its 72px sparks filled the pane and two prices were all you got. */
+.wall {
+  --cns-rule: rgba(255, 255, 255, .075);
+  --cns-t1: #ffffff; --cns-t2: rgba(255, 255, 255, .72); --cns-t3: rgba(255, 255, 255, .5); --cns-t4: rgba(255, 255, 255, .24);
+  --cns-red: #e5484d; --cns-green: #4cc38a;
+  --cns-mono: var(--font-mono-f), ui-monospace, monospace;
+  --cns-micro: 10px; --cns-small: 11.5px;
+}
+.wall .mk { padding: 8px 12px; }
+
+:is(.console, .wall) .mk { display: flex; flex-direction: column; gap: 6px; }
 
 /* Breadth: the whole board's direction as one bar. */
-.console .mk-breadth { display: flex; align-items: center; gap: 8px; }
-.console .mk-br-bar {
+:is(.console, .wall) .mk-breadth { display: flex; align-items: center; gap: 8px; }
+:is(.console, .wall) .mk-br-bar {
   flex: 1; display: flex; height: 4px; min-width: 0;
   background: rgba(255, 255, 255, .06);
 }
 /* A 1px surface gap between the two fills so the boundary is a drawn edge
    rather than two colours touching. */
-.console .mk-br-bar i { display: block; height: 100%; }
-.console .mk-br-bar i.up { background: var(--cns-green); }
-.console .mk-br-bar i.down { background: var(--cns-red); margin-left: 1px; }
-.console .mk-br-k {
+:is(.console, .wall) .mk-br-bar i { display: block; height: 100%; }
+:is(.console, .wall) .mk-br-bar i.up { background: var(--cns-green); }
+:is(.console, .wall) .mk-br-bar i.down { background: var(--cns-red); margin-left: 1px; }
+:is(.console, .wall) .mk-br-k {
   flex: none;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
   letter-spacing: .08em; font-variant-numeric: tabular-nums;
 }
-.console .mk-br-k b { font-weight: 500; }
-.console .mk-br-k b.up { color: var(--cns-green); }
-.console .mk-br-k b.down { color: var(--cns-red); }
+:is(.console, .wall) .mk-br-k b { font-weight: 500; }
+:is(.console, .wall) .mk-br-k b.up { color: var(--cns-green); }
+:is(.console, .wall) .mk-br-k b.down { color: var(--cns-red); }
 
-.console .mk-rows { display: flex; flex-direction: column; }
-.console .mk-row {
+:is(.console, .wall) .mk-rows { display: flex; flex-direction: column; }
+:is(.console, .wall) .mk-row {
   display: grid;
   grid-template-columns: 56px 72px minmax(0, 1fr) 34px 54px;
   align-items: center; gap: 7px;
   padding: 3px 0;
   border-top: 1px solid var(--cns-rule);
 }
-.console .mk-rows .mk-row:first-child { border-top: 0; }
-.console .mk-sym {
+:is(.console, .wall) .mk-rows .mk-row:first-child { border-top: 0; }
+:is(.console, .wall) .mk-sym {
   font-family: var(--cns-mono); font-size: var(--cns-micro);
   letter-spacing: .12em; text-transform: uppercase; color: var(--cns-t2);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.console .mk-spark { width: 72px; height: 22px; display: block; }
-.console .mk-spark-empty { width: 72px; height: 22px; display: block; }
+:is(.console, .wall) .mk-spark { width: 72px; height: 22px; display: block; }
+:is(.console, .wall) .mk-spark-empty { width: 72px; height: 22px; display: block; }
 /* The open. Everything above this line is gain, which is the whole reason
    the spark is filled rather than a line. */
-.console .mk-open {
+:is(.console, .wall) .mk-open {
   stroke: rgba(255, 255, 255, .22); stroke-width: 1;
   stroke-dasharray: 2 3; vector-effect: non-scaling-stroke;
 }
-.console .mk-price {
+:is(.console, .wall) .mk-price {
   text-align: right;
   font-family: var(--cns-mono); font-size: var(--cns-small);
   color: var(--cns-t1); font-variant-numeric: tabular-nums;
 }
 /* The move, as a length on one shared scale — the biggest mover is the
    longest bar, with no decimals to compare. */
-.console .mk-move {
+:is(.console, .wall) .mk-move {
   display: block; height: 3px; background: rgba(255, 255, 255, .06);
 }
-.console .mk-move i { display: block; height: 100%; }
-.console .mk-move i.up { background: var(--cns-green); }
-.console .mk-move i.down { background: var(--cns-red); }
-.console .mk-pct {
+:is(.console, .wall) .mk-move i { display: block; height: 100%; }
+:is(.console, .wall) .mk-move i.up { background: var(--cns-green); }
+:is(.console, .wall) .mk-move i.down { background: var(--cns-red); }
+:is(.console, .wall) .mk-pct {
   text-align: right;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
   font-variant-numeric: tabular-nums;
 }
-.console .mk-pct.up { color: var(--cns-green); }
-.console .mk-pct.down { color: var(--cns-red); }
-.console .mk-pct.flat { color: var(--cns-t4); }
+:is(.console, .wall) .mk-pct.up { color: var(--cns-green); }
+:is(.console, .wall) .mk-pct.down { color: var(--cns-red); }
+:is(.console, .wall) .mk-pct.flat { color: var(--cns-t4); }
 
 /* ── the news flow ──────────────────────────────────────────────────── */
 
-.console .hf { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px; }
-.console .hf-bars { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
-.console .hf-b { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.console .hf-b i { display: block; width: 100%; background: rgba(255, 255, 255, .14); }
-.console .hf-b.on i { background: var(--cns-t2); }
+:is(.console, .wall) .hf { display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px; }
+:is(.console, .wall) .hf-bars { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+:is(.console, .wall) .hf-b { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+:is(.console, .wall) .hf-b i { display: block; width: 100%; background: rgba(255, 255, 255, .14); }
+:is(.console, .wall) .hf-b.on i { background: var(--cns-t2); }
 /* The current hour is still filling, so it is outlined rather than solid —
    a short last bar is "so far", not "quiet". */
-.console .hf-b.now i { outline: 1px solid var(--cns-red); outline-offset: 0; }
-.console .hf-sc {
+:is(.console, .wall) .hf-b.now i { outline: 1px solid var(--cns-red); outline-offset: 0; }
+:is(.console, .wall) .hf-sc {
   display: flex; justify-content: space-between; align-items: baseline;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
   letter-spacing: .12em; text-transform: uppercase; color: var(--cns-t4);
 }
-.console .hf-n { color: var(--cns-t3); font-variant-numeric: tabular-nums; }
+:is(.console, .wall) .hf-n { color: var(--cns-t3); font-variant-numeric: tabular-nums; }
 
 /* ══ READINESS ════════════════════════════════════════════════════════════ */
 

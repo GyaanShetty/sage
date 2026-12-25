@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { DashHero } from "@/features/dashboard/components/dash-hero";
+import { HabitsPane, NsePane } from "./nse-habits";
 import "../command.css";
 import "../wall.css";
 import { ExpandModal } from "@/components/expand-modal";
@@ -127,6 +129,12 @@ export function CommandView({
 
   return (
     <div className="wall-shell">
+      {/* The way back. Without it the wall is a one-way door, which is
+          how a view toggle becomes a trap. On the body, because the page
+          transition leaves a filter on its wrapper and `fixed` inside a
+          filter is fixed to something that scrolls. The wall is only ever
+          chosen after mount, so there is always a body. */}
+      {createPortal(<button className="wall-back" onClick={() => pick("console")}>← Console</button>, document.body)}
       {/*
         Pages, not one wall.
         Twenty-nine panes on one screen was dense in panes and sparse in
@@ -154,10 +162,6 @@ export function CommandView({
         what these panes actually contain.
       */}
         <div className="wall-pack has-hero">
-          {/* The way back. Without it the wall is a one-way door, which is
-              how a view toggle becomes a trap. */}
-          <button className="wall-back" onClick={() => pick("console")}>← Console</button>
-
           {/* The band the eye lands on before it starts reading numbers. It
               pays for its height by taking eight tiles off this wall — the
               biometrics, sky, clocks, spend, focus and task-rhythm readouts
@@ -252,6 +256,10 @@ export function CommandView({
           <div className="t-3x4"><TileGuard name="BOARD"><BoardPanel n={10} /></TileGuard></div>
           <div className="t-3x4"><TileGuard name="LEETCODE"><CodeTile n={11} /></TileGuard></div>
           <div className="t-3x4"><TileGuard name="STUDY"><StudyTile n={12} /></TileGuard></div>
+
+          {/* The whole exchange, read once after the close. */}
+          <div className="t-12x4"><TileGuard name="NSE"><NsePane n={21} wide /></TileGuard></div>
+          <div className="t-12x2"><TileGuard name="HABITS"><HabitsPane n={22} wide /></TileGuard></div>
 
           {/* 11 · 12 — the evening: the budget, what went out, logging what
               just went out. Subscriptions had the third slot and lost it: it

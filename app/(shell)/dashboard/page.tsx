@@ -11,8 +11,8 @@ import { LOOK_COOKIE, lookFrom } from "@/lib/look";
  *
  * The field look opens on the picture: everything SAGE holds, drawn, with the
  * instruments and the board under it. The terminal look opens on the wall of
- * thirty panes. The wall was replaced once before and he asked for it back the
- * same day, so it is a choice now and not a casualty.
+ * thirty panes. The terminal is the default: it has been replaced twice and
+ * asked for back both times.
  */
 export const metadata: Metadata = {
   title: "Home",

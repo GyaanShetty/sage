@@ -9,7 +9,8 @@
  * what the reference does and what makes it read as a terminal rather than a
  * page.
  *
- * Eight destinations, not thirty. Everything else stays reachable through
+ * Ten destinations, not thirty, and eight on a phone, where the bar is
+ * already full. Everything else stays reachable through
  * the command palette; a rail that lists every page is a menu, and a menu is
  * the thing this replaces.
  *
@@ -23,13 +24,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Home, LineChart, Radar, Map, ListTodo, Bot, Database, SlidersHorizontal, CircleUser,
+  Home, LineChart, Radar, Map, ListTodo, Bot, Database, SlidersHorizontal, CircleUser, ScanSearch, Repeat,
   type LucideIcon,
 } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
 import { sound } from "@/lib/sound";
 
-interface Stop { href: string; label: string; icon: LucideIcon }
+interface Stop { href: string; label: string; icon: LucideIcon; wide?: boolean }
 
 /*
  * The label is the page's own name, not a second one.
@@ -42,9 +43,11 @@ interface Stop { href: string; label: string; icon: LucideIcon }
 const STOPS: Stop[] = [
   { href: "/dashboard", label: "COMMAND", icon: Home },
   { href: "/markets", label: "MARKETS", icon: LineChart },
+  { href: "/crowler", label: "STOCKS", icon: ScanSearch, wide: true },
   { href: "/sitrep", label: "SITREP", icon: Radar },
   { href: "/atlas", label: "MAPS", icon: Map },
   { href: "/workspace", label: "WORKSPACE", icon: ListTodo },
+  { href: "/habits", label: "HABITS", icon: Repeat, wide: true },
   { href: "/agents", label: "AGENT", icon: Bot },
   { href: "/memory", label: "MEMORY", icon: Database },
   { href: "/settings", label: "SETTINGS", icon: SlidersHorizontal },
@@ -66,7 +69,7 @@ export function NavRail() {
         {STOPS.map((s) => {
           const on = path === s.href || path.startsWith(`${s.href}/`);
           return (
-            <li key={s.href}>
+            <li key={s.href} className={s.wide ? "rail-wide" : undefined}>
               <Link
                 href={s.href}
                 className={`rail-stop${on ? " on" : ""}`}

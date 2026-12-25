@@ -2007,7 +2007,7 @@ test("the cron tick budgets every step and stops before the platform does", asyn
   );
 
   // No step may go back to a bare `.catch()`, which is what caused the outage.
-  assert.ok(!/\.catch\(\(\) =>/.test(src), "cron steps must go through deadline.step, not .catch()");
+  assert.ok(!/\.catch\(\(\) =>/.test(src), "cron steps must run inside the beat's budget, not a .catch()");
 });
 
 // ── Machine authentication ─────────────────────────────────────────────────
@@ -5779,7 +5779,7 @@ test("the briefing can be generated off a cron, not only off a request", async (
   assert.doesNotMatch(core, /NextResponse|req\.url|req\.headers/,
     "the generator must not depend on a request object");
   // And the heartbeat actually calls it.
-  const beat = fs.readFileSync("app/api/beat/route.ts", "utf8");
+  const beat = fs.readFileSync("core/ops/jobs.ts", "utf8");
   assert.match(beat, /name: "briefing"/);
   assert.match(beat, /generateDebrief\(\)/);
 });

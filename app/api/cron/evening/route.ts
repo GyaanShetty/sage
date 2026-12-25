@@ -1,36 +1,29 @@
 import { NextResponse } from "next/server";
-import { closeHealthDay } from "@/core/health/daily";
-import { syncHevy } from "@/core/health/hevy";
-import { runBackup, lastBackup } from "@/core/ops/backup";
+import { beat } from "@/core/ops/heartbeat";
+import { JOBS } from "@/core/ops/jobs";
 import { machineAuth } from "@/lib/security";
 
-export const maxDuration = 60;
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+const BUDGET_MS = 280_000;
 
 /**
- * The 9pm tick (15:30 UTC = 21:00 IST).
+ * The evening floor: 15:30 UTC, 21:00 IST.
  *
- * Separate from the morning cron because the point is the hour: closing the
- * day out at nine only means anything if it happens at nine. The morning job
- * runs at 03:00 UTC and would report on a day barely started.
+ * Separate from the morning cron because the hour is the point. The learning
+ * log, the day's close, the Sunday review and the evening nudges all have
+ * windows that only this tick falls inside; for months it ran two of the five
+ * and the morning cron was asked, daily and pointlessly, for the rest.
  */
 export async function GET(req: Request) {
   if (!machineAuth(req)) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
-
-  const closed = await closeHealthDay().catch(() => null);
-  // Catches an evening session before the day is written off as untrained.
-  const hevy = await syncHevy().catch(() => ({ ok: false, added: 0, updated: 0 }));
-
-  // A weekly copy of everything, off-site. Driven from here because this is
-  // the only tick of the day that is guaranteed to run on the free plan; the
-  // Cloudflare heartbeat takes it over when configured. Skipped if a backup
-  // was taken in the last six days, so it costs nothing on the other nights.
-  const previous = await lastBackup().catch(() => null);
-  const backup = !previous || previous.ageDays >= 6
-    ? await runBackup().catch((e: Error) => ({ ok: false, error: e.message }))
-    : { ok: true, skipped: `last backup was ${previous.ageDays}d ago` };
-
-  return NextResponse.json({ ok: true, closed, hevy, backup });
+  try {
+    const result = await beat(JOBS, { by: "vercel", catchUp: true, budgetMs: BUDGET_MS });
+    return NextResponse.json({ ok: true, data: result });
+  } catch (e) {
+    return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 503 });
+  }
 }

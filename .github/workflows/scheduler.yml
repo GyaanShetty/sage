@@ -8,8 +8,12 @@ name: SAGE scheduler
 # Each window is 3h wide server-side, so Actions' scheduling drift is fine.
 #
 # Repo setup (Settings → Secrets and variables → Actions):
-#   • SAGE_URL     = https://your-app.vercel.app   (variable OR secret)
 #   • CRON_SECRET  = same value as the Vercel env var  (secret preferred)
+#   • SAGE_URL     = https://your-app.vercel.app   (variable OR secret).
+#                    Optional: falls back to the website set on the repo.
+#
+# GitHub only runs schedules from the repository's DEFAULT branch, so a change
+# to this file does nothing until it lands there.
 
 # ── where SAGE_URL comes from ────────────────────────────────────────────
 #
@@ -21,6 +25,13 @@ name: SAGE scheduler
 # calling nothing, because the URL was not where the workflow looked. A
 # deployment URL is not sensitive, so accepting it from either place costs
 # nothing and removes a failure mode that looks identical to success.
+#
+# With neither set, the repo's own "Website" field is used. It already holds the
+# deployment URL and only someone with admin on the repo can change it, which is
+# the same person who could change the variable.
+
+permissions:
+  contents: read
 
 on:
   schedule:
@@ -38,8 +49,9 @@ jobs:
     steps:
       - name: Hit /api/cron
         run: |
+          SAGE_URL="${SAGE_URL:-$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.homepage // empty' || true)}"
           if [ -z "${SAGE_URL}" ]; then
-            echo "::error title=SAGE_URL missing::Set SAGE_URL as a repository variable OR secret (Settings -> Secrets and variables -> Actions)"; exit 1
+            echo "::error title=SAGE_URL missing::Set SAGE_URL as a repository variable OR secret (Settings -> Secrets and variables -> Actions), or fill in the repo's Website field"; exit 1
           fi
           code=$(curl -sS -m 120 -o /tmp/out -w "%{http_code}" \
             -X GET "${SAGE_URL%/}/api/cron" -H "authorization: Bearer ${CRON_SECRET}") || code=000
@@ -49,6 +61,7 @@ jobs:
             exit 1
           fi
         env:
+          GH_TOKEN: ${{ github.token }}
           SAGE_URL: ${{ vars.SAGE_URL || secrets.SAGE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET || vars.CRON_SECRET }}
 
@@ -72,11 +85,12 @@ jobs:
     steps:
       - name: Hit /api/beat
         run: |
+          SAGE_URL="${SAGE_URL:-$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.homepage // empty' || true)}"
           if [ -z "${SAGE_URL}" ]; then
-            echo "::error title=SAGE_URL missing::The clock is not running. Set SAGE_URL as a repository variable OR secret (Settings -> Secrets and variables -> Actions)"; exit 1
+            echo "::error title=SAGE_URL missing::The clock is not running. Set SAGE_URL as a repository variable OR secret (Settings -> Secrets and variables -> Actions), or fill in the repo's Website field"; exit 1
           fi
           code=$(curl -sS -m 120 -o /tmp/out -w "%{http_code}" \
-            -X GET "${SAGE_URL%/}/api/beat" -H "authorization: Bearer ${CRON_SECRET}") || code=000
+            -X GET "${SAGE_URL%/}/api/beat?by=github" -H "authorization: Bearer ${CRON_SECRET}") || code=000
           echo "HTTP $code"; head -c 600 /tmp/out || true
           # `|| true` used to swallow this. A job that reports success whether
           # or not SAGE was reached is worse than no job: it is a green tick
@@ -86,5 +100,6 @@ jobs:
             exit 1
           fi
         env:
+          GH_TOKEN: ${{ github.token }}
           SAGE_URL: ${{ vars.SAGE_URL || secrets.SAGE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET || vars.CRON_SECRET }}

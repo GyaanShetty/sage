@@ -244,29 +244,33 @@ async function systemLine(): Promise<SitrepLine | null> {
   const keys = modelKeyStatus();
   const healthy = keys.filter((k) => k.healthy).length;
 
-  const { data: beat } = await db
-    .from("Event").select("payload")
-    .eq("userId", DEFAULT_USER_ID).eq("type", "ops.lastrun")
-    .order("createdAt", { ascending: false }).limit(1).maybeSingle();
-
-  // The reminders job runs every minute when the heartbeat is alive, so its
-  // last-run time is the most sensitive pulse available.
-  const last = (beat?.payload as Record<string, string> | null)?.reminders;
-  const silentMin = last ? Math.round((Date.now() - new Date(last).getTime()) / 60_000) : null;
-
-  const beatDead = silentMin !== null && silentMin > 30;
+  const { readClock, clockState } = await import("@/core/ops/heartbeat");
+  const clock = clockState(await readClock());
   const noKeys = keys.length > 0 && healthy === 0;
+
+  /*
+   * A heartbeat that was never set up used to land here as "Nominal", with
+   * "heartbeat not configured" in the small print. It is the same outage as
+   * one that has stopped: no reminder arrives in either case. This line was
+   * green for as long as the clock had been missing.
+   */
+  const said = {
+    running: { value: "Nominal", detail: `beat ${clock.ageMin}m ago`, level: "ok" },
+    "app-only": { value: "Awake while open", detail: "no clock behind the app", level: "watch" },
+    "daily-only": { value: "Twice a day", detail: "no clock — reminders arrive late", level: "alert" },
+    stopped: { value: "Clock stopped", detail: `silent ${sinceMinutes(clock.ageMin)}`, level: "alert" },
+    never: { value: "No clock", detail: "nothing is driving reminders", level: "alert" },
+  }[clock.state] as { value: string; detail: string; level: Level };
 
   return {
     key: "system",
     label: "SAGE",
-    value: noKeys ? "Out of quota" : beatDead ? "Heartbeat silent" : "Nominal",
-    detail: noKeys
-      ? `all ${keys.length} keys cooling`
-      : silentMin === null
-        ? "heartbeat not configured"
-        : `beat ${silentMin}m ago`,
-    level: noKeys || beatDead ? "alert" : "ok",
-    href: "/settings",
+    ...(noKeys ? { value: "Out of quota", detail: `all ${keys.length} keys cooling`, level: "alert" as Level } : said),
+    href: "/pulse",
   };
+}
+
+function sinceMinutes(min: number | null): string {
+  if (min === null) return "";
+  return min < 90 ? `${min}m` : min < 48 * 60 ? `${Math.round(min / 60)}h` : `${Math.round(min / 1440)}d`;
 }

@@ -74,9 +74,10 @@ export async function GET() {
   let keys = 0;
   let lastBeat: string | null = null;
   let beatAgeMin: number | null = null;
+  let heartbeatHealthy = false;
 
   try {
-    const { db, DEFAULT_USER_ID } = await import("@/infrastructure/db/supabase");
+    const { db } = await import("@/infrastructure/db/supabase");
     const { error } = await db.from("Event").select("id", { head: true, count: "exact" }).limit(1);
     database = error ? `error: ${error.message.slice(0, 120)}` : "ok";
 
@@ -84,30 +85,19 @@ export async function GET() {
     const { listKeys } = await import("@/core/ops/keys");
     keys = (await listKeys().catch(() => [])).length;
 
-    // The heartbeat keeps one row: a map of job name → when it last ran. Its
-    // own createdAt is when that row was first written, which would report a
-    // heartbeat that died months ago as perfectly healthy — so the freshest
-    // timestamp inside the payload is the one that means anything.
-    const { data } = await db
-      .from("Event").select("payload")
-      .eq("userId", DEFAULT_USER_ID).eq("type", "ops.lastrun")
-      .order("createdAt", { ascending: false }).limit(1).maybeSingle();
-
-    const runs = Object.values((data?.payload ?? {}) as Record<string, string>)
-      .map((iso) => new Date(iso).getTime())
-      .filter((t) => Number.isFinite(t));
-    if (runs.length) {
-      lastBeat = new Date(Math.max(...runs)).toISOString();
-      beatAgeMin = Math.round((Date.now() - Math.max(...runs)) / 60_000);
-    }
+    // Not simply "did anything run lately": an open tab ticks itself, and two
+    // crons a day are not a clock. clockState knows the difference.
+    const { readClock, clockState } = await import("@/core/ops/heartbeat");
+    const beats = await readClock();
+    const clock = clockState(beats);
+    heartbeatHealthy = clock.state === "running";
+    beatAgeMin = clock.ageMin;
+    lastBeat = beats.map((b) => b.at).sort().at(-1) ?? null;
   } catch (e) {
     database = `error: ${(e as Error).message.slice(0, 120)}`;
   }
 
   const missingRequired = required.filter((c) => !c.set).map((c) => c.key);
-  // A heartbeat that last ran an hour ago is not running. Reminders are
-  // supposed to be checked every minute.
-  const heartbeatHealthy = beatAgeMin !== null && beatAgeMin < 15;
 
   const verdict =
     traps.length > 0 && missingRequired.length === 0
@@ -117,7 +107,7 @@ export async function GET() {
       : database !== "ok"
         ? "The database is not answering. Everything else is moot until it does."
         : !heartbeatHealthy
-          ? "Configured, but nothing is driving the clock — no reminders, price alerts or night shift. Deploy the heartbeat worker (ops/heartbeat-worker)."
+          ? "Configured, but nothing is driving the clock — no reminders, price alerts or night shift. See ops/supabase-clock — it is one paste into the Supabase SQL editor."
           : "Ready.";
 
   return NextResponse.json({

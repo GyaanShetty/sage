@@ -116,10 +116,11 @@ export async function digest(plan: { goal: string; horizon: string; risk: string
 /** For the health page: is it there, and how old is what it knows. */
 export async function crowlerHealth(): Promise<{ configured: boolean; up: boolean; date: string | null }> {
   // Only a crawler he has pointed SAGE at can be broken. The default address
-  // having nobody home is not a fault.
-  if (!process.env.CROWLER_URL) return { configured: false, up: false, date: null };
+  // having nobody home is not a fault, but somebody home there does count.
+  const named = !!process.env.CROWLER_URL;
+  if (!crowlerUrl()) return { configured: false, up: false, date: null };
   try {
-    const p = (await ask("/market/pulse", { ms: 4_000 })) as Row;
+    const p = (await ask("/market/pulse", { ms: named ? 4_000 : 1_000 })) as Row;
     return { configured: true, up: true, date: (p.date as string) ?? null };
-  } catch { return { configured: true, up: false, date: null }; }
+  } catch { return { configured: named, up: false, date: null }; }
 }

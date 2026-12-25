@@ -14,6 +14,12 @@ spite of them, which is most of what makes it interesting.
 
 ## What it actually does
 
+**The home page** — One picture of everything you have put in, with four ways
+to look at it: every record by kind and age, SAGE's own parts, the Earth right
+now, and half a year of your hours. Under it, a board of tiles you can move,
+resize, recolour and put away. The original wall of terminal panes is still
+there, one switch away.
+
 **Capture** — Talk at it for two minutes, or drop in a screenshot. It sorts the
 result into tasks, reminders, memories, expenses, decisions, questions and
 notes, and files each through the same path the rest of the app uses. Nothing
@@ -45,6 +51,19 @@ shadow book of trades you *didn't* take (does hesitation cost you, or save
 you?), readiness from acute:chronic workload ratio, application tracking, and a
 LeetCode workspace that pushes solutions to GitHub in a folder structure you
 choose.
+
+**Habits** — Daily, or so many times a week. Mark them on the home page, by
+chat or by voice. One message in the evening when a streak is about to end, and
+none otherwise.
+
+**The whole NSE** — `services/crowler` collects every closing price and the
+day's market headlines each evening. SAGE shows the floor, the movers, any
+company, and what touches your own holdings. Facts only, never advice.
+
+**Pulse** — One page that says what is running, what is not, and how to fix it.
+It exists because most of what broke here broke quietly.
+
+**Keyboard** — `g` and a letter goes to a page. `?` lists the letters.
 
 ## Running your own
 
@@ -103,6 +122,7 @@ app/          routes and API endpoints
 core/         domain logic — no React, no framework
 features/     UI, one directory per feature
 infrastructure/  the outside world: db, llm, integrations
+services/     separate programs SAGE talks to (the stock crawler, in Python)
 lib/          shared config and utilities
 tests/        pure-logic tests, no network
 ```
@@ -117,7 +137,7 @@ runbook is [docs/OPERATIONS.md](docs/OPERATIONS.md).
 ## Tests
 
 ```bash
-npm test                 # 119 pure-logic tests, no network
+npm test                 # 313 pure-logic tests, no network
 npx tsc --noEmit
 npx next build
 ```

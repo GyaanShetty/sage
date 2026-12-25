@@ -7,7 +7,7 @@ without you:
 
 | | Checked by | Covers |
 |---|---|---|
-| Pure logic | `npm test` (147 tests, no config needed) | scheduling maths, ranking, parsing, prompt rules |
+| Pure logic | `npm test` (313 tests, no config needed) | scheduling maths, ranking, parsing, prompt rules |
 | Wiring | `npm run build`, `npx tsc`, `eslint` | types, imports, routes compiling |
 | **Everything real** | **you** | voice, live data, your accounts, how it feels |
 

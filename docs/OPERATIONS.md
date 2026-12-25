@@ -26,18 +26,22 @@ The last one is the trap. Read on.
 
 Vercel's Hobby plan allows **two cron invocations a day**. Reminders need to be
 checked every minute. Those two facts are irreconcilable, so the clock lives
-*outside* Vercel: a Cloudflare Worker (free, one-minute granularity) calls
-`/api/beat` on a schedule, and `/api/beat` decides which jobs are due.
+*outside* Vercel: something calls `/api/beat` once a minute, and `/api/beat`
+decides which jobs are due. Pick one:
 
-Deploy it from `ops/heartbeat-worker` — see the README there. It needs
-`CRON_SECRET` to match the app's.
+- **Supabase** (nothing new to sign up for): fill in and run
+  `ops/supabase-clock/clock.sql` in your project's SQL editor.
+- **Cloudflare Worker**: deploy `ops/heartbeat-worker`.
+
+Both need `CRON_SECRET` to match the app's. While a SAGE tab is open it also
+keeps time itself, which hides a missing clock until you close it.
 
 **If the heartbeat is not running, SAGE looks completely healthy and quietly
 does nothing.** No reminder fires, no price alert is ever evaluated, the night
-shift never runs, and nothing is backed up. Preflight is the only place that
-tells you. Check it after any change to hosting.
+shift never runs, and nothing is backed up. `/pulse` says so, and
+so does the light at the top of every page. Check it after any change to hosting.
 
-Jobs and their cadence live in `core/ops/heartbeat.ts`. Each records when it
+Jobs and their cadence live in `core/ops/jobs.ts`. Each records when it
 last ran, so beating ten times in ten seconds runs the work once — the
 frequency of the caller is not the frequency of the work.
 
@@ -73,7 +77,17 @@ backup did not know about would turn "recover one table" into data loss.
 tier resets daily. Add more keys in Settings; they rotate on exhaustion, not
 per request, because rotating eagerly wastes the warm one.
 
-**Reminders stopped** — heartbeat. See §2. `/api/preflight` will say so.
+**Reminders stopped** — the clock. See §2. `/pulse` will say so.
+
+**Google signs itself out every week** — the OAuth consent screen is still in
+"Testing", where Google expires sign-ins after seven days. Publish the app in
+Google Cloud, then reconnect once in Settings.
+
+**Share prices are missing** — `services/crowler` is a Python program that has to
+stay running, so Vercel cannot host it. Run it on anything always on, put a
+proxy that checks a token in front (the service has no sign-in of its own), and
+set `CROWLER_URL` and `CROWLER_TOKEN`. On your own machine, just start it: SAGE
+looks at port 8787.
 
 **A page is empty but not broken** — that integration's key is missing. This is
 deliberate: features degrade rather than crash. Preflight lists which.

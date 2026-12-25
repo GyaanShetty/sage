@@ -122,12 +122,13 @@ export function GraphLens({ data, find }: { data: Ontology; find: string }) {
       // The headline has the top left. A name that would run into it stops short.
       const wall = !narrow && p.y < h * 0.62 ? Math.min(500, w * 0.34 + 40) + 100 : 90;
       const x = g.textAlign === "right" ? Math.max(p.x, wall) : clamp(p.x, 8, w - (g.textAlign === "left" ? 96 : 40)), y = clamp(p.y, 14, h - 14);
-      g.globalAlpha = 0.92 * grow; g.fillStyle = pale; g.font = "600 12px " + family;
-      const name = KIND_NAME[s.kind];
-      g.fillText(name, x, y);
-      const wide = g.measureText(name).width;
+      const name = KIND_NAME[s.kind], gap = 6;
+      g.font = "400 12px " + family; const tail = g.measureText(String(s.count)).width + gap;
+      g.font = "600 12px " + family; const wide = g.measureText(name).width;
+      const left = g.textAlign === "right" ? x - wide - tail : g.textAlign === "left" ? x : x - wide / 2;
+      g.globalAlpha = 0.78 * grow; g.fillStyle = ground; g.fillRect(left - 5, y - 9, wide + tail + 10, 18);
+      g.globalAlpha = 0.92 * grow; g.fillStyle = pale; g.fillText(name, x, y);
       g.font = "400 12px " + family; g.fillStyle = dim;
-      const gap = 6;
       if (g.textAlign === "right") { g.fillText(String(s.count), x - wide - gap, y); }
       else if (g.textAlign === "left") { g.fillText(String(s.count), x + wide + gap, y); }
       else { g.textAlign = "left"; g.fillText(String(s.count), x + wide / 2 + gap, y); }

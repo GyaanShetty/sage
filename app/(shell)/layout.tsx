@@ -24,6 +24,7 @@ import { FitPage } from "@/components/fit-page";
 import { NavGuard } from "@/components/nav-guard";
 import { OnlyLook } from "@/components/look";
 import { FieldRail } from "@/features/shell/components/field-rail";
+import { JumpKeys } from "@/features/shell/components/jump-keys";
 import { FieldBar } from "@/features/shell/components/field-bar";
 
 export default function ShellLayout({ children }: { children: React.ReactNode }) {
@@ -53,6 +54,7 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
       <Toaster />
       <OnlyLook is="terminal"><MotionLayer /></OnlyLook>
       <CommandPalette />
+      <JumpKeys />
       <VoiceOverlay />
       <WakeWord />
       <AmbientMode />

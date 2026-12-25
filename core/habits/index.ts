@@ -96,3 +96,18 @@ export function nudgeFor(states: HabitState[]): string | null {
   const lead = s.unit === "day" ? `${s.name}: ${s.streak} days so far, not yet today.` : `${s.name}: ${s.week} of ${s.perWeek} this week, and the days are running out.`;
   return risk.length === 1 ? lead : `${lead} ${risk.length - 1} more open.`;
 }
+
+/** The one habit he means, or nothing when it could be two. "read" is enough
+ *  for "Read 20 pages" as long as only one habit has that word in it. */
+export function findHabit<T extends { name: string }>(all: T[], said: string): T | null {
+  const words = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const want = words(said);
+  if (!want.length) return null;
+  const exact = all.filter((h) => words(h.name).join(" ") === want.join(" "));
+  if (exact.length === 1) return exact[0];
+  const near = all.filter((h) => {
+    const has = words(h.name);
+    return want.every((w) => has.includes(w)) || has.every((w) => want.includes(w));
+  });
+  return near.length === 1 ? near[0] : null;
+}

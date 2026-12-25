@@ -175,6 +175,23 @@ export const JOBS: ScheduledJob[] = [
     },
   },
   {
+    // Early enough to still do something about it, late enough that the day
+    // has had its chance.
+    name: "habits",
+    label: "Habits at risk",
+    everyMin: DAILY,
+    hours: [20, 22],
+    maxMs: 15_000,
+    run: async () => {
+      const [{ listHabits }, { nudgeFor }] = await Promise.all([import("@/core/habits/store"), import("@/core/habits")]);
+      const line = nudgeFor(await listHabits());
+      if (!line) return { skipped: "nothing at risk" };
+      const { sendPush } = await import("@/infrastructure/push");
+      const sent = await sendPush({ title: "Before the day ends", body: line, tag: "habits", url: "/habits" });
+      return { sent };
+    },
+  },
+  {
     // The day's close only means anything at the day's close, so neither this
     // nor the digest is marked catchUp.
     name: "close-day",

@@ -62,6 +62,39 @@ export const domainTools = {
     },
   }),
 
+  habits: tool({
+    description:
+      "His habits: list them with streaks and what is still open today, mark one done for today, undo that, or start a new one. Use when he says he did something he tracks (read, gym, a LeetCode problem), or asks how a streak is going.",
+    inputSchema: z.object({
+      action: z.enum(["list", "done", "undo", "add"]),
+      name: z.string().max(60).optional().describe("The habit, in his words. Needed for everything except list."),
+      perWeek: z.number().int().min(1).max(7).optional().describe("For add: times a week. 7, the default, is every day."),
+    }),
+    execute: async ({ action, name, perWeek }) => {
+      const [{ listHabits, addHabit, setTick }, { findHabit }] = await Promise.all([import("@/core/habits/store"), import("@/core/habits")]);
+      try {
+        const all = await listHabits();
+        if (action === "add") {
+          if (!name?.trim()) return { ok: false, error: "What should the habit be called?" };
+          if (all.some((h) => h.name.toLowerCase() === name.trim().toLowerCase())) return { ok: false, error: "He already tracks that." };
+          await addHabit(name, perWeek ?? 7);
+          return { ok: true, added: name.trim(), perWeek: perWeek ?? 7 };
+        }
+        if (action === "list") {
+          return { ok: true, habits: all.map((h) => ({ name: h.name, today: h.today, streak: `${h.streak} ${h.unit}${h.streak === 1 ? "" : "s"}`, thisWeek: `${h.week} of ${h.perWeek}`, best: h.best, atRisk: h.atRisk })) };
+        }
+        const hit = findHabit(all, name ?? "");
+        // Guessing between two would put a tick on a day it does not belong to.
+        if (!hit) return { ok: false, error: "No single habit matches that.", habits: all.map((h) => h.name) };
+        await setTick(hit.id, action === "done", undefined, hit.name);
+        const now = (await listHabits()).find((h) => h.id === hit.id);
+        return { ok: true, habit: hit.name, today: action === "done", streak: now ? `${now.streak} ${now.unit}${now.streak === 1 ? "" : "s"}` : null };
+      } catch (e) {
+        return { ok: false, error: (e as Error).message };
+      }
+    },
+  }),
+
   // ── Career ──────────────────────────────────────────────────────────────
   career_pipeline: tool({
     description:

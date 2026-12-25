@@ -27,7 +27,7 @@ import {
   GraduationCap,
   ScrollText,
   LogOut,
-  Layers,
+  Keyboard, Layers,
   type LucideIcon,
 } from "lucide-react";
 
@@ -79,5 +79,6 @@ export const PALETTE_ACTIONS: PaletteAction[] = [
   { id: "sys-ambient", label: "Enter ambient mode", hint: "standby screen", icon: Moon, group: "System", command: "ambient-now" },
   { id: "sys-gesture", label: "Toggle gesture control", hint: "hands-free nav", icon: Hand, group: "System", command: "toggle-gesture" },
   { id: "sys-look", label: "Switch look", hint: "field or terminal", icon: Layers, group: "System", command: "switch-look", keywords: "theme design ui old new terminal wall dashboard" },
+  { id: "sys-keys", label: "Keyboard shortcuts", hint: "?", icon: Keyboard, group: "System", command: "show-keys", keywords: "keys jump go to help" },
   { id: "sys-logout", label: "Log out", hint: "end this session", icon: LogOut, group: "System", command: "logout", keywords: "sign out signout lock exit leave" },
 ];

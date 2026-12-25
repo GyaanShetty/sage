@@ -4,7 +4,8 @@ import fs from "node:fs";
 import { DEFAULT_LAYOUT, moveTile, normalise, nudgeTile, resizeTile, TILES } from "@/core/home/layout";
 import { arrange, balance, connect, radiusFor, RINGS, terrain, weekHours, type Point } from "@/core/home/ontology";
 import { greeting, sayNext, sayTasks, type Day } from "@/core/home/say";
-import { assess, clampTarget, nudgeFor, type Habit } from "@/core/habits";
+import { assess, clampTarget, findHabit, nudgeFor, type Habit } from "@/core/habits";
+import { JUMPS } from "@/lib/jumps";
 import { LOOK_SCRIPT, readLook } from "@/lib/look";
 
 /* ── the look ────────────────────────────────────────────────────────────── */
@@ -188,4 +189,21 @@ test("the evening line is one line or none", () => {
   assert.equal(nudgeFor([]), null);
   assert.match(nudgeFor([s, { ...s, name: "Read", streak: 9 }])!, /^Read: 9 .* 1 more open\.$/);
   assert.deepEqual([0, 3.4, 99, "x"].map(clampTarget), [1, 3, 7, 7]);
+});
+
+test("a habit is found by a word of its name, never guessed between two", () => {
+  const all = ["Read 20 pages", "Gym", "One LeetCode", "Read the news"].map((name) => ({ name }));
+  assert.equal(findHabit(all, "leetcode")?.name, "One LeetCode");
+  assert.equal(findHabit(all, "went to the gym")?.name, "Gym");
+  assert.equal(findHabit(all, "read"), null, "two habits have that word");
+  assert.equal(findHabit(all, "Read the news")?.name, "Read the news");
+  assert.equal(findHabit(all, "swim"), null);
+  assert.equal(findHabit(all, " "), null);
+});
+
+test("every jump goes to a page that exists, and no letter is used twice", () => {
+  const pages = fs.readFileSync("features/shell/components/pages.ts", "utf8");
+  for (const j of JUMPS) assert.ok(pages.includes(`href: "${j.href}"`), `${j.key} goes to ${j.href}, which is not a page`);
+  assert.equal(new Set(JUMPS.map((j) => j.key)).size, JUMPS.length);
+  assert.ok(!JUMPS.some((j) => j.key === "g"), "g is the key that starts a jump");
 });

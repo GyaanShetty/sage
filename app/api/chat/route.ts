@@ -74,7 +74,7 @@ export async function POST(req: Request) {
     model,
     system: SYSTEM_PROMPT + nowBlock + renderMemoryBlock(memories) + summaryBlock,
     messages: await convertToModelMessages(contextMessages),
-    tools: { ...nativeTools, ...planningTools, stock_market: domainTools.stock_market },
+    tools: { ...nativeTools, ...planningTools, stock_market: domainTools.stock_market, habits: domainTools.habits },
     stopWhen: stepCountIs(12),
   });
 

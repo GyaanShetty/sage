@@ -107,6 +107,8 @@ export function CommandPalette() {
       setGestureNav(!useShellStore.getState().gestureNav);
     } else if (action.command === "switch-look") {
       setLook(readLook(document.cookie) === "field" ? "terminal" : "field");
+    } else if (action.command === "show-keys") {
+      window.dispatchEvent(new Event("sage:keys"));
     } else if (action.command === "logout") {
       // Full reload rather than a client navigation: the session cookie is
       // gone, and every cached RSC payload behind it must go with it.

@@ -22,12 +22,14 @@ import { VoiceContinue } from "@/components/voice-continue";
 import { FrameRail } from "@/components/frame-rail";
 import { FitPage } from "@/components/fit-page";
 import { NavGuard } from "@/components/nav-guard";
+import { OnlyLook } from "@/components/look";
+import { FieldRail } from "@/features/shell/components/field-rail";
+import { FieldBar } from "@/features/shell/components/field-bar";
 
 export default function ShellLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="shellframe">
-      <AmbientCanvas />
-      <BootSequence />
+      <OnlyLook is="terminal"><AmbientCanvas /><BootSequence /></OnlyLook>
       <BootBriefing />
       <ReminderTicker />
       <AppClock />
@@ -37,19 +39,19 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
           The function-key row it replaces is gone; the wheel and the command
           palette are still mounted and still reach the other twenty pages,
           which the rail deliberately does not list. */}
-      <NavRail />
+      <OnlyLook is="terminal"><NavRail /></OnlyLook>
+      <OnlyLook is="field"><FieldRail /></OnlyLook>
 
       <div className="shellframe-col">
-        <TopBar />
-        <TickerTape />
-        <FrameRail edge="top" />
+        <OnlyLook is="terminal"><TopBar /><TickerTape /><FrameRail edge="top" /></OnlyLook>
+        <OnlyLook is="field"><FieldBar /></OnlyLook>
         <main className="hud-grid flex-1 overflow-y-auto">{children}</main>
-        <FrameRail edge="bottom" />
+        <OnlyLook is="terminal"><FrameRail edge="bottom" /></OnlyLook>
       </div>
       <Wheel />
       <Launcher />
       <Toaster />
-      <MotionLayer />
+      <OnlyLook is="terminal"><MotionLayer /></OnlyLook>
       <CommandPalette />
       <VoiceOverlay />
       <WakeWord />

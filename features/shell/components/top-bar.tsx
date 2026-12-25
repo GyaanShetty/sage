@@ -18,6 +18,7 @@ import { Search } from "lucide-react";
 import { APP_MOTTO, APP_NAME, TZ } from "@/lib/config";
 import { useFeed } from "@/lib/feed";
 import { sound } from "@/lib/sound";
+import { LookSwitch } from "@/components/look";
 import { useShellStore } from "@/features/shell/store";
 
 const VERBS = ["OBSERVE", "ANALYZE", "UNDERSTAND", "EXECUTE"];
@@ -89,6 +90,7 @@ export function TopBar() {
         {VERBS.map((v) => <li key={v}>{v}</li>)}
       </ul>
 
+      <LookSwitch />
       <div className="tb-place">
         <span className="tb-moon" aria-hidden />
         <span className="tb-place-t">

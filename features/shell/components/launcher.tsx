@@ -197,6 +197,7 @@ export function Launcher() {
     };
 
     window.addEventListener("sage:open-wheel", onOpen);
+    window.addEventListener("sage:open-launcher", onOpen);
     window.addEventListener("sage:nav-open", onOpen);
     window.addEventListener("sage:nav-close", onClose);
     window.addEventListener("sage:nav-rotate", onRotate);
@@ -204,6 +205,7 @@ export function Launcher() {
     window.addEventListener("sage:navigate", onNav as EventListener);
     return () => {
       window.removeEventListener("sage:open-wheel", onOpen);
+      window.removeEventListener("sage:open-launcher", onOpen);
       window.removeEventListener("sage:nav-open", onOpen);
       window.removeEventListener("sage:nav-close", onClose);
       window.removeEventListener("sage:nav-rotate", onRotate);

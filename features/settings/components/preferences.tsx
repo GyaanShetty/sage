@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Hand, Mic, Moon, Rows3, Sparkles, Volume2 } from "lucide-react";
+import { Bell, Hand, LayoutDashboard, Mic, Moon, Rows3, Sparkles, Volume2 } from "lucide-react";
 import { GlassPanel } from "@/components/ui/glass-panel";
+import { useLook } from "@/components/look";
+import { setLook } from "@/lib/look";
 import { useShellStore } from "@/features/shell/store";
 import { APP_NAME } from "@/lib/config";
 import { cn } from "@/lib/utils";
@@ -44,6 +46,7 @@ export function Preferences() {
   // Client-only capability check — gate behind mount so SSR and first client
   // render agree (avoids a hydration mismatch).
   const [mounted, setMounted] = useState(false);
+  const look = useLook();
   const { value: densityValue, set: setDensityValue } = useDensity();
 
   useEffect(() => {
@@ -94,6 +97,31 @@ export function Preferences() {
         />
         <div className="mt-1 flex justify-between text-[10px] uppercase tracking-wide text-subtle">
           <span>Formal</span><span>Balanced</span><span>Playful</span>
+        </div>
+      </GlassPanel>
+
+      <GlassPanel className="mt-3 p-5">
+        <div className="flex items-center gap-4">
+          <LayoutDashboard className="size-5 text-muted" />
+          <div className="flex-1">
+            <p className="text-sm font-medium">Look</p>
+            <p className="text-xs text-subtle">Field is the redesign. Terminal is the wall of panes, exactly as it was. Kept on this device.</p>
+          </div>
+        </div>
+        <div className="mt-3 flex gap-2">
+          {([["field", "Field"], ["terminal", "Terminal"]] as const).map(([v, label]) => (
+            <button
+              key={v}
+              aria-pressed={look === v}
+              onClick={() => { if (look !== v) setLook(v); }}
+              className={cn(
+                "flex-1 rounded-lg border px-3 py-2 text-xs transition-colors",
+                look === v ? "border-live bg-glass-strong text-foreground" : "border-border-glass text-muted hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </GlassPanel>
 

@@ -12,6 +12,7 @@ import {
   Microscope, GraduationCap, Paperclip, CandlestickChart,
 } from "lucide-react";
 import { asArray } from "@/lib/as-array";
+import { readLook, setLook } from "@/lib/look";
 import { PAGES } from "@/features/shell/components/pages";
 import { shareJson } from "@/lib/share";
 
@@ -104,6 +105,8 @@ export function CommandPalette() {
       setWakeWord(!useShellStore.getState().wakeWord);
     } else if (action.command === "toggle-gesture") {
       setGestureNav(!useShellStore.getState().gestureNav);
+    } else if (action.command === "switch-look") {
+      setLook(readLook(document.cookie) === "field" ? "terminal" : "field");
     } else if (action.command === "logout") {
       // Full reload rather than a client navigation: the session cookie is
       // gone, and every cached RSC payload behind it must go with it.

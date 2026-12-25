@@ -59,7 +59,7 @@ export const NEVER_PRUNE = [
   "skill.node", "skill.progress", "research.brief", "review.card",
   "life.report", "weekly.review", "daily.digest", "memory.consolidated",
   "push.subscription", "phone.action", "ops.error", "file.uploaded",
-  "task.done", "habit.def", "habit.tick",
+  "task.done", "habit.def", "habit.tick", "home.layout",
 ] as const;
 
 export interface PruneResult {

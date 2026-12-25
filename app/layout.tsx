@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono, Orbitron, Newsreader } from "next/font/google";
+import { Space_Grotesk, JetBrains_Mono, Orbitron, Newsreader, Mona_Sans, Tiro_Devanagari_Sanskrit } from "next/font/google";
 import type { Viewport } from "next";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 import { Providers } from "@/components/providers";
@@ -9,6 +9,8 @@ import "./keycard.css";
 import "./terminal.css";
 import "./refine.css";
 import "./press.css";
+import "./field.css";
+import { LOOK_SCRIPT } from "@/lib/look";
 
 const disp = Space_Grotesk({ variable: "--font-disp", subsets: ["latin"], weight: ["300", "400", "500", "600"] });
 const mono = JetBrains_Mono({ variable: "--font-mono-f", subsets: ["latin"], weight: ["300", "400", "500"] });
@@ -31,6 +33,15 @@ const serif = Newsreader({
   weight: ["300", "400", "500", "600", "700"],
   style: ["normal", "italic"],
 });
+
+/*
+ * The field look's one family. It carries a width axis as well as a weight
+ * one, so a headline, a figure and a caption can differ by drawing rather
+ * than by reaching for a second typeface.
+ */
+const mona = Mona_Sans({ variable: "--font-mona", subsets: ["latin"], axes: ["wdth"] });
+/* For the verses, and only the verses. */
+const deva = Tiro_Devanagari_Sanskrit({ variable: "--font-deva", subsets: ["devanagari"], weight: "400", preload: false });
 
 export const metadata: Metadata = {
   title: { default: `${APP_NAME} · Mission Control`, template: `%s · ${APP_NAME}` },
@@ -77,6 +88,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script
           dangerouslySetInnerHTML={{
             __html:
+              LOOK_SCRIPT + ";" +
               // Compact unless explicitly opted out of — the same default as
               // lib/density-pref. If these two ever disagree the page renders
               // one frame at the wrong density and snaps, which is precisely
@@ -86,7 +98,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
       </head>
-      <body className={`${disp.variable} ${mono.variable} ${brand.variable} ${serif.variable} antialiased`}>
+      <body className={`${disp.variable} ${mono.variable} ${brand.variable} ${serif.variable} ${mona.variable} ${deva.variable} antialiased`}>
         <Providers>{children}</Providers>
         <PwaRegister />
       </body>

@@ -5004,6 +5004,7 @@ test("every link in the rail and quick launch resolves to a real page", async ()
 
   const files = [
     "features/shell/components/nav-rail.tsx",
+    "features/shell/components/field-rail.tsx",
     "features/dashboard/components/quick-launch.tsx",
   ];
   const bad: string[] = [];
@@ -5423,6 +5424,10 @@ test("the only colours in the interface are the budgeted accents", async () => {
 
   for (const f of files) {
     if (!roots.some((r) => f === r || f.startsWith(r + path.sep))) continue;
+    // The field look's palette lives in one file, where tests/field.test.ts
+    // checks it. Everything else takes colour from the tokens declared there,
+    // so a stray hex in a component still fails here.
+    if (f === path.join("app", "field.css")) continue;
     /*
      * Block comments are stripped first.
      *
@@ -5512,8 +5517,7 @@ test("market direction ships its arrows with its colours", async () => {
  */
 test("the television channel list has no duplicate ids or labels", async () => {
   const fs = await import("node:fs");
-  const src = fs.readFileSync("features/dashboard/components/live-tv.tsx", "utf8");
-  const block = src.slice(src.indexOf("const CHANNELS"), src.indexOf("const START"));
+  const block = fs.readFileSync("lib/channels.ts", "utf8");
   const ids = [...block.matchAll(/id:\s*"([^"]+)"/g)].map((m) => m[1]);
   const labels = [...block.matchAll(/label:\s*"([^"]+)"/g)].map((m) => m[1]);
 

@@ -1,5 +1,5 @@
 import {
-  HeartPulse,
+  HeartPulse, Repeat, ScanSearch,
   LayoutDashboard, Sunrise, MessageSquare, CandlestickChart, Briefcase, Wallet,
   FolderKanban, BookOpen, GraduationCap, Zap, Brain, Network, Bot, PenLine, LayoutGrid,
   Settings, Activity, ScrollText, BookMarked, Mail, Code2, PiggyBank,
@@ -37,6 +37,7 @@ export const PAGES: Item[] = [
   { href: "/portfolio", label: "Portfolio", icon: Wallet, hint: "holdings", group: "MONEY" },
   { href: "/budget", label: "Budget", icon: PiggyBank, hint: "the month's money", group: "MONEY" },
   { href: "/markets", label: "Markets", icon: CandlestickChart, group: "MONEY" },
+  { href: "/crowler", label: "Stock Crowler", icon: ScanSearch, hint: "the whole NSE, daily", group: "MONEY" },
 
   { href: "/decisions", label: "Decisions", icon: Scale, hint: "calibration", group: "JUDGEMENT" },
   { href: "/review", label: "Review", icon: BookMarked, hint: "weekly", group: "JUDGEMENT" },
@@ -50,6 +51,7 @@ export const PAGES: Item[] = [
   { href: "/board", label: "Boards", icon: PenLine, hint: "draw · note · attach", group: "MIND" },
   { href: "/health", label: "Health", icon: Activity, group: "MIND" },
 
+  { href: "/habits", label: "Habits", icon: Repeat, hint: "streaks", group: "MIND" },
   { href: "/pulse", label: "Pulse", icon: HeartPulse, hint: "what's running", group: "MIND" },
   { href: "/settings", label: "Settings", icon: Settings, group: "MIND" },
 ];
@@ -60,8 +62,9 @@ export const GROUP_ORDER = ["NOW", "WORK", "MONEY", "JUDGEMENT", "MIND"] as cons
 
 /** Words people use that are not the page's name. */
 export const ALIASES: Record<string, string> = {
+  habit: "/habits", streak: "/habits",
   task: "/workspace", todo: "/workspace", work: "/workspace",
-  money: "/portfolio", stock: "/markets", crypto: "/markets", invest: "/portfolio",
+  money: "/portfolio", stock: "/crowler", crowler: "/crowler", crawler: "/crowler", nse: "/crowler", share: "/crowler", ticker: "/crowler", mover: "/crowler", sip: "/crowler", crypto: "/markets", invest: "/portfolio",
   budget: "/budget", expense: "/budget", spend: "/budget", spending: "/budget",
   job: "/career", intern: "/career", application: "/career",
   note: "/knowledge", doc: "/knowledge", paper: "/knowledge", learn: "/education",

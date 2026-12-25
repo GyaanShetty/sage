@@ -31,6 +31,7 @@ NEWS_FEEDS: dict[str, str] = {
 }
 
 SUMMARY_MAX = 300
+FEED_MAX_AGE_S = 600
 
 
 @dataclass
@@ -91,6 +92,7 @@ def fetch_feed(client: httpx.Client, name: str, url: str) -> list[FeedItem]:
         client, url,
         cache_key=f"rss_{name.replace(' ', '_')}.xml",
         headers={"User-Agent": settings.user_agent},
+        max_age_s=FEED_MAX_AGE_S,
     )
     return parse_rss(raw.decode("utf-8", errors="replace"))
 

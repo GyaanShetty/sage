@@ -23,11 +23,18 @@ def _throttle(host: str) -> None:
 
 
 def cached_get(
-    client: httpx.Client, url: str, *, cache_key: str, headers: dict | None = None
+    client: httpx.Client, url: str, *, cache_key: str, headers: dict | None = None,
+    max_age_s: float | None = None,
 ) -> bytes:
-    """GET with aggressive on-disk caching. Cache hits skip the network."""
+    """GET with aggressive on-disk caching. Cache hits skip the network.
+
+    Kept for good unless `max_age_s` is given: right for a past day's prices,
+    wrong for a feed, which is a different document an hour later.
+    """
     cache_file = CACHE_DIR / cache_key
-    if cache_file.exists():
+    if cache_file.exists() and (
+        max_age_s is None or time.time() - cache_file.stat().st_mtime < max_age_s
+    ):
         return cache_file.read_bytes()
 
     host = httpx.URL(url).host or "unknown"

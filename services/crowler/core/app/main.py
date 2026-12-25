@@ -1,6 +1,7 @@
 """Local REST API for Market Mentor (M1).
 
-Binds to 127.0.0.1 only — nothing is exposed off the machine. Read-only with
+Binds to 127.0.0.1 only — nothing is exposed off the machine, unless it is
+hosted, and then only to whoever holds the token (see app/hosted.py). Read-only with
 respect to the broker; the only writes are into the local SQLite store.
 """
 from __future__ import annotations
@@ -11,7 +12,7 @@ from pydantic import BaseModel
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import __version__
+from app import __version__, hosted
 from app.alerts import drift_alerts, store_alerts
 from app.analytics.allocation import SECTOR_MAP, allocation, holding_xirr
 from app.config import settings
@@ -45,6 +46,7 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+app.middleware("http")(hosted.gate)
 
 
 @app.get("/health")

@@ -11,7 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 # Project-local data dir (kept out of the source tree, local-first).
-DATA_DIR = Path(os.environ.get("MM_DATA_DIR", Path.home() / ".market-mentor"))
+# On Vercel /tmp is the only place that can be written to; app/hosted.py saves
+# what matters from there.
+_HOME = Path("/tmp") if os.environ.get("VERCEL") else Path.home()
+DATA_DIR = Path(os.environ.get("MM_DATA_DIR", _HOME / ".market-mentor"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 DB_PATH = Path(os.environ.get("MM_DB_PATH", DATA_DIR / "market-mentor.db"))

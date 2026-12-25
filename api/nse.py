@@ -15,4 +15,33 @@ from fastapi import FastAPI  # noqa: E402
 from app.main import app as crawler  # noqa: E402
 
 app = FastAPI(openapi_url=None)
+
+
+@app.get("/api/nse/selftest")
+def selftest():
+    """TEMPORARY, previews only: one collection and one read on Vercel itself."""
+    import os
+    import time
+
+    from fastapi.responses import JSONResponse
+    from starlette.testclient import TestClient
+
+    from app import hosted
+
+    if os.environ.get("VERCEL_ENV") != "preview":
+        return JSONResponse({}, status_code=404)
+    c, out = TestClient(app), {"python": sys.version.split()[0], "region": os.environ.get("VERCEL_REGION"),
+                               "live_host": os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")}
+    ok = {"authorization": f"Bearer {hosted.token()}"}
+    for name, method, path in [("refresh", "POST", "/market/refresh"), ("pulse", "GET", "/market/pulse"),
+                               ("movers", "GET", "/markets/movers?limit=2"), ("news", "GET", "/news?limit=2"),
+                               ("sources", "GET", "/sources"), ("no_token", "GET", "/market/pulse")]:
+        t = time.time()
+        r = c.request(method, f"/api/nse{path}", headers={} if name == "no_token" else ok)
+        out[name] = {"status": r.status_code, "s": round(time.time() - t, 2), "body": r.json()}
+    k = hosted._keeper
+    out["saved"] = k and k._have
+    return out
+
+
 app.mount("/api/nse", crawler)

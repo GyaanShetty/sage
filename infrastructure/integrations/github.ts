@@ -153,6 +153,25 @@ async function writeError(res: Response, repo: string): Promise<string> {
   return `GitHub ${res.status}: ${body.slice(0, 200)}`;
 }
 
+/**
+ * Read a file back out of a repo.
+ *
+ * The raw media type, because the ordinary JSON answer leaves the content out
+ * of anything over a megabyte — which a backup passes in its first month.
+ */
+export async function readRepoFile(repo: string, path: string): Promise<string | null> {
+  if (!process.env.GITHUB_TOKEN) return null;
+  try {
+    const res = await proxyFetch(
+      `${API}/repos/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}`,
+      { headers: { ...headers(), accept: "application/vnd.github.raw+json" }, signal: AbortSignal.timeout(25_000) },
+    );
+    return res.ok ? await res.text() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Whether the repo exists and is private — a backup must never land in public. */
 export async function repoVisibility(repo: string): Promise<"private" | "public" | null> {
   const r = await gh<{ private: boolean }>(`/repos/${repo}`);

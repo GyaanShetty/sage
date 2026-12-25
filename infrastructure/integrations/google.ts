@@ -2,6 +2,7 @@ import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { proxyFetch } from "@/infrastructure/http/fetch";
 import { decodeEntities } from "@/lib/entities";
 import { TZ } from "@/lib/config";
+import { grantIsDead, markExpired } from "./tokens";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const GOOGLE_SCOPES = [
@@ -109,7 +110,13 @@ export async function getGoogleAccessToken(): Promise<string | null> {
       grant_type: "refresh_token",
     }),
   });
-  if (!res.ok) return data.accessToken as string;
+  if (!res.ok) {
+    if (grantIsDead(res.status, await res.text().catch(() => ""))) {
+      await markExpired("google", { column: "refreshToken", value: data.refreshToken as string });
+      return null;
+    }
+    return data.accessToken as string;
+  }
   const refreshed = (await res.json()) as TokenResponse;
   await db
     .from("Integration")

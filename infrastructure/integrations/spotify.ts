@@ -1,6 +1,7 @@
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { proxyFetch } from "@/infrastructure/http/fetch";
 import { appUrl } from "./google";
+import { grantIsDead, markExpired } from "./tokens";
 
 const AUTH = "https://accounts.spotify.com/authorize";
 const TOKEN = "https://accounts.spotify.com/api/token";
@@ -68,7 +69,13 @@ async function accessToken(): Promise<string | null> {
     headers: { "content-type": "application/x-www-form-urlencoded", authorization: `Basic ${basicAuth()}` },
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: data.refreshToken as string }),
   });
-  if (!res.ok) return data.accessToken as string;
+  if (!res.ok) {
+    if (grantIsDead(res.status, await res.text().catch(() => ""))) {
+      await markExpired("spotify", { column: "refreshToken", value: data.refreshToken as string });
+      return null;
+    }
+    return data.accessToken as string;
+  }
   const t = (await res.json()) as TokenResp;
   await db.from("Integration").update({
     accessToken: t.access_token,

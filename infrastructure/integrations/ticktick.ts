@@ -1,6 +1,7 @@
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { proxyFetch } from "@/infrastructure/http/fetch";
 import { appUrl } from "./google";
+import { markExpired } from "./tokens";
 
 const AUTH_URL = "https://ticktick.com/oauth/authorize";
 const TOKEN_URL = "https://ticktick.com/oauth/token";
@@ -50,12 +51,19 @@ export async function exchangeTickTickCode(code: string): Promise<boolean> {
 async function token(): Promise<string | null> {
   const { data } = await db
     .from("Integration")
-    .select("accessToken")
+    .select("accessToken, expiresAt")
     .eq("userId", DEFAULT_USER_ID)
     .eq("provider", "ticktick")
     .eq("status", "active")
     .maybeSingle();
-  return (data?.accessToken as string) ?? null;
+  if (!data) return null;
+  // TickTick gives no refresh token, so its expiry date is the whole story:
+  // about six months after connecting it stops, and only a person can fix it.
+  if (data.expiresAt && new Date(data.expiresAt).getTime() < Date.now()) {
+    await markExpired("ticktick", { column: "accessToken", value: data.accessToken as string });
+    return null;
+  }
+  return data.accessToken as string;
 }
 
 export interface TickTask {
@@ -74,6 +82,7 @@ export async function getTickTickTasks(): Promise<TickTask[] | null> {
   if (!t) return null;
   try {
     const projRes = await proxyFetch(`${API}/project`, { headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(9000) });
+    if (projRes.status === 401) await markExpired("ticktick", { column: "accessToken", value: t });
     if (!projRes.ok) return null;
     const projects = (await projRes.json()) as { id: string; name: string }[];
     // include the inbox implicitly by querying each project's data

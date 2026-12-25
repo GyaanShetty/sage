@@ -1,3 +1,4 @@
+import { grantIsDead, markExpired } from "./tokens";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { proxyFetch } from "@/infrastructure/http/fetch";
 import { keysFor } from "@/core/ops/keys";
@@ -196,8 +197,14 @@ export async function getOutlookAccessToken(): Promise<string | null> {
   });
   // A failed refresh returns the old token rather than null: it may still have
   // seconds left, and returning null would present a transient network blip as
-  // "Outlook is disconnected".
-  if (!res.ok) return data.accessToken as string;
+  // "Outlook is disconnected". A revoked grant is not a blip.
+  if (!res.ok) {
+    if (grantIsDead(res.status, await res.text().catch(() => ""))) {
+      await markExpired("outlook", { column: "refreshToken", value: data.refreshToken as string });
+      return null;
+    }
+    return data.accessToken as string;
+  }
 
   const refreshed = (await res.json()) as TokenResponse;
   await db

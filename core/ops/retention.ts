@@ -42,6 +42,7 @@ const RETENTION_DAYS: Record<string, number> = {
 
   // Diagnostics. Useful while a problem is live, noise a season later.
   "ops.triage": 90,
+  "ops.drill": 180,
   "health.dayClosed": 365,
 };
 
@@ -58,6 +59,7 @@ export const NEVER_PRUNE = [
   "skill.node", "skill.progress", "research.brief", "review.card",
   "life.report", "weekly.review", "daily.digest", "memory.consolidated",
   "push.subscription", "phone.action", "ops.error", "file.uploaded",
+  "task.done", "habit.def", "habit.tick",
 ] as const;
 
 export interface PruneResult {
@@ -77,6 +79,30 @@ export interface PruneResult {
 async function purgeAgedTrash(): Promise<number> {
   const { purgeTrash, TRASH_DAYS } = await import("./trash");
   return purgeTrash(TRASH_DAYS).catch(() => 0);
+}
+
+/**
+ * Calendar nudges that have already gone off.
+ *
+ * "Algorithms in 15 minutes" is worth exactly fifteen minutes. The calendar
+ * still knows the lecture happened and the Event log keeps what was fired for
+ * ninety days; this is only the row that did the firing. Nothing ever removed
+ * them, and a runaway in the summer left fifty thousand.
+ *
+ * Only the ones SAGE wrote for itself — they carry a marker — and only once
+ * fired. A reminder he set is his, and stays.
+ */
+const PREP_KEEP_DAYS = 14;
+
+async function pruneFiredPrep(dryRun: boolean): Promise<number> {
+  const cutoff = new Date(Date.now() - PREP_KEEP_DAYS * 86_400_000).toISOString();
+  const q = dryRun
+    ? db.from("Reminder").select("id", { count: "exact", head: true })
+    : db.from("Reminder").delete({ count: "exact" });
+  const { count, error } = await q
+    .eq("userId", DEFAULT_USER_ID).eq("status", "fired")
+    .like("text", "%⟨prep:%").lt("remindAt", cutoff);
+  return error ? 0 : count ?? 0;
 }
 
 export async function pruneEvents(dryRun = false): Promise<{ results: PruneResult[]; total: number }> {
@@ -114,6 +140,8 @@ export async function pruneEvents(dryRun = false): Promise<{ results: PruneResul
   // because what matters is how long ago it was deleted, not what it was.
   const trashed = dryRun ? 0 : await purgeAgedTrash();
   if (trashed > 0) kept.push({ type: "ops.trash", deleted: trashed, keptDays: 30 });
+  const prep = await pruneFiredPrep(dryRun);
+  if (prep > 0) kept.push({ type: "reminder.prep", deleted: prep, keptDays: PREP_KEEP_DAYS });
 
   return { results: kept, total: kept.reduce((a, r) => a + r.deleted, 0) };
 }

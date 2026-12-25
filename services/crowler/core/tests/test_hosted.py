@@ -1,7 +1,7 @@
 """Running on a host that empties the disk and gives everyone the address."""
-import gzip
+import importlib.util
 import json
-import sqlite3
+from pathlib import Path
 
 import httpx
 import pytest
@@ -15,27 +15,27 @@ from app.main import app
 
 
 class FakeStore:
-    """A Blob store with one file in it, and a count of what was asked."""
+    """A store with one file in it, and a count of what was asked."""
 
     def __init__(self):
         self.body, self.version, self.loads, self.down = None, 0, 0, False
 
-    def etag(self):
+    def latest(self):
         if self.down:
             raise hosted.StoreError("down")
-        return f'"{self.version}"' if self.body is not None else None
+        return str(self.version) if self.body is not None else None
 
-    def load(self):
+    def load(self, version):
         self.loads += 1
-        return self.body, self.etag()
+        return self.body
 
-    def save(self, body, expecting):
+    def save(self, body, after):
         if self.down:
             raise hosted.StoreError("down")
-        if expecting != self.etag():
+        if after != self.latest():
             raise hosted.StoreConflict("changed")
         self.body, self.version = body, self.version + 1
-        return self.etag()
+        return self.latest()
 
 
 def add_price(symbol, day="2026-12-24", close=110.0):
@@ -176,14 +176,26 @@ def test_on_the_internet_the_token_is_required(monkeypatch):
 
 def test_hosted_without_a_token_it_answers_nobody(monkeypatch):
     monkeypatch.setenv("VERCEL", "1")
-    monkeypatch.delenv("MM_API_TOKEN", raising=False)
+    for name in ("MM_API_TOKEN", "CRON_SECRET"):
+        monkeypatch.delenv(name, raising=False)
     assert TestClient(app).get("/health").status_code == 503
+
+
+def test_both_ends_work_out_the_same_token(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("MM_API_TOKEN", raising=False)
+    monkeypatch.setenv("CRON_SECRET", "example")
+    # tests/crowler.test.ts holds SAGE to this same value.
+    assert hosted.token() == "9e3a65eefa11cdc9d2eec52dfe5d50cd87623b70e0dc13d242c89e9ae428eb85"
+    # At home the clock's secret means nothing to the crawler.
+    monkeypatch.delenv("VERCEL")
+    assert hosted.token() == ""
 
 
 # --- both, through the API --------------------------------------------------
 
 def client(monkeypatch, store):
-    monkeypatch.setattr(hosted, "keeper", lambda headers, _k=hosted.Keeper(store): _k)
+    monkeypatch.setattr(hosted, "keeper", lambda _k=hosted.Keeper(store): _k)
     return TestClient(app)
 
 
@@ -221,50 +233,112 @@ def test_every_post_is_known_to_write_or_not():
 
 # --- the store itself -------------------------------------------------------
 
-def blob(handler):
-    return hosted.BlobStore("tok", "store_AbC", httpx.Client(transport=httpx.MockTransport(handler)))
+class FakeSupabase:
+    """Enough of Supabase Storage to refuse what the real one refuses."""
+
+    def __init__(self):
+        self.files, self.bucket = {}, None
+
+    def __call__(self, req):
+        assert req.headers["authorization"] == "Bearer key"
+        path, method = req.url.path.removeprefix("/storage/v1"), req.method
+        no = lambda code, what: httpx.Response(400, json={"statusCode": str(code), "error": what})
+        if path == "/bucket":
+            self.bucket = json.loads(req.content)
+            return httpx.Response(200, json={})
+        if path == "/object/list/crowler":
+            newest = sorted(self.files, reverse=True)[:json.loads(req.content)["limit"]]
+            return httpx.Response(200, json=[{"name": n} for n in newest])
+        if self.bucket is None:
+            return no(404, "Bucket not found")
+        if method == "DELETE":
+            for n in json.loads(req.content)["prefixes"]:
+                self.files.pop(n, None)
+            return httpx.Response(200, json=[])
+        name = path.rsplit("/", 1)[1]
+        if method == "POST":
+            assert req.headers["x-upsert"] == "false"
+            if name in self.files:
+                return no(409, "Duplicate")
+            self.files[name] = req.content
+            return httpx.Response(200, json={"Key": name})
+        return httpx.Response(200, content=self.files[name]) if name in self.files else no(404, "not_found")
 
 
-def test_blob_save_is_private_and_conditional():
-    seen = {}
-
-    def handler(req):
-        seen.update(req.headers, url=str(req.url))
-        return httpx.Response(200, json={"etag": '"2"'})
-    assert blob(handler).save(b"x", '"1"') == '"2"'
-    assert seen["x-vercel-blob-access"] == "private"
-    assert seen["x-if-match"] == '"1"' and seen["x-allow-overwrite"] == "1"
-    assert seen["authorization"] == "Bearer tok" and seen["x-vercel-blob-store-id"] == "AbC"
+def supabase(handler):
+    return hosted.SupabaseStore("https://x.supabase.co/", "key", httpx.Client(transport=httpx.MockTransport(handler)))
 
 
-def test_blob_first_save_will_not_replace_anything():
-    seen = {}
+def test_the_first_save_makes_a_private_bucket():
+    fake = FakeSupabase()
+    s = supabase(fake)
+    assert s.latest() is None
+    v = s.save(b"one", None)
+    assert fake.bucket["public"] is False
+    assert s.latest() == v and s.load(v) == b"one"
 
-    def handler(req):
-        seen.update(req.headers)
-        return httpx.Response(200, json={"etag": '"1"'})
-    blob(handler).save(b"x", None)
-    assert seen["x-allow-overwrite"] == "0" and "x-if-match" not in seen
+
+def test_two_saves_at_once_and_one_is_told_no():
+    s = supabase(FakeSupabase())
+    first = s.save(b"one", None)
+    s.save(b"theirs", first)
+    with pytest.raises(hosted.StoreConflict):
+        s.save(b"ours", first)
+    assert s.load(s.latest()) == b"theirs"
 
 
-def test_blob_missing_is_none_but_an_error_is_an_error():
-    gone = blob(lambda r: httpx.Response(404, json={"error": {"code": "not_found"}}))
-    assert gone.etag() is None
-    # "No such store" must not read as "nothing saved yet": that would start
-    # again from empty.
-    lost = blob(lambda r: httpx.Response(404, json={"error": {"code": "store_not_found"}}))
-    for broken in (lost, blob(lambda r: httpx.Response(403, json={}))):
+def test_old_copies_are_cleared_away_and_ten_sorts_after_nine():
+    fake = FakeSupabase()
+    s, v = supabase(fake), None
+    for n in range(1, 13):
+        v = s.save(str(n).encode(), v)
+    assert s.load(s.latest()) == b"12"
+    assert len(fake.files) == hosted.SupabaseStore.SPARE + 1
+
+
+def test_trouble_is_never_taken_for_nothing_saved_yet():
+    for status in (401, 403, 500):
         with pytest.raises(hosted.StoreError):
-            broken.etag()
+            supabase(lambda r, s=status: httpx.Response(s, json={})).latest()
+
+    def unreachable(req):
+        raise httpx.ConnectError("no route")
+    with pytest.raises(hosted.StoreError):
+        supabase(unreachable).latest()
 
 
-def test_blob_load_reads_past_the_cache():
-    def handler(req):
-        if req.url.host == "abc.private.blob.vercel-storage.com":
-            assert req.url.params["cache"] == "0"
-            return httpx.Response(200, content=b"body", headers={"etag": 'W/"7"'})
-        return httpx.Response(200, json={"etag": '"7"'})
-    assert blob(handler).load() == (b"body", '"7"')
+# --- inside SAGE ------------------------------------------------------------
+
+REPO = Path(__file__).resolve().parents[4]
+
+
+def test_the_function_installs_the_same_versions():
+    pins = lambda p: dict(l.split("==") for l in p.read_text().split() if "==" in l)
+    here, there = pins(REPO / "services/crowler/core/requirements.txt"), pins(REPO / "api/requirements.txt")
+    assert there and all(here.get(k) == v for k, v in there.items())
+
+
+def function():
+    spec = importlib.util.spec_from_file_location("nse", REPO / "api/nse.py")
+    nse = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(nse)
+    return TestClient(nse.app)
+
+
+def test_a_write_through_the_function_is_saved(machine, monkeypatch):
+    store = FakeStore()
+    client(monkeypatch, store)
+    r = function().post("/api/nse/learn/grade", json={"slug": "pe-ratio", "grade": 5})
+    assert r.status_code == 200 and store.version == 1
+
+
+def test_the_function_answers_under_its_own_path(monkeypatch):
+    monkeypatch.setenv("MM_API_TOKEN", "right")
+    c = function()
+    ok = {"authorization": "Bearer right"}
+    assert c.get("/api/nse/health", headers=ok).json()["status"] == "ok"
+    assert c.get("/api/nse/market/pulse").status_code == 401
+    assert c.get("/health", headers=ok).status_code == 404
 
 
 # --- feeds ------------------------------------------------------------------

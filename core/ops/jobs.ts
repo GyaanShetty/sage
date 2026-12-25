@@ -273,8 +273,8 @@ export const JOBS: ScheduledJob[] = [
     needsMs: 25_000,
     maxMs: 55_000,
     run: async () => {
-      if (!process.env.CROWLER_URL) return { skipped: "no crawler set up" };
-      const { refresh } = await import("@/core/crowler/client");
+      const { crowlerExpected, refresh } = await import("@/core/crowler/client");
+      if (!crowlerExpected()) return { skipped: "no crawler set up" };
       const r = await refresh();
       return { prices: r.prices, news: r.news };
     },

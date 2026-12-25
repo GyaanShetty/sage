@@ -83,11 +83,17 @@ per request, because rotating eagerly wastes the warm one.
 "Testing", where Google expires sign-ins after seven days. Publish the app in
 Google Cloud, then reconnect once in Settings.
 
-**Share prices are missing** — `services/crowler` is a Python program that has to
-stay running, so Vercel cannot host it. Run it on anything always on, put a
-proxy that checks a token in front (the service has no sign-in of its own), and
-set `CROWLER_URL` and `CROWLER_TOKEN`. On your own machine, just start it: SAGE
-looks at port 8787.
+**Share prices are missing** — the crawler runs in the same Vercel project as
+SAGE, as one Python function (`api/nse.py`). It has nothing to set up: its token
+is worked out from `CRON_SECRET`, and it keeps its data in a private Supabase
+bucket called `crowler`, which it makes the first time it saves. The evening tick
+collects the day's prices; Refresh on the Stocks page does it now. If `/pulse`
+says it is not answering, read the function's log in Vercel: lines starting
+`store:` are about the bucket.
+
+To run it elsewhere, start `services/crowler/core` there with `MM_API_TOKEN` set,
+and give SAGE the same value as `CROWLER_TOKEN` with the address as
+`CROWLER_URL`. On your own machine just start it: SAGE looks at port 8787.
 
 **A page is empty but not broken** — that integration's key is missing. This is
 deliberate: features degrade rather than crash. Preflight lists which.

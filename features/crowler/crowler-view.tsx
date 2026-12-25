@@ -204,10 +204,10 @@ function Learn() {
 function Asleep({ status, retry }: { status: Overview["status"]; retry: () => void }) {
   return (
     <div className="cw cw-off">
-      <h1>{status === "unset" ? "The crawler needs somewhere to live" : "The crawler isn't answering"}</h1>
+      <h1>{status === "unset" ? "There is no crawler here" : "The crawler isn't answering"}</h1>
       <p className="cw-note">
         {status === "unset"
-          ? "It is a small Python service that keeps every NSE closing price in a file, so it can't run where SAGE is hosted. Put it on any machine that stays on, then set CROWLER_URL to its address."
+          ? "The live site runs its own, as part of the same Vercel project. A preview does not reach it, and it needs CRON_SECRET to be set. To use one running somewhere else, set CROWLER_URL to its address."
           : "SAGE asked and nobody was home. If it runs on this machine, start it from the project folder:"}
       </p>
       {status === "down" && <pre>{`cd services/crowler/core

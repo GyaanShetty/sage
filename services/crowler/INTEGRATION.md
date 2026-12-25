@@ -79,6 +79,9 @@ The full surface is in `core/app/main.py`.
 
 ## Deploy note
 
-`sage` deploys on Vercel; this is a stateful Python + SQLite service, so run it as a
-separate always-on process (a small VM/container, or a managed Python host) and set
-`CROWLER_URL` to its private address. It is not a Vercel serverless function.
+On Vercel, `sage` runs this service itself, as the Python function `api/nse.py`. The
+disk there is temporary and the address public, so `core/app/hosted.py` keeps the
+SQLite file in a private Supabase bucket and requires a token on every request.
+
+It still runs anywhere else as an ordinary process. If that address can be reached
+from the internet, set `MM_API_TOKEN`; without it the service trusts every caller.

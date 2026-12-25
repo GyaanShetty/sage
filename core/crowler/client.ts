@@ -1,31 +1,55 @@
+import { createHmac } from "node:crypto";
 import { listHoldings } from "@/core/portfolio/store";
 import {
   bareSymbol, isSymbol, toBreadth, toCard, toHeadlines, toMover, toTicker,
   type Card, type Digest, type Mover, type Overview, type Ticker,
 } from "./index";
 
-/** Asking the crawler. Server only: its address is private and it has no
- *  sign-in of its own. */
+/** Asking the crawler. Server only: what it is asked with is a secret. */
 
 const LOCAL = "http://127.0.0.1:8787";
 
-/** Null when there is nowhere to ask. On a laptop the default address is
- *  worth trying; on a server in a data centre it can only ever be wrong. */
+/**
+ * Where it is, or null when there is nowhere to ask.
+ *
+ * On the live site it is a function in this same project (api/nse.py). A
+ * preview has one too, but behind Vercel's own sign-in, which a server cannot
+ * get past. On a laptop the default address is worth trying.
+ */
 export function crowlerUrl(env: NodeJS.ProcessEnv = process.env): string | null {
   const set = env.CROWLER_URL?.trim().replace(/\/+$/, "");
   if (set) return set;
-  return env.VERCEL ? null : LOCAL;
+  if (!env.VERCEL) return LOCAL;
+  const live = env.VERCEL_ENV === "production" && env.VERCEL_PROJECT_PRODUCTION_URL;
+  return live && env.CRON_SECRET ? `https://${live}/api/nse` : null;
+}
+
+/** Whether somebody meant there to be one, so that silence is a fault. */
+export const crowlerExpected = (env: NodeJS.ProcessEnv = process.env): boolean => {
+  const url = crowlerUrl(env);
+  return url !== null && url !== LOCAL;
+};
+
+/**
+ * A crawler somewhere else is given CROWLER_TOKEN. The one in this project
+ * works its token out from the secret both ends already hold (`token` in
+ * services/crowler/core/app/hosted.py), and that secret is never sent to an
+ * address somebody typed in.
+ */
+export function crowlerToken(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.CROWLER_URL?.trim() || !env.VERCEL) return env.CROWLER_TOKEN || null;
+  return env.CRON_SECRET ? createHmac("sha256", env.CRON_SECRET).update("crowler").digest("hex") : null;
 }
 
 export class CrowlerDown extends Error {}
 
 async function ask(path: string, opts: { body?: unknown; ms?: number } = {}): Promise<unknown> {
   const base = crowlerUrl();
-  if (!base) throw new CrowlerDown("No CROWLER_URL is set");
+  if (!base) throw new CrowlerDown("There is no crawler here");
   const headers: Record<string, string> = {};
   if (opts.body !== undefined) headers["content-type"] = "application/json";
-  // For a proxy in front of it to check. The service itself does not.
-  if (process.env.CROWLER_TOKEN) headers.authorization = `Bearer ${process.env.CROWLER_TOKEN}`;
+  const token = crowlerToken();
+  if (token) headers.authorization = `Bearer ${token}`;
   let res: Response;
   try {
     res = await fetch(`${base}${path}`, {
@@ -115,9 +139,9 @@ export async function digest(plan: { goal: string; horizon: string; risk: string
 
 /** For the health page: is it there, and how old is what it knows. */
 export async function crowlerHealth(): Promise<{ configured: boolean; up: boolean; date: string | null }> {
-  // Only a crawler he has pointed SAGE at can be broken. The default address
+  // Only a crawler that is meant to be there can be broken. The laptop address
   // having nobody home is not a fault, but somebody home there does count.
-  const named = !!process.env.CROWLER_URL;
+  const named = crowlerExpected();
   if (!crowlerUrl()) return { configured: false, up: false, date: null };
   try {
     const p = (await ask("/market/pulse", { ms: named ? 4_000 : 1_000 })) as Row;

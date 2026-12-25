@@ -1,6 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sin1"],
+  "functions": {
+    "api/nse.py": {
+      "maxDuration": 60,
+      "includeFiles": "services/crowler/core/app/**",
+      "excludeFiles": "{.next,app,components,core,docs,features,infrastructure,lib,node_modules,ops,prisma,public,scripts,tests,services/crowler/desktop,services/crowler/docs,services/crowler/extension,services/crowler/core/tests}/**"
+    }
+  },
+  "rewrites": [{ "source": "/api/nse/:path*", "destination": "/api/nse" }],
   "crons": [
     { "path": "/api/cron", "schedule": "0 3 * * *" },
     { "path": "/api/cron/evening", "schedule": "30 15 * * *" }

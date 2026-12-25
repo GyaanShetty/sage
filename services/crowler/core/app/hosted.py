@@ -1,28 +1,29 @@
 """Running on a host that forgets, at an address anyone can reach.
 
 On a machine of its own the crawler keeps everything in one SQLite file and
-listens only to that machine, and nothing here does anything. On Vercel the
-disk is emptied whenever the service goes quiet, two copies can be awake at
-once, and the address is public. So there:
+listens only to that machine, and nothing here does anything. Inside SAGE's
+own Vercel project (see api/nse.py) the disk is emptied whenever the service
+goes quiet, two copies can be awake at once, and the address is public. So
+there:
 
-- the file is saved to a private Blob store after every change, and fetched
-  back before it is needed;
+- the file is saved to a private Supabase bucket after every change, and
+  fetched back before it is needed;
 - a copy that has fallen behind is refused when it tries to save, rather than
   undoing what the other one did;
-- every request has to carry the token SAGE was given.
+- every request has to carry a token only SAGE can make.
 """
 from __future__ import annotations
 
 import asyncio
 import gzip
+import hmac
 import os
-import secrets
 import sqlite3
 import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Mapping, Protocol
+from typing import Protocol
 
 import httpx
 from fastapi import Request
@@ -40,8 +41,7 @@ WRITES = {
 ONLY_ASKS = {"/digest", "/plan", "/explain/plan", "/scenario"}
 
 # How long a copy may go on answering before it asks whether there is a newer
-# file. The prices change once a day, and each question counts towards the
-# store's monthly allowance.
+# file. The prices change once a day.
 STALE_S = 300
 
 # Trading days of prices, and days of news, that go into the saved file. Every
@@ -59,93 +59,88 @@ class StoreConflict(StoreError):
 
 
 class Store(Protocol):
-    def etag(self) -> str | None: ...
-    def load(self) -> tuple[bytes, str]: ...
-    def save(self, body: bytes, expecting: str | None) -> str: ...
+    def latest(self) -> str | None: ...
+    def load(self, version: str) -> bytes: ...
+    def save(self, body: bytes, after: str | None) -> str: ...
 
 
-def _bare(etag: str) -> str:
-    return etag.removeprefix("W/").strip('"')
+class SupabaseStore:
+    """Numbered copies of one file, in a bucket only the service key opens.
 
-
-class BlobStore:
-    """One file in a private Vercel Blob store.
-
-    Vercel's own library does this too, but it is seventy megabytes and does
-    not offer the conditional write.
+    Supabase has no "replace this only if nobody else has", but it does have
+    "create this only if it does not exist". So each save is a new file with
+    the next number, and of two copies saving at once, one is told no. It also
+    means a name never changes its contents, so no cache can serve an old one.
     """
 
-    API = "https://vercel.com/api/blob"
-    PATH = "crowler/market-mentor.db.gz"
+    BUCKET = "crowler"
+    SPARE = 2  # older copies left behind the newest
 
-    def __init__(self, token: str, store_id: str, client: httpx.Client | None = None):
-        self.token = token  # replaced on every request, since Vercel's expire
-        self._id = store_id.strip().removeprefix("store_")
+    def __init__(self, url: str, key: str, client: httpx.Client | None = None):
+        self._base = f"{url.strip().rstrip('/')}/storage/v1"
+        self._key = key.strip()
         self._http = client or httpx.Client(timeout=15.0)
 
-    def _headers(self) -> dict[str, str]:
-        return {
-            "authorization": f"Bearer {self.token}",
-            "x-api-version": "12",
-            "x-vercel-blob-store-id": self._id,
-        }
+    @staticmethod
+    def _name(n: int) -> str:
+        return f"{n:08d}.db.gz"  # padded, so that sorting by name is by number
 
-    def _send(self, method: str, url: str, **kw) -> httpx.Response:
-        headers = self._headers() | kw.pop("headers", {})
+    def _send(self, method: str, path: str, **kw) -> httpx.Response:
+        headers = {"authorization": f"Bearer {self._key}", "apikey": self._key} | kw.pop("headers", {})
         try:
-            return self._http.request(method, url, headers=headers, **kw)
+            return self._http.request(method, f"{self._base}{path}", headers=headers, **kw)
         except httpx.HTTPError as e:
             raise StoreError(f"the store did not answer: {type(e).__name__}") from e
 
-    @property
-    def _url(self) -> str:
-        return f"https://{self._id.lower()}.private.blob.vercel-storage.com/{self.PATH}"
-
-    def etag(self) -> str | None:
-        r = self._send("GET", self.API, params={"url": self._url})
-        if r.status_code == 404 and _code(r) in ("not_found", "blob_not_found"):
-            return None
+    def latest(self) -> str | None:
+        r = self._send("POST", f"/object/list/{self.BUCKET}", json={
+            "prefix": "", "limit": 1, "sortBy": {"column": "name", "order": "desc"}})
+        if _status(r) == 404:
+            return None  # the bucket is made by the first save
         if not r.is_success:
-            raise StoreError(f"the store answered {r.status_code} {_code(r)}")
-        return r.json()["etag"]
+            raise StoreError(f"listing answered {_status(r)}")
+        names = [f["name"] for f in r.json() if f.get("name", "").endswith(".db.gz")]
+        return names[0].split(".")[0] if names else None
 
-    def load(self) -> tuple[bytes, str]:
-        # The download goes through a cache that can be a minute behind the
-        # API, and saving on top of an old file would lose the newer one. So
-        # it asks for the original, and checks that it is the current one.
-        for _ in range(3):
-            now = self.etag()
-            r = self._send("GET", self._url, params={"cache": "0"})
-            if not r.is_success:
-                raise StoreError(f"the store answered {r.status_code}")
-            if now and _bare(r.headers.get("etag", "")) == _bare(now):
-                return r.content, now
-            time.sleep(0.3)
-        raise StoreError("the saved file kept changing")
-
-    def save(self, body: bytes, expecting: str | None) -> str:
-        headers = {
-            "x-vercel-blob-access": "private",
-            "x-add-random-suffix": "0",
-            "x-content-type": "application/gzip",
-            "x-cache-control-max-age": "60",
-            "x-allow-overwrite": "1" if expecting else "0",
-        }
-        if expecting:
-            headers["x-if-match"] = expecting
-        r = self._send("PUT", self.API, params={"pathname": self.PATH}, headers=headers, content=body)
-        if r.status_code == 412 or (expecting is None and r.status_code in (400, 409)):
-            raise StoreConflict(f"another copy saved first ({r.status_code} {_code(r)})")
+    def load(self, version: str) -> bytes:
+        r = self._send("GET", f"/object/authenticated/{self.BUCKET}/{self._name(int(version))}")
         if not r.is_success:
-            raise StoreError(f"the store answered {r.status_code} {_code(r)}")
-        return r.json()["etag"]
+            raise StoreError(f"fetching {version} answered {_status(r)}")
+        return r.content
+
+    def save(self, body: bytes, after: str | None) -> str:
+        n = int(after or 0) + 1
+
+        def put() -> httpx.Response:
+            return self._send("POST", f"/object/{self.BUCKET}/{self._name(n)}", content=body,
+                              headers={"content-type": "application/gzip", "x-upsert": "false"})
+        r = put()
+        if _status(r) == 404:
+            made = self._send("POST", "/bucket", json={"id": self.BUCKET, "name": self.BUCKET, "public": False})
+            if not made.is_success and _status(made) != 409:
+                raise StoreError(f"making the bucket answered {_status(made)}")
+            r = put()
+        if _status(r) == 409:
+            raise StoreConflict("another copy saved first")
+        if not r.is_success:
+            raise StoreError(f"saving answered {_status(r)}")
+        if n > self.SPARE + 1:
+            try:
+                self._send("DELETE", f"/object/{self.BUCKET}", json={"prefixes": [self._name(n - self.SPARE - 1)]})
+            except StoreError as e:
+                print(f"store: an old copy was left behind: {e}")
+        return self._name(n).split(".")[0]
 
 
-def _code(r: httpx.Response) -> str:
+def _status(r: httpx.Response) -> int:
+    """Supabase Storage answers 400 for most things and puts the real status
+    in the body."""
+    if r.is_success:
+        return r.status_code
     try:
-        return str(r.json()["error"]["code"])
+        return int(r.json()["statusCode"])
     except (ValueError, KeyError, TypeError):
-        return ""
+        return r.status_code
 
 
 class Keeper:
@@ -153,7 +148,7 @@ class Keeper:
 
     def __init__(self, store: Store):
         self.store = store
-        self._etag: str | None = None
+        self._have: str | None = None
         self._checked: float | None = None
         self._files = threading.Lock()
         self.writing = asyncio.Lock()
@@ -165,11 +160,10 @@ class Keeper:
             if not force and self._checked is not None and time.monotonic() - self._checked < STALE_S:
                 return
             try:
-                now = self.store.etag()
-                if now is not None and now != self._etag:
-                    body, now = self.store.load()
-                    _restore(body)
-                self._etag = now
+                newest = self.store.latest()
+                if newest is not None and newest != self._have:
+                    _restore(self.store.load(newest))
+                self._have = newest
             except StoreError:
                 # Yesterday's prices are better than none. But a copy that has
                 # never had the file would answer "nothing", which is wrong,
@@ -181,12 +175,12 @@ class Keeper:
     def push(self) -> None:
         with self._files:
             try:
-                self._etag = self.store.save(_snapshot(), self._etag)
+                self._have = self.store.save(_snapshot(), self._have)
                 self._checked = time.monotonic()
             except StoreError:
                 # What is on this disk now is not what is saved. Fetch it
                 # again before answering anything else.
-                self._etag, self._checked = "unsaved", None
+                self._have, self._checked = "unsaved", None
                 raise
 
 
@@ -228,25 +222,30 @@ def _restore(body: bytes) -> None:
 _keeper: Keeper | None = None
 
 
-def keeper(headers: Mapping[str, str]) -> Keeper | None:
+def keeper() -> Keeper | None:
     """The one for this process, or None on a machine that keeps its own disk."""
     global _keeper
-    store_id = os.environ.get("BLOB_STORE_ID", "")
-    fixed = os.environ.get("BLOB_READ_WRITE_TOKEN", "")
-    # Vercel signs each request with a short-lived token for the project's own
-    # storage; a store connected the older way has a fixed one instead.
-    token = headers.get("x-vercel-oidc-token", "") if store_id else ""
-    if not token and fixed:
-        token, store_id = fixed, store_id or fixed.split("_")[3]
-    if not (token and store_id):
-        if os.environ.get("VERCEL"):
-            raise StoreError("no store is connected")
+    if not os.environ.get("VERCEL"):
         return None
     if _keeper is None:
-        _keeper = Keeper(BlobStore(token, store_id))
-    else:
-        _keeper.store.token = token  # type: ignore[attr-defined]
+        url, key = os.environ.get("NEXT_PUBLIC_SUPABASE_URL"), os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+        if not (url and key):
+            raise StoreError("Supabase is not configured")
+        _keeper = Keeper(SupabaseStore(url, key))
     return _keeper
+
+
+def token() -> str:
+    """What SAGE has to send; empty when nobody has to send anything.
+
+    Inside SAGE's own project both ends already hold CRON_SECRET, so each works
+    this out from it and there is no second secret to set. core/crowler/client.ts
+    does the same sum.
+    """
+    if os.environ.get("MM_API_TOKEN"):
+        return os.environ["MM_API_TOKEN"]
+    secret = os.environ.get("CRON_SECRET", "") if os.environ.get("VERCEL") else ""
+    return hmac.new(secret.encode(), b"crowler", "sha256").hexdigest() if secret else ""
 
 
 def _no(status: int, detail: str) -> JSONResponse:
@@ -255,20 +254,22 @@ def _no(status: int, detail: str) -> JSONResponse:
 
 async def gate(request: Request, call_next):
     """Around every request: is this allowed, and is the file here."""
-    expected = os.environ.get("MM_API_TOKEN", "")
+    expected = token()
     if expected:
         given = request.headers.get("authorization", "").removeprefix("Bearer ")
-        if not secrets.compare_digest(given.encode(), expected.encode()):
+        if not hmac.compare_digest(given.encode(), expected.encode()):
             return _no(401, "token required")
     elif os.environ.get("VERCEL"):
         # Forgetting to set it must not be the same as leaving the door open.
-        return _no(503, "MM_API_TOKEN is not set")
+        return _no(503, "no token is set")
 
     try:
-        keep = keeper(request.headers)
+        keep = keeper()
         if keep is None:
             return await call_next(request)
-        if request.method != "POST" or request.url.path not in WRITES:
+        # Inside SAGE the crawler sits under /api/nse; the lists do not say so.
+        path = request.url.path.removeprefix(request.scope.get("root_path", ""))
+        if request.method != "POST" or path not in WRITES:
             await run_in_threadpool(keep.pull)
             return await call_next(request)
         async with keep.writing:

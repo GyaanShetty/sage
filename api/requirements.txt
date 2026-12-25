@@ -1,0 +1,7 @@
+# What api/nse.py needs. The versions are the crawler's own
+# (services/crowler/core/requirements.txt), less what only a machine of its own
+# uses; a test there keeps the two in step.
+fastapi==0.115.6
+httpx==0.28.1
+pydantic==2.10.4
+defusedxml==0.7.1

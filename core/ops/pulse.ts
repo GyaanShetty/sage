@@ -138,7 +138,7 @@ const PRICES_STALE = 6 * DAY;
 function crowlerLine(c: PulseInput["crowler"], now: Date): PulseLine {
   const base = { key: "crowler", label: "Stock Crowler" };
   const open = { label: "Open", href: "/crowler" };
-  if (!c.configured) return { ...base, state: "off", value: "Not set up", detail: "Set CROWLER_URL once it is running somewhere.", fix: open };
+  if (!c.configured) return { ...base, state: "off", value: "Not set up", detail: "The live site runs its own once CRON_SECRET is set.", fix: open };
   if (!c.up) return { ...base, state: "down", value: "Not answering", detail: "No share prices, movers or company lookups." };
   if (!c.date) return { ...base, state: "watch", value: "Empty", detail: "Running, with nothing collected yet.", fix: open };
   const age = now.getTime() - new Date(`${c.date}T10:00:00Z`).getTime();

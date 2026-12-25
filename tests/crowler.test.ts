@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { bareSymbol, isSymbol, sayBreadth, toBreadth, toCard, toHeadline, toMover, toTicker } from "@/core/crowler";
-import { crowlerUrl } from "@/core/crowler/client";
+import { crowlerExpected, crowlerToken, crowlerUrl } from "@/core/crowler/client";
 
 const env = (o: Record<string, string>) => o as unknown as NodeJS.ProcessEnv;
 
@@ -10,6 +10,29 @@ test("the crawler is looked for on this machine, unless this machine is a data c
   assert.equal(crowlerUrl(env({})), "http://127.0.0.1:8787");
   assert.equal(crowlerUrl(env({ VERCEL: "1" })), null);
   assert.equal(crowlerUrl(env({ VERCEL: "1", CROWLER_URL: " https://crowler.example.com/ " })), "https://crowler.example.com");
+});
+
+const LIVE = { VERCEL: "1", VERCEL_ENV: "production", VERCEL_PROJECT_PRODUCTION_URL: "sage.example.com", CRON_SECRET: "example" };
+
+test("the live site asks its own crawler; a preview knows it cannot", () => {
+  assert.equal(crowlerUrl(env(LIVE)), "https://sage.example.com/api/nse");
+  assert.equal(crowlerUrl(env({ ...LIVE, VERCEL_ENV: "preview" })), null);
+  assert.equal(crowlerUrl(env({ ...LIVE, CRON_SECRET: "" })), null, "with no secret it would refuse every question");
+  assert.ok(crowlerExpected(env(LIVE)));
+  assert.ok(!crowlerExpected(env({})), "nobody home on a laptop is not a fault");
+});
+
+test("both ends of the crawler work out the same token, and only for each other", () => {
+  // services/crowler/core/tests/test_hosted.py holds the crawler to this value.
+  assert.equal(crowlerToken(env(LIVE)), "9e3a65eefa11cdc9d2eec52dfe5d50cd87623b70e0dc13d242c89e9ae428eb85");
+  assert.equal(crowlerToken(env({ ...LIVE, CROWLER_URL: "https://elsewhere.example.com" })), null);
+  assert.equal(crowlerToken(env({ ...LIVE, CROWLER_URL: "https://elsewhere.example.com", CROWLER_TOKEN: "t" })), "t");
+  assert.equal(crowlerToken(env({ CRON_SECRET: "example" })), null);
+});
+
+test("the sign-in page does not stand between SAGE and its crawler", () => {
+  const src = fs.readFileSync("middleware.ts", "utf8");
+  assert.equal(src.match(/startsWith\("\/api\/nse\/"\)/g)?.length, 2, "let past the origin check and the password");
 });
 
 test("one company, however its symbol was written down", () => {

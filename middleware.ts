@@ -24,7 +24,10 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith("/api/beat") ||
     pathname.startsWith("/api/webhook") ||
     // The disk bridge daemon: outbound from his Mac, carrying BRIDGE_SECRET.
-    pathname.startsWith("/api/bridge");
+    pathname.startsWith("/api/bridge") ||
+    // The stock crawler, asked only by SAGE's own server. Its token is checked
+    // on its side, in services/crowler/core/app/hosted.py.
+    pathname.startsWith("/api/nse/");
 
   /**
    * Cross-site request forgery, second lock.
@@ -54,6 +57,7 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith("/api/beat") ||
     pathname.startsWith("/api/webhook") ||
     pathname.startsWith("/api/bridge") ||
+    pathname.startsWith("/api/nse/") ||
     // Which build is serving — public so "did my fix ship?" is answerable
     // without being logged in. Reports the commit only, never config.
     pathname === "/api/version" ||

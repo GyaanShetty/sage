@@ -29,7 +29,7 @@ const META: Record<Quadrant, { label: string; hint: string }> = {
   do: { label: "Do now", hint: "urgent · important" },
   schedule: { label: "Schedule", hint: "important, not urgent" },
   delegate: { label: "Delegate", hint: "urgent, not important" },
-  drop: { label: "Drop", hint: "neither — cut it" },
+  drop: { label: "Drop", hint: "neither of the two" },
 };
 
 /** Human-readable time to deadline. "-3h" is a puzzle; "3h overdue" is not. */
@@ -40,8 +40,8 @@ function due(h: number | null): string | null {
     return over < 24 ? `${Math.round(over)}h overdue` : `${Math.round(over / 24)}d overdue`;
   }
   if (h < 1) return "due within the hour";
-  if (h < 24) return `${Math.round(h)}h`;
-  return `${Math.round(h / 24)}d`;
+  if (h < 24) return `due in ${Math.round(h)}h`;
+  return `due in ${Math.round(h / 24)}d`;
 }
 
 export function EisenhowerMatrix() {
@@ -87,7 +87,7 @@ export function EisenhowerMatrix() {
 
   return (
     <Box title="What matters, what is urgent" n={total}>
-      {grid === null && <Acquiring label="MATRIX" />}
+      {grid === null && <Acquiring label="your tasks" />}
       {/* The grid renders empty too. It used to disappear entirely at zero
           tasks, which meant the one moment you most want to write something
           down was the one moment there was nowhere to write it. */}

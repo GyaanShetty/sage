@@ -16,7 +16,7 @@ import { TZ } from "@/lib/config";
  * That turns "it isn't tracking my steps" into either a stored number or a
  * visible nudge, instead of silence.
  *
- * The automatic half is an iOS Shortcut posting to /api/health on a 9pm
+ * The automatic half is an iOS Shortcut posting to /api/webhook/health on a 9pm
  * personal automation. This function is what makes its absence noticeable.
  */
 

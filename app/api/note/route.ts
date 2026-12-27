@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, DEFAULT_USER_ID, ensureDefaultUser } from "@/infrastructure/db/supabase";
+import { journalDay } from "@/lib/config";
 
 /** Create a note. Pass { journal: true } to get-or-create today's journal entry. */
 export async function POST(req: Request) {
@@ -7,8 +8,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
 
   if (body.journal) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = journalDay();
     const { data: existing } = await db
       .from("Note")
       .select("id, title, content, kind")
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       id: crypto.randomUUID(),
       userId: DEFAULT_USER_ID,
       kind: "journal",
-      title: today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }),
+      title: today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }),
       content: { type: "doc", content: [] },
       journalDate: today.toISOString(),
       updatedAt: new Date().toISOString(),

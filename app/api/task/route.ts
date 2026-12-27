@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { openTasks } from "@/core/tasks/open";
 import { z } from "zod";
 import { db, DEFAULT_USER_ID, ensureDefaultUser } from "@/infrastructure/db/supabase";
 
@@ -9,6 +10,11 @@ const createSchema = z.object({
   /** Set false to keep a task local — used when the source is TickTick itself. */
   mirror: z.boolean().optional(),
 });
+
+/** The open ones. */
+export async function GET() {
+  return NextResponse.json({ ok: true, data: await openTasks() }, { headers: { "cache-control": "no-store" } });
+}
 
 export async function POST(req: Request) {
   const parsed = createSchema.safeParse(await req.json());

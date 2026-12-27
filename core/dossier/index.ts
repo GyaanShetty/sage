@@ -1,10 +1,8 @@
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
+import { findNotes, noteHref } from "@/core/notes/find";
 
 /**
  * What you already know about someone, gathered before you need it.
- *
- * "Sir, Ms Potts is on line two" was never impressive because JARVIS could
- * route a call. It was impressive because he had already read the file.
  *
  * Everything here is data SAGE already holds — mail, memories, notes,
  * applications, meetings. What was missing is that it is scattered across
@@ -46,7 +44,7 @@ export function searchTerms(subject: string): string[] {
   ]);
   return subject
     .split(/[\s,–—:;()/|-]+/)
-    .map((w) => w.trim().replace(/[^\w@.]/g, ""))
+    .map((w) => w.trim().replace(/[^\p{L}\p{M}\p{N}_@.]/gu, ""))
     .filter((w) => {
       if (stop.has(w.toLowerCase())) return false;
       // Short all-caps tokens are acronyms — OA, SDE, PM, HR — and are often
@@ -67,7 +65,7 @@ export async function buildDossier(subject: string): Promise<Dossier> {
 
   const [mail, memories, notes, applications, meetings, decisions] = await Promise.all([
     mailFor(query).catch(() => []),
-    memoriesFor(clean).catch(() => []),
+    memoriesFor(query).catch(() => []),
     notesFor(query).catch(() => []),
     applicationsFor(query).catch(() => []),
     meetingsFor(query).catch(() => []),
@@ -96,32 +94,45 @@ async function mailFor(query: string): Promise<DossierEntry[]> {
   }));
 }
 
-async function memoriesFor(subject: string): Promise<DossierEntry[]> {
-  const { recallWithin } = await import("@/core/memory/recall");
-  const found = await recallWithin(subject, 6, 3000);
-  return found.map((m) => ({
+/**
+ * A filter matching any of the words.
+ *
+ * Commas, brackets and quotes are syntax inside a PostgREST `or`, and % and *
+ * are wildcards, so only letters, digits and a few marks get through.
+ */
+function mentions(column: string, query: string): string {
+  const words = query.split(/\s+/).map((w) => w.replace(/[^\p{L}\p{M}\p{N}@-]/gu, "")).filter(Boolean).slice(0, 4);
+  return words.map((w) => `${column}.ilike.%${w}%`).join(",");
+}
+
+/**
+ * Memories that name the subject.
+ *
+ * Not `recallMemories`: that ranks everything against a sentence and always
+ * returns its best few, which is right for a conversation and wrong here. Asked
+ * about somebody SAGE has never heard of, it answered with six facts about
+ * somebody else.
+ */
+async function memoriesFor(query: string): Promise<DossierEntry[]> {
+  const pattern = mentions("content", query);
+  if (!pattern) return [];
+  const { data } = await db
+    .from("Memory").select("content, type, createdAt")
+    .eq("userId", DEFAULT_USER_ID).is("supersededBy", null).or(pattern)
+    .order("importance", { ascending: false }).limit(6);
+  return (data ?? []).map((m) => ({
     source: "memory" as const,
-    title: m.content.slice(0, 200),
-    detail: m.type,
+    title: String(m.content).slice(0, 200),
+    at: m.createdAt as string,
     href: "/memory",
   }));
 }
 
 async function notesFor(query: string): Promise<DossierEntry[]> {
-  // A single OR'd pattern rather than one query per term: four round trips to
-  // build a dossier someone is waiting on is three too many.
-  const pattern = query.split(/\s+/).filter(Boolean).slice(0, 3).map((t) => `content.ilike.%${t}%`).join(",");
-  if (!pattern) return [];
-  const { data } = await db
-    .from("Note").select("id, title, content, createdAt")
-    .eq("userId", DEFAULT_USER_ID).or(pattern).limit(5);
-
-  return (data ?? []).map((n) => ({
-    source: "note" as const,
-    title: (n.title as string) || "Note",
-    detail: String(n.content ?? "").slice(0, 160),
-    at: n.createdAt as string,
-    href: "/workspace",
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = await findNotes((text) => words.some((w) => text.includes(w)), 5);
+  return found.map((n) => ({
+    source: "note" as const, title: n.title, detail: n.text.replace(/\s+/g, " ").slice(0, 160) || undefined, at: n.at, href: noteHref(n.id),
   }));
 }
 

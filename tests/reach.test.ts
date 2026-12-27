@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { generateText } from "ai";
 import { getModel } from "@/infrastructure/llm";
 import { ModelTimeout, timeboxed } from "@/infrastructure/llm/timebox";
@@ -188,4 +190,62 @@ test("sums", () => {
   assert.equal(calculate("process.exit()"), null);
   assert.deepEqual(readCommand("=12*3.5", IST), { kind: "sum", expression: "12*3.5", value: 42 });
   assert.equal(readCommand("2026-12-27 plan", IST), null);
+});
+
+test("a question SAGE can work out is worked out, not handed to chat", () => {
+  const read = (s: string) => { const c = readCommand(s, IST); return c?.kind === "read" ? `${c.what}:${c.text}` : c?.kind ?? null; };
+  assert.equal(read("about priya"), "about:priya");
+  assert.equal(read("What do you know about the Goldman OA?"), "about:the Goldman OA");
+  assert.equal(read("what if I quit the gym"), "if:I quit the gym");
+  assert.equal(read("should I buy a bike?"), "if:buy a bike");
+  assert.equal(read("break down write the report"), "split:write the report");
+  for (const s of ["what next", "what's next?", "what should I do", "What should I do first?"]) assert.equal(read(s), "next:", s);
+  for (const s of ["what's off", "anything odd?"]) assert.equal(read(s), "off:", s);
+  assert.equal(read("my week"), "week:"); assert.equal(read("how was my week?"), "week:");
+  assert.equal(read("last night"), "night:");
+  // Still searches, or still for chat.
+  for (const s of ["about", "week", "next", "splits", "nightly build"]) assert.equal(read(s), null, s);
+  assert.equal(read("ask what should I do first"), "ask");
+  assert.equal(read("what's the capital of peru?"), "ask");
+  assert.deepEqual(readCommand("journal slept badly", IST), { kind: "journal", text: "Slept badly" });
+});
+
+test("a journal page belongs to his day, not the server's", async () => {
+  const { journalDay } = await import("@/lib/config");
+  // Half past one in the morning in India is still yesterday in UTC.
+  assert.equal(journalDay(new Date("2026-12-26T20:00:00Z")).toISOString(), "2026-12-27T00:00:00.000Z");
+  assert.equal(journalDay(new Date("2026-12-27T12:00:00Z")).toISOString(), "2026-12-27T00:00:00.000Z");
+});
+
+test("a stored note reads as text, at any depth", async () => {
+  const { docText } = await import("@/lib/doc-text");
+  const p = (...parts: string[]) => ({ type: "paragraph", content: parts.map((text) => ({ type: "text", text })) });
+  assert.equal(docText({ type: "doc", content: [p("Call ", "Priya", " back"), p("then lunch")] }), "Call Priya back\nthen lunch");
+  // A list nests three deep. The old reader only ever looked two down.
+  assert.equal(docText({ type: "doc", content: [{ type: "bulletList", content: [{ type: "listItem", content: [p("milk")] }, { type: "listItem", content: [p("eggs")] }] }] }), "milk\neggs");
+  assert.equal(docText(null), "");
+  assert.equal(docText({ type: "doc", content: [] }), "");
+});
+
+test("a name in any script survives being turned into search terms", async () => {
+  const { searchTerms } = await import("@/core/dossier");
+  assert.deepEqual(searchTerms("Zoë"), ["Zoë"]);
+  assert.deepEqual(searchTerms("call with प्रिया"), ["प्रिया"]);
+});
+
+test("every internal link goes to a page that exists", () => {
+  const app = path.join(process.cwd(), "app");
+  const pages = new Set([...fs.readdirSync(app), ...fs.readdirSync(path.join(app, "(shell)")), "skills", "gods-eye", "boards"]);
+  const lost: string[] = [];
+  const walk = (dir: string) => {
+    for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+      const at = path.join(dir, f.name);
+      if (f.isDirectory()) walk(at);
+      else if (/\.tsx?$/.test(f.name)) {
+        for (const m of fs.readFileSync(at, "utf8").matchAll(/(?:href[=:?]?\s*[^,;\n]{0,60}?|push\()["'`]\/([a-z][a-z0-9-]*)(?=["'`/?#])/g)) if (!pages.has(m[1])) lost.push(`${path.relative(app, at)} → /${m[1]}`);
+      }
+    }
+  };
+  for (const d of ["app", "core", "features", "components", "lib"]) walk(path.join(process.cwd(), d));
+  assert.deepEqual(lost, []);
 });

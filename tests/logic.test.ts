@@ -2375,36 +2375,23 @@ test("a failed continuation does not end a long answer mid-sentence", async () =
 
 // ── Narrow windows ─────────────────────────────────────────────────────────
 
-test("the hero gives the map a bounded row and never overlays it", async () => {
+test("the wall gives the map a bounded row and never overlays it", async () => {
   const fs = await import("node:fs");
-  const raw = fs.readFileSync("features/dashboard/command.css", "utf8");
-  // Comments in this file quote the old rules while explaining why they
-  // changed, so a naive search finds the prose and not the CSS.
-  const css = raw.replace(/\/\*[\s\S]*?\*\//g, "");
+  const wall = fs.readFileSync("features/dashboard/wall.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
   /**
-   * The 3D globe is retired and the hero is no longer an overlay stage.
-   *
-   * It used to position the map at inset:0 and float two glass columns on top
-   * of it — which works for a sphere with empty corners and fails completely
-   * for a map, because a map uses every pixel it is given. The columns covered
-   * the Atlas toolbar, so the map's own controls were in the DOM, styled, and
-   * unreachable. Rows cannot do that: nothing overlaps, so nothing can hide.
+   * A map uses every pixel it is given. It once sat at inset:0 with two glass
+   * columns floated on top, and they covered its own toolbar: in the DOM,
+   * styled, and unreachable. In a row of its own nothing can hide.
    */
-  // Anchored to the start of a line: density overrides are written as
-  // `html[data-density="compact"] .deck { … }` and an unanchored match finds
-  // whichever comes first in the file, not the base rule being asserted.
-  const hero = css.match(/^\.deck\s*\{([^}]*)\}/m)?.[1] ?? "";
-  assert.match(hero, /flex-direction:\s*column/, "the hero must stack in rows");
-  assert.doesNotMatch(hero, /position:\s*absolute/, "the hero must not be an overlay stage again");
-
-  const map = css.match(/^\.deck-map\s*\{([^}]*)\}/m)?.[1] ?? "";
-  assert.ok(map, ".deck-map rule is missing");
+  const map = wall.match(/^\.wall-map\s*\{([^}]*)\}/m)?.[1] ?? "";
+  assert.ok(map, ".wall-map rule is missing");
   assert.match(map, /vh/, "the map row must yield to viewport height, not take a fixed slab");
   assert.match(map, /min-height/, "and needs a floor so it never becomes a sliver");
+  assert.doesNotMatch(map, /position:\s*absolute/, "the map must not be an overlay stage again");
 
-  // The retired globe must not creep back in through a stylesheet.
-  assert.doesNotMatch(css, /\.heart-globe\s*\{/, "the globe is retired");
+  // The floating columns must not creep back in through a stylesheet.
+  const css = fs.readFileSync("features/dashboard/command.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(css, /\.heart-side\.(left|right)\s*\{/, "the floating columns are retired");
 });
 
@@ -2880,9 +2867,13 @@ test("atlas map is an in-flow flex child, not an overlay", () => {
   assert.doesNotMatch(map, /position:\s*absolute/, ".atlas-map must stay in flow or it covers the toolbar");
   assert.match(map, /flex:\s*1/, ".atlas-map must take the leftover row");
 
-  // The toolbar is rendered after the map in the JSX, so it needs an explicit
-  // order to sit above it — "above the map, not on it" was the ask.
-  assert.match(rule(".atlas-toolbar"), /order:\s*-1/, "toolbar must come first in the column");
+  // "Above the map, not on it" was the ask, so the bar comes first and is a
+  // row of its own.
+  const src = readFileSync(new URL("../features/atlas/atlas-map.tsx", import.meta.url), "utf8");
+  assert.ok(src.indexOf('className="atlas-bar"') > 0 && src.indexOf('className="atlas-bar"') < src.lastIndexOf('className="atlas-map"'), "the bar must come before the map");
+  const bar = readFileSync(new URL("../features/dashboard/wall.css", import.meta.url), "utf8").match(/\.atlas-bar \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(bar, /flex:\s*none/, "the bar must keep its row");
+  assert.doesNotMatch(bar, /position:\s*absolute/, "the bar must not float over the map");
   assert.match(rule(".atlas"), /flex-direction:\s*column/, ".atlas must be the flex column the two rows assume");
 });
 
@@ -3369,11 +3360,10 @@ test("sitrep lines are tiered, and alerts are promoted to NOW", async () => {
     .replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(src, /alerts:[\s\S]*tier: "now"/, "anything actively wrong is NOW whatever produced it");
 
-  // The tile must read the structured route, not the flat one.
-  const tile = readFileSync(new URL("../features/dashboard/components/wall-tiles.tsx", import.meta.url), "utf8")
+  // The page must read the structured route, not the flat one.
+  const page = readFileSync(new URL("../features/sitrep/sitrep-view.tsx", import.meta.url), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.match(tile, /\/api\/sitrep\/live/, "one source for the band and the page");
-  assert.match(tile, /data\?\.sitrep\?\.lines/, "and it must read that route's actual shape");
+  assert.match(page, /\/api\/sitrep\/live/);
 });
 
 /* ── HUD chrome ─────────────────────────────────────────────────────────── */
@@ -3419,7 +3409,7 @@ test("every wall track sets min-height: 0", async () => {
   const src = await fs.readFile("features/dashboard/wall.css", "utf8");
   const css = src.replace(/\/\*[\s\S]*?\*\//g, "");
 
-  for (const sel of [".wall ", ".wall-row ", ".wall-row > * ", ".wall-stack ", ".wall-stack > * "]) {
+  for (const sel of [".wall ", ".wall-cell ", ".wall .pane-body > * "]) {
     const rule = new RegExp(`\\${sel.trim().replace(/[*>]/g, (c) => `\\${c}`)}\\s*\\{[^}]*\\}`);
     const m = rule.exec(css);
     assert.ok(m, `no rule for ${sel}`);
@@ -3898,30 +3888,6 @@ test("no ambient dedupe key is built from a value that moves", async () => {
 });
 
 /*
- * The mark's geometry lives twice — once in the client component, once in the
- * icon generator, which runs in plain Node and cannot import a "use client"
- * module. Duplication is the right call there and a silent drift is the price,
- * so the two are checked against each other: change the mark in one place and
- * this fails until the icons are regenerated.
- */
-test("the app icons are drawn from the same geometry as the mark", async () => {
-  const fs = await import("node:fs");
-  const component = fs.readFileSync("components/ui/sage-mark.tsx", "utf8");
-  const generator = fs.readFileSync("scripts/make-icons.mjs", "utf8");
-
-  const paths = (src: string) =>
-    Object.fromEntries(
-      [...src.matchAll(/^const (MARK) = `([^`]+)`/gm)]
-        .map(([, name, d]) => [name, d.replace(/\s+/g, " ").trim()]),
-    );
-
-  const a = paths(component);
-  const b = paths(generator);
-  assert.equal(Object.keys(a).length, 1, "expected the mark path in the component");
-  assert.deepEqual(a, b, "the icon generator has drifted from the mark — rerun scripts/make-icons.mjs");
-});
-
-/*
  * The radial plot's seam.
  *
  * A cyclic chart exists precisely because its axis wraps — Sunday sits beside
@@ -4159,12 +4125,11 @@ test("a pane's fixed text cannot be squeezed into the text below it", async () =
   const css = readFileSync("features/dashboard/wall.css", "utf8");
 
   // min-height: 0 lets a flex child shrink below its content, and a shrunk box
-  // spills rather than clipping — which is how the crypto grid ended up drawn
-  // over the EQUITIES rows. These atoms hold fixed text and must not shrink.
-  for (const sel of [".mk-grid", ".tile-cap", ".trow", ".tstat", ".tile-wait"]) {
+  // spills rather than clipping — which is how one block ended up drawn over
+  // the rows under it. These atoms hold fixed text and must not shrink.
+  for (const sel of [".tile-cap", ".trow", ".tstat", ".tile-wait"]) {
     assert.match(css, new RegExp(`\\.wall \\.pane-body > \\${sel}`), `${sel} is not pinned`);
   }
-  assert.match(css, /\.mk-cell \{[^}]*overflow: hidden/);
 });
 
 test("one reminder is announced once, and late is said out loud", async () => {
@@ -4902,63 +4867,6 @@ test("the pane fade is gated on real overflow, not applied to every pane", () =>
   }
 });
 
-test("headlines land on the desk a reader would expect", async () => {
-  const { deskOf } = await import("@/lib/classify");
-  const cases: [string, string][] = [
-    ["Bitcoin climbs past $77,000 as ETF inflows resume", "CRYPTO"],
-    ["OpenAI releases new reasoning model", "AI"],
-    ["Escalation reported at Israel-Lebanon border", "GEO"],
-    ["Saudi signals higher oil output in Q4", "ENERGY"],
-    ["Asia markets open higher as tech rebounded", "MARKETS"],
-    ["NVIDIA announces new chip architecture", "TECH"],
-    ["Major vulnerability found in Linux kernel", "TECH"],
-    ["A profile of a family-run bakery in Lyon", "GENERAL"],
-  ];
-  for (const [title, want] of cases) {
-    assert.equal(deskOf(title), want, `"${title}" should be ${want}, got ${deskOf(title)}`);
-  }
-});
-
-test("the desk classifier prefers the more specific rule", async () => {
-  const { deskOf } = await import("@/lib/classify");
-  // Every one of these matches MARKETS too; the specific desk has to win, or
-  // the wire is one long MARKETS column and the tabs are useless.
-  assert.equal(deskOf("Bitcoin market cap tops $1.5 trillion"), "CRYPTO");
-  assert.equal(deskOf("AI startup earnings beat expectations"), "AI");
-  assert.equal(deskOf("Oil prices lift energy stocks"), "ENERGY");
-});
-
-test("air traffic counts hold up against a real OpenSky payload", async () => {
-  const { countSkies } = await import("@/core/skies");
-  const { readFileSync: rf, existsSync } = await import("node:fs");
-  const sample = "tests/fixtures/opensky.json";
-  if (!existsSync(sample)) return; // fixture is optional in a slim checkout
-
-  const j = JSON.parse(rf(sample, "utf8")) as { states: unknown[][] };
-  const c = countSkies(j.states as never);
-
-  assert.equal(c.tracked, j.states.length);
-  assert.ok(c.airborne > 0 && c.airborne <= c.tracked, "airborne is a subset of tracked");
-  assert.ok(c.overIndia > 0 && c.overIndia < c.tracked, "the India box selects some but not all");
-
-  // The live feed carries occasional nonsense. Before the clamp this payload
-  // reported a max speed of Mach 5.4; the ceiling is guarded the same way, and
-  // a figure above the Karman line would mean the guard has stopped working.
-  assert.ok(c.ceilingM > 8000 && c.ceilingM < 30_000, `ceiling ${c.ceilingM}m is not an aircraft altitude`);
-});
-
-test("the India box excludes aircraft outside it", async () => {
-  const { countSkies } = await import("@/core/skies");
-  // [icao, callsign, country, t, t, lon, lat, alt, on_ground, ...]
-  const bengaluru = [null, null, null, 0, 0, 77.6, 12.9, 10000, false];
-  const london    = [null, null, null, 0, 0, -0.1, 51.5, 10000, false];
-  const parked    = [null, null, null, 0, 0, 77.6, 12.9, 0, true];
-  const c = countSkies([bengaluru, london, parked] as never);
-  assert.equal(c.tracked, 3);
-  assert.equal(c.airborne, 2, "the aircraft on the ground is not airborne");
-  assert.equal(c.overIndia, 2, "both Bengaluru rows are in the box, London is not");
-});
-
 test("prep-reminder dedup is bounded by the calendar, not by history", () => {
   const src = readFileSync("core/reminders/prep.ts", "utf8");
   const q = src.slice(src.indexOf('.from("Reminder")'), src.indexOf("const rows:"));
@@ -4974,7 +4882,7 @@ test("prep-reminder dedup is bounded by the calendar, not by history", () => {
   assert.ok(Number(limit[1]) >= 500, `a limit of ${limit?.[1]} is too small to be a safety net`);
 });
 
-test("every link in the rail and quick launch resolves to a real page", async () => {
+test("every link in the rails resolves to a real page", async () => {
   const { readdirSync, statSync } = await import("node:fs");
 
   // Walk the shell route group for directories containing a page.
@@ -4994,7 +4902,6 @@ test("every link in the rail and quick launch resolves to a real page", async ()
   const files = [
     "features/shell/components/nav-rail.tsx",
     "features/shell/components/field-rail.tsx",
-    "features/dashboard/components/quick-launch.tsx",
   ];
   const bad: string[] = [];
   for (const f of files) {

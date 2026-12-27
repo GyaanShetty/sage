@@ -115,6 +115,9 @@ export function tzDay(d: Date | string | number = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(d));
 }
 
+/** The day a journal page belongs to, as it is stored: midnight UTC of his date. */
+export const journalDay = (d: Date = new Date()): Date => new Date(`${tzDay(d)}T00:00:00Z`);
+
 /** Day keys for the last `n` days, oldest first — the x-axis of every heatmap. */
 export function lastDays(n: number, from: Date = new Date()): string[] {
   const out: string[] = [];

@@ -10,11 +10,16 @@ import { readWhen } from "./when";
 
 export interface PageRef { href: string; label: string; hint?: string; group?: string }
 
+/** Something SAGE works out and shows, rather than does. */
+export type Reading = "about" | "if" | "split" | "next" | "off" | "week" | "night";
+
 export type Command =
   | { kind: "page"; href: string }
   | { kind: "task"; title: string; at: string | null }
   | { kind: "remind"; text: string; at: string }
   | { kind: "note"; text: string }
+  | { kind: "journal"; text: string }
+  | { kind: "read"; what: Reading; text: string }
   | { kind: "spend"; amount: number; merchant: string; category?: string }
   | { kind: "habit"; name: string }
   | { kind: "sum"; expression: string; value: number }
@@ -109,6 +114,19 @@ export function calculate(source: string): number | null {
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** The ones with something to say after them, and the ones that stand alone. */
+const READ_WITH: [Reading, RegExp][] = [
+  ["about", /^(?:about|dossier(?: on)?|file on|brief me on|what do (?:i|you|we) know about)[:\s]+(.+?)\??$/i],
+  ["if", /^(?:what if|what happens if|play out|should i)[:\s]+(.+?)\??$/i],
+  ["split", /^(?:break down|break up|split(?: up)?)[:\s]+(.+)$/i],
+];
+const READ_ALONE: [Reading, RegExp][] = [
+  ["next", /^(?:what(?:['’]?s| is)? (?:next|now)|what should i do(?: (?:now|next|first))?)\??$/i],
+  ["off", /^(?:what(?:['’]?s| is) (?:off|odd|unusual|different)|anything (?:off|odd|unusual))\??$/i],
+  ["week", /^(?:my week|week(?:ly)? report|how(?:['’]?s| was| is) my week|how did my week go)\??$/i],
+  ["night", /^(?:last night|overnight|night shift|what did you do (?:last night|overnight))\??$/i],
+];
+
 /**
  * Read a line that starts with a verb. Null when it is only a search, which is
  * most of what gets typed.
@@ -140,6 +158,13 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
 
   m = text.match(/^(?:note|jot)[:\s]+(.+)$/i);
   if (m) return { kind: "note", text: capital(m[1].trim()) };
+
+  m = text.match(/^(?:journal|diary|dear diary)[:,\s]+(.+)$/i);
+  if (m) return { kind: "journal", text: capital(m[1].trim()) };
+
+  // "What should I do next" is a reading; "should I take the job" is another.
+  for (const [what, says] of READ_ALONE) if (says.test(text)) return { kind: "read", what, text: "" };
+  for (const [what, says] of READ_WITH) { const r = text.match(says); if (r) return { kind: "read", what, text: r[1].trim() }; }
 
   m = text.match(/^(?:spent|spend|paid|expense)[:\s]+(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)\s*(?:rs|rupees|bucks)?\s*(?:on|for|at|to)?\s*(.*)$/i);
   if (m) {

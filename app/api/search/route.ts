@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { findNotes, noteHref } from "@/core/notes/find";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 
 export const dynamic = "force-dynamic";
@@ -17,16 +18,6 @@ export interface SearchHit {
 /** Escape PostgREST's ILIKE wildcards so a literal % or _ doesn't match everything. */
 function escapeLike(q: string): string {
   return q.replace(/[%_\\]/g, (m) => `\\${m}`);
-}
-
-/** Pull the first bit of readable text out of a Tiptap doc. */
-function docText(content: unknown): string {
-  const blocks = (content as { content?: { content?: { text?: string }[] }[] } | null)?.content ?? [];
-  return blocks
-    .flatMap((b) => (b.content ?? []).map((c) => c.text ?? ""))
-    .filter(Boolean)
-    .join(" ")
-    .slice(0, 120);
 }
 
 /**
@@ -48,8 +39,7 @@ export async function GET(req: Request) {
   const [tasks, notes, memories, events] = await Promise.all([
     settle(db.from("Task").select("id, title, status, dueAt")
       .eq("userId", DEFAULT_USER_ID).ilike("title", like).limit(limit)),
-    settle(db.from("Note").select("id, title, kind, content, createdAt")
-      .eq("userId", DEFAULT_USER_ID).ilike("title", like).limit(limit)),
+    settle(findNotes((text) => text.includes(raw.toLowerCase()), limit).then((data) => ({ data, error: null }))),
     settle(db.from("Memory").select("id, content, createdAt")
       .eq("userId", DEFAULT_USER_ID).ilike("content", like).limit(limit)),
     // Event rows hold holdings, applications, workouts and expenses as JSON,
@@ -71,11 +61,11 @@ export async function GET(req: Request) {
   }
 
   for (const n of notes?.data ?? []) {
+    // The line that matched, when it was the body that did.
+    const line = n.text.split("\n").find((l) => l.toLowerCase().includes(raw.toLowerCase())) ?? n.text;
     hits.push({
-      kind: "note", id: n.id as string, title: (n.title as string) || "Untitled note",
-      subtitle: docText(n.content) || (n.kind as string),
-      href: (n.kind as string) === "journal" ? "/journal" : `/knowledge?note=${n.id}`,
-      at: n.createdAt as string,
+      kind: "note", id: n.id, title: n.title, href: noteHref(n.id), at: n.at,
+      subtitle: line.replace(/\s+/g, " ").slice(0, 120) || (n.kind === "journal" ? "journal" : "empty note"),
     });
   }
 
@@ -154,7 +144,7 @@ export async function GET(req: Request) {
         kind: "expense", id: ev.id as string,
         title: `${p.merchant ?? "—"} · ₹${p.amount ?? 0}`,
         subtitle: String(p.category ?? ""),
-        href: "/portfolio", at: ev.createdAt as string,
+        href: "/budget", at: ev.createdAt as string,
       });
     }
   }

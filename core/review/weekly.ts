@@ -1,3 +1,4 @@
+import { docText } from "@/lib/doc-text";
 import { generateText } from "ai";
 import { getModel } from "@/infrastructure/llm";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
@@ -115,14 +116,13 @@ export async function maybeSendWeeklyReview(): Promise<boolean> {
       shippedSince(weekAgo, 30).catch(() => [] as string[]),
       db.from("Task").select("title, priority").eq("userId", DEFAULT_USER_ID).neq("status", "done").limit(20),
       db.from("Memory").select("content").eq("userId", DEFAULT_USER_ID).gte("createdAt", weekAgo).limit(30),
-      db.from("Note").select("title, content").eq("userId", DEFAULT_USER_ID).gte("updatedAt", weekAgo).limit(10),
+      db.from("Note").select("title, content").eq("userId", DEFAULT_USER_ID).eq("kind", "journal").gte("updatedAt", weekAgo).order("journalDate").limit(10),
     ]);
 
   const context = await weekContext();
 
   const journal = (notes ?? [])
-    .filter((n) => String(n.title ?? "").toLowerCase().includes("journal"))
-    .map((n) => JSON.stringify(n.content).slice(0, 1500))
+    .map((n) => `${n.title}\n${docText(n.content)}`.slice(0, 1500))
     .join("\n");
 
   const { text } = await generateText({

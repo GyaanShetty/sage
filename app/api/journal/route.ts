@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, DEFAULT_USER_ID, ensureDefaultUser } from "@/infrastructure/db/supabase";
+import { fmt, journalDay } from "@/lib/config";
 
 interface TiptapDoc {
   type: "doc";
@@ -12,8 +13,7 @@ export async function POST(req: Request) {
   if (!text?.trim()) return NextResponse.json({ ok: false, error: "Empty" }, { status: 400 });
   await ensureDefaultUser();
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = journalDay();
   const { data: existing } = await db
     .from("Note")
     .select("id, content")
@@ -23,27 +23,27 @@ export async function POST(req: Request) {
     .maybeSingle();
 
   const now = new Date();
-  const stamp = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const stamp = fmt(now, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const paragraph = {
     type: "paragraph",
-    content: [{ type: "text", text: `${stamp} — ${text.trim()}` }],
+    content: [{ type: "text", text: `${stamp}  ${text.trim()}` }],
   };
 
   if (existing) {
     const doc = (existing.content ?? { type: "doc", content: [] }) as TiptapDoc;
     doc.content = [paragraph, ...(doc.content ?? [])];
-    await db.from("Note").update({ content: doc, updatedAt: now.toISOString() }).eq("id", existing.id);
-    return NextResponse.json({ ok: true });
+    const { error } = await db.from("Note").update({ content: doc, updatedAt: now.toISOString() }).eq("id", existing.id);
+    return error ? NextResponse.json({ ok: false, error: error.message }, { status: 500 }) : NextResponse.json({ ok: true });
   }
 
-  await db.from("Note").insert({
+  const { error } = await db.from("Note").insert({
     id: crypto.randomUUID(),
     userId: DEFAULT_USER_ID,
     kind: "journal",
-    title: today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }),
+    title: today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }),
     content: { type: "doc", content: [paragraph] },
     journalDate: today.toISOString(),
     updatedAt: now.toISOString(),
   });
-  return NextResponse.json({ ok: true });
+  return error ? NextResponse.json({ ok: false, error: error.message }, { status: 500 }) : NextResponse.json({ ok: true });
 }

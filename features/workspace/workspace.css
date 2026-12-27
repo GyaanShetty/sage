@@ -1,4 +1,4 @@
-/* Tasks on one side of the matrix, notes as a wall of cards. */
+/* Tasks beside the matrix; notes and journal days as a list beside a page. */
 .ws-add { width: 100%; }
 .ws-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .ws-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 28px; align-items: start; gap: 6px; padding: 7px 0; border-top: 1px solid var(--line); font: 400 12.5px/1.5 var(--mono); color: var(--ink-2); }
@@ -12,5 +12,50 @@
 .ws-list time.late { color: var(--down); }
 .ws-x { opacity: 0; transition: opacity .14s; }
 .ws-list li:hover .ws-x, .ws-x:focus-visible { opacity: 1; }
+.ws-more { margin-top: 10px; }
 .ws-none { margin: 14px 0 4px; font: 400 12.5px/1.6 var(--mono); color: var(--muted); }
 @media (hover: none) { .ws-x { opacity: 1; } .ws-list button { height: 32px; } .ws-list li { align-items: center; } }
+
+.ws-notes { flex: 1; display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 14px; min-height: 60vh; }
+.ws-find { display: flex; gap: 8px; margin-bottom: 8px; }
+.ws-find .fld { flex: 1; }
+.ws-notes ul { list-style: none; margin: 0; padding: 0; }
+.ws-notes li { display: grid; grid-template-columns: minmax(0, 1fr) 28px; border-top: 1px solid var(--line); }
+.ws-notes li:first-child { border-top: 0; }
+.ws-notes li > button:first-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 9px 8px; border: 0; background: none; color: var(--ink-2); font: 400 13px/1.5 var(--mono); text-align: left; cursor: pointer; transition: background .14s; }
+.ws-notes li > button:first-child:hover { background: var(--panel-hi); }
+.ws-notes li > button[aria-current] { background: var(--arc-4); }
+.ws-notes li b { font-weight: 400; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-notes li > button[aria-current] b { color: var(--arc); }
+.ws-notes li :is(time, span) { font-size: 12px; color: var(--muted); }
+.ws-notes li span { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-notes .ws-x { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.ws-notes .ws-x:hover { color: var(--down); }
+.ws-notes button:focus-visible { outline: 1px solid var(--arc); outline-offset: -2px; }
+.ws-back { display: none; margin-bottom: 12px; }
+
+.ws-edit { max-width: 78ch; }
+.ws-edit header { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.ws-edit header input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 400 19px/1.4 var(--mono); outline: none; }
+.ws-edit header input::placeholder { color: var(--muted); }
+.ws-edit header span { font-size: 12px; color: var(--muted); }
+.ws-edit header span.down { color: var(--down); }
+.ws-doc { min-height: 46vh; padding: 14px 0; outline: none; color: var(--ink-2); font: 400 14px/1.7 var(--mono); }
+.ws-doc > * { margin: 0 0 10px; }
+.ws-doc :is(h1, h2, h3) { margin-top: 20px; font-weight: 500; color: var(--ink); line-height: 1.35; }
+.ws-doc h1 { font-size: 19px; }
+.ws-doc h2 { font-size: 16.5px; }
+.ws-doc h3 { font-size: 14px; }
+.ws-doc ul { list-style: disc; padding-left: 22px; }
+.ws-doc ol { list-style: decimal; padding-left: 24px; }
+.ws-doc blockquote { padding: 2px 0 2px 18px; color: var(--muted); }
+.ws-doc code { padding: 1px 5px; background: var(--panel-hi); color: var(--ink); }
+.ws-doc pre { padding: 12px; border: 1px solid var(--line); background: var(--deep); overflow-x: auto; }
+.ws-doc pre code { padding: 0; background: none; }
+.ws-doc a { color: var(--arc); }
+@media (max-width: 860px) {
+  .ws-notes { grid-template-columns: minmax(0, 1fr); }
+  .ws-notes:not([data-open]) > section, .ws-notes[data-open] > aside { display: none; }
+  .ws-back { display: inline-flex; }
+  .ws-notes li { grid-template-columns: minmax(0, 1fr) 40px; }
+}

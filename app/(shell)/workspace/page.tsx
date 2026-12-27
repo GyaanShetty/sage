@@ -12,7 +12,8 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-export default async function WorkspacePage() {
+export default async function WorkspacePage({ searchParams }: { searchParams: Promise<{ tab?: string; note?: string }> }) {
+  const { tab, note } = await searchParams;
   const [{ data: tasks }, { data: notes }] = await Promise.all([
     db
       .from("Task")
@@ -28,5 +29,13 @@ export default async function WorkspacePage() {
       .order("updatedAt", { ascending: false })
       .limit(100),
   ]);
-  return <WorkspaceView tasks={(tasks ?? []) as TaskRow[]} notes={(notes ?? []) as NoteRow[]} />;
+  const rows = (notes ?? []) as NoteRow[];
+  // An old one that is not in the latest hundred still opens from a link.
+  if (note && !rows.some((n) => n.id === note)) {
+    const { data } = await db.from("Note").select("id, kind, title, content, updatedAt").eq("userId", DEFAULT_USER_ID).eq("id", note).maybeSingle();
+    if (data) rows.push(data as NoteRow);
+  }
+  const asked = rows.find((n) => n.id === note);
+  const on = asked ? (asked.kind === "journal" ? "journal" : "notes") : tab === "notes" || tab === "journal" ? tab : "tasks";
+  return <WorkspaceView tasks={(tasks ?? []) as TaskRow[]} notes={rows} tab={on} note={asked?.id ?? null} />;
 }

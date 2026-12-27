@@ -1,6 +1,7 @@
 import { NavRail } from "@/features/shell/components/nav-rail";
 import { InstrumentBar } from "@/features/shell/components/instrument-bar";
 import { CoreHost } from "@/features/reactor/core-host";
+import { TargetLock } from "@/components/target-lock";
 import { VoiceOverlay } from "@/features/voice/components/voice-overlay";
 import { Toaster } from "@/components/toaster";
 import { MotionLayer } from "@/components/motion-layer";
@@ -41,6 +42,7 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
         <main className="hud-grid flex-1 overflow-y-auto">{children}</main>
       </div>
       <CoreHost />
+      <TargetLock />
       <Toaster />
       <OnlyLook is="terminal"><MotionLayer /></OnlyLook>
       <JumpKeys />

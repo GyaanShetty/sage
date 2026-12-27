@@ -57,8 +57,23 @@ chat or by voice. One message in the evening when a streak is about to end, and
 none otherwise.
 
 **The whole NSE** — `services/crowler` collects every closing price and the
-day's market headlines each evening. SAGE shows the floor, the movers, any
-company, and what touches your own holdings. Facts only, never advice.
+day's market headlines each evening. SAGE draws the floor as a city you can
+turn, one tower a company. Open one for five years of candles, its worst fall,
+how it moves against the Nifty, and up to three others on the same scale. Facts
+only, never advice.
+
+**Market school** — Forty short lessons that come back when you are about to
+forget them, sixteen calculators, real charts with the names hidden to test your
+eye, and ₹10 lakh of practice money that pays real charges and tax.
+
+**Assets** — Deposits, funds, gold, vehicles, devices, loans, cards, insurance
+and subscriptions. Each is worth what it is worth today, not what you typed. You
+hear about a renewal, a warranty or an EMI before it lands.
+
+**Products** — Everything you make or sell: a board ranked by value, stock and
+sales, release notes written from what you finished, and a check that it still
+answers: every half hour with the clock running, or while SAGE is open without
+it.
 
 **Pulse** — One page that says what is running, what is not, and how to fix it.
 It exists because most of what broke here broke quietly.

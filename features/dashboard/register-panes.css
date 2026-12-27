@@ -1,0 +1,9 @@
+/* In the console and on the wall, so nothing here may lean on the --cns tokens. */
+.rgp { font: 400 11px/1.4 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-3); } .rgp :is(ul, p) { list-style: none; margin: 0; padding: 0; } .rgp p { padding: 1px 0 6px; }
+.rgp-top { display: flex; align-items: center; gap: 14px; } .rgp-top b { font: 300 21px/1.35 var(--mono); color: var(--ink); } .rgp-top svg { flex: 1; min-width: 0; height: 26px; } .rgp-top polyline { fill: none; stroke: var(--arc); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.rgp li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 4px 0; border-top: 1px solid var(--line); color: var(--ink-2); text-decoration: none; } .rgp li a:hover span { color: var(--arc); } .rgp li a:focus-visible { outline: 1px solid var(--arc); }
+.rgp span, .rgp small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rgp small { grid-column: 1 / -1; font-size: 11px; color: var(--ink-3); } .rgp i { font-style: normal; color: var(--ink-3); } .rgp i.down { color: var(--down); } .rgp i.up { color: var(--up); } .rgp i.soon { color: var(--arc); }
+.rgp em { display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; border: 1px solid var(--ink-3); } .rgp em.up { border-color: var(--up); background: var(--up); } .rgp em.down { border-color: var(--down); background: var(--down); }
+.rgp-cells { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; padding: 2px 0 8px; } .rgp-cells u { height: 9px; background: var(--line); } .rgp-cells .on { background: var(--arc); }
+.wall .rgp { padding: 8px 12px; }
+@media (max-width: 899px) { .rgp li a { min-height: 40px; align-items: center; } }

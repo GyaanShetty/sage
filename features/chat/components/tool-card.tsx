@@ -20,6 +20,14 @@ const LABELS: Record<string, string> = {
   linkedin_activity: "Checking LinkedIn",
   spotify_now: "Checking Spotify",
   spotify_control: "Controlling playback",
+  stock_market: "Reading the market",
+  company_file: "Reading five years of prices",
+  watch_company: "Changing the watchlist",
+  market_school: "Opening the market school",
+  my_assets: "Opening the vault",
+  add_asset: "Putting it on the books",
+  my_products: "Checking your products",
+  product_update: "Writing it down",
 };
 
 export function ToolCard({

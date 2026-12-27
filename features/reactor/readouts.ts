@@ -9,6 +9,8 @@ import type { Reading } from "@/lib/command";
 import { asArray } from "@/lib/as-array";
 import { fmt, tzDay } from "@/lib/config";
 import { rupees } from "@/lib/money";
+import type { Registers } from "@/core/registers";
+import type { Register } from "@/core/assets";
 
 /** One line of an answer. `tag` sits to its left, `href` makes it a way in. */
 export interface Line { text: string; detail?: string; tag?: string; href?: string; down?: boolean }
@@ -27,6 +29,10 @@ export const DOING: Record<Reading, string> = {
   about: "Reading your mail, notes, calendar and memory",
   if: "Playing it out against your money, time and goals",
   split: "Breaking it down",
+  teach: "Finding the lesson",
+  worth: "Opening the vault",
+  dates: "Reading the dates",
+  products: "Looking at each one",
   next: "Weighing what is open against the hour",
   off: "Comparing this week with your usual",
   week: "Fetching the last report",
@@ -112,6 +118,48 @@ export async function workOut(what: Reading, text: string): Promise<Readout> {
     return list.length
       ? { title: `${list.length} thing${list.length === 1 ? " is" : "s are"} unusual`, from: "Against your own last few weeks", parts: [{ lines: list.map((a) => ({ text: a.subject, detail: a.detail, href: a.href, tag: a.direction === "up" ? "up" : "down" })) }] }
       : { title: "Nothing unusual", from: "Steps, sleep, spending and work are where they normally are, or there is too little to tell yet.", parts: [] };
+  }
+  if (what === "teach") {
+    // The course is long and only wanted here, so it comes when it is asked for.
+    const [{ LESSONS, lessonAt }, { lookUp }, regs] = await Promise.all([import("@/core/school/course"), import("@/core/school/lookup"), ask<Registers>("/api/registers").catch(() => null)]);
+    const q = text.trim(), { term, lesson } = q ? lookUp(q) : { term: undefined, lesson: lessonAt(regs?.school?.next?.id ?? LESSONS[0].id) };
+    if (!lesson && !term) return { title: `Nothing on ${text}`, from: "The school covers shares, funds, reading a company, charts, risk, tax and options.", parts: [{ lines: [{ text: "Open the course", href: "/learn" }, { text: "Look through the words", href: "/learn?tab=words" }, { text: "Ask SAGE instead", href: `/chat?ask=${encodeURIComponent(`Explain ${text}`)}` }] }] };
+    return {
+      title: term && q ? term.w : lesson!.title,
+      from: !q && regs?.school ? `${regs.school.learned} of ${regs.school.total} learned${regs.school.due ? `, ${regs.school.due} due again` : ""}` : undefined,
+      parts: [
+        ...(term && q ? [{ lines: plain([term.m]) }] : []),
+        ...(lesson ? [{ h: term && q ? lesson.title : undefined, lines: plain(lesson.say.slice(0, 2)) }, { lines: [{ text: lesson.bench ? "Open the lesson and try it" : "Open the lesson", href: `/learn?l=${lesson.id}` }] }] : []),
+      ],
+    };
+  }
+  if (what === "worth") {
+    const { register: r } = await ask<{ register: Register }>("/api/assets");
+    if (!r.items.length && !r.shares.count) return { title: "Nothing on the books yet", from: "Put in what you own and owe once, and this adds it up every day.", parts: [{ lines: [{ text: "Add the first thing", href: "/assets?add=1" }] }] };
+    const { GROUPS } = await import("@/core/assets");
+    return {
+      title: rupees(r.net, 0), from: `${rupees(r.own, 0)} owned, ${rupees(r.owed, 0)} owed`,
+      parts: [
+        { h: "Where it is", lines: GROUPS.filter((g) => r.byGroup[g.id] && g.id !== "cover" && g.id !== "regular").map((g) => ({ tag: g.title, text: rupees(Math.abs(r.byGroup[g.id]), 0), down: g.id === "owed", href: "/assets" })) },
+        { h: "Every month", lines: r.monthly ? [{ text: `${rupees(r.monthly, 0)} leaves in EMIs, premiums and subscriptions`, href: "/assets" }] : [] },
+      ],
+    };
+  }
+  if (what === "dates" || what === "products") {
+    const r = await ask<Registers>("/api/registers");
+    if (what === "dates") {
+      const list = r.vault?.dates ?? [], late = list.filter((d) => d.late).length;
+      return list.length
+        ? { title: `${list.length} date${list.length === 1 ? "" : "s"} ahead`, from: late ? `${late} already past` : "Nothing has been missed", parts: [{ lines: list.map((d) => ({ tag: d.say, text: `${d.name}, ${d.what}`, detail: d.amount ? rupees(d.amount, 0) : undefined, href: "/assets", down: d.late })) }] }
+        : { title: "Nothing falls due", from: "Renewals, warranties, services, EMIs and bills show up here once they are on the books.", parts: [{ lines: [{ text: "Open the vault", href: "/assets" }] }] };
+    }
+    const list = r.products ?? [], bad = list.filter((p) => p.up === false);
+    return list.length
+      ? {
+        title: bad.length ? `${bad.map((p) => p.name).join(" and ")} ${bad.length === 1 ? "is" : "are"} down` : "Nothing is down", from: `${list.length} product${list.length === 1 ? "" : "s"}, ${list.reduce((a, p) => a + p.open, 0)} things to do`,
+        parts: [{ lines: list.map((p) => ({ tag: p.up === null ? p.stage : p.up ? "up" : "down", text: p.name, detail: [p.flags.map((f) => f.text).join(", "), p.now && `now: ${p.now}`, p.sold30 && `${p.sold30} sold this month`].filter(Boolean).join(" · ") || "Nothing waiting", href: `/products?p=${p.id}`, down: p.flags.some((f) => f.late) })) }],
+      }
+      : { title: "Nothing on the bench", from: "Add an app, a shop item or a service and it gets a board, sales and an uptime check.", parts: [{ lines: [{ text: "Add a product", href: "/products?add=1" }] }] };
   }
   if (what === "week") {
     const [r] = asArray<LifeReport>(await ask("/api/report"));

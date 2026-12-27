@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowUpRight, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, CornerDownLeft, Dumbbell, Equal, Feather, FileText,
-  GraduationCap, Microscope, Mic, Paperclip, Receipt, ScanSearch, Sparkles, TriangleAlert, Wallet, X, type LucideIcon,
+  Eye, GraduationCap, Microscope, PackageCheck, Bug, Mic, Paperclip, Receipt, ScanSearch, Sparkles, TriangleAlert, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { Gauge } from "@/components/gauge";
 import { Reactor } from "@/components/reactor";
 import { Scramble } from "@/components/scramble";
 import { ALIASES, PAGES, pageAt } from "@/features/shell/components/pages";
 import { findHabit } from "@/core/habits";
+import { named } from "@/core/products";
 import { asArray } from "@/lib/as-array";
 import { pageScore, readCommand, type Command, type Reading } from "@/lib/command";
 import { fmt, TZ, tzDay } from "@/lib/config";
@@ -40,7 +41,7 @@ const post = async (url: string, body: unknown): Promise<{ ok: boolean; result?:
 
 const when = (iso: string) => fmt(new Date(iso), { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const CLOSE_MS = 170;
-const READING: Record<Reading, string> = { about: "Everything on ", if: "Play out: ", split: "Break down: ", next: "What to do next", off: "What is unusual", week: "How the week went", night: "What it did overnight" };
+const READING: Record<Reading, string> = { about: "Everything on ", if: "Play out: ", split: "Break down: ", teach: "Teach me ", worth: "What you are worth", dates: "What falls due", products: "How the products are", next: "What to do next", off: "What is unusual", week: "How the week went", night: "What it did overnight" };
 
 /**
  * The Core.
@@ -199,6 +200,24 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       const r = await post("/api/expenses", { amount: c.amount, merchant: c.merchant, category: c.category });
       out = r.ok ? { ok: true, text: `₹${c.amount.toLocaleString("en-IN")} at ${c.merchant}, filed`, href: "/budget" } : { ok: false, text: r.error ?? "Not saved" };
       if (r.ok) notifyDataChanged("expenses");
+    } else if (c.kind === "watch") {
+      const known = asArray<{ symbol: string }>((await shareJson(`/api/crowler?q=${encodeURIComponent(c.symbol)}`, 60_000).catch(() => null))?.data);
+      if (!known.some((x) => x.symbol === c.symbol)) out = { ok: false, text: known.length ? `No ${c.symbol} on the NSE. Did you mean ${known.slice(0, 3).map((x) => x.symbol).join(", ")}?` : `No ${c.symbol} on the NSE`, href: "/crowler" };
+      else {
+        const r = await post("/api/company", { symbol: c.symbol, on: true });
+        out = r.ok ? { ok: true, text: `Watching ${c.symbol}`, href: `/crowler?s=${encodeURIComponent(c.symbol)}` } : { ok: false, text: r.error ?? "Not saved" };
+        if (r.ok) notifyDataChanged("stocks");
+      }
+    } else if (c.kind === "move" || c.kind === "work") {
+      const list = tel.registers?.products ?? [], hit = named(list, c.text);
+      if (!hit) out = { ok: false, text: list.length ? `Which product? You have ${list.slice(0, 4).map((p) => p.name).join(", ")}` : "No products yet", href: list.length ? "/products" : "/products?add=1" };
+      else if (c.kind === "work" && !hit.rest) out = { ok: false, text: `Say what it is: ${c.what === "issue" ? "bug in" : "idea for"} ${hit.of.name.toLowerCase()} …` };
+      else {
+        const r = await post("/api/products", c.kind === "work" ? { action: "work", product: hit.of.id, what: c.what, title: hit.rest, lane: c.what === "issue" ? "now" : "next" } : { action: "move", product: hit.of.id, reason: c.reason, qty: c.qty, price: c.price ?? undefined });
+        const did = c.kind === "work" ? `On ${hit.of.name}'s board` : `${c.qty} ${hit.of.name} ${{ sale: "sold", restock: "in", return: "back", count: "counted" }[c.reason]}`;
+        out = r.ok ? { ok: true, text: did, href: `/products?p=${hit.of.id}` } : { ok: false, text: r.error ?? "Not saved" };
+        if (r.ok) notifyDataChanged("products");
+      }
     } else if (c.kind === "journal") {
       const r = await post("/api/journal", { text: c.text });
       out = r.ok ? { ok: true, text: "In today's journal", href: "/workspace?tab=journal" } : { ok: false, text: r.error ?? "Not saved" };
@@ -214,7 +233,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     setBusy(false); setSaid(out);
     if (out.ok) { setQ(""); setCursor(-1); setPulse((n) => n + 1); sound.success(); } else sound.error();
     input.current?.focus();
-  }, [go, tel.habits]);
+  }, [go, tel.habits, tel.registers]);
 
   const act = useCallback((a: (typeof ACTS)[number]) => {
     if (!a.stay) { sound.key(); close(() => { a.run(); }); return; }
@@ -256,6 +275,10 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
                   : command.kind === "sum" ? [Equal, command.value.toLocaleString("en-IN", { maximumFractionDigits: 6 }), "copy"]
                     : command.kind === "ask" ? [Sparkles, `Ask: ${command.text}`, undefined]
                       : command.kind === "journal" ? [Feather, `Write in the journal: ${command.text}`, "today"]
+                        : command.kind === "watch" ? [Eye, `Watch ${command.symbol}`, "NSE"]
+                          : command.kind === "work" ? [Bug, `${command.what === "issue" ? "Issue" : "Idea"}: ${named(tel.registers?.products ?? [], command.text)?.rest || command.text}`, named(tel.registers?.products ?? [], command.text)?.of.name ?? "which product?"]
+                            : command.kind === "move" ? [PackageCheck, `${{ sale: "Sold", restock: "Came in", return: "Came back", count: "Counted" }[command.reason]}: ${command.qty} ${named(tel.registers?.products ?? [], command.text)?.of.name ?? command.text}`, command.price ? `₹${Math.round(command.price).toLocaleString("en-IN")} each` : undefined]
+                              : command.kind === "page" ? [ArrowUpRight, line, "open"]
                         : command.kind === "read" ? [ScanSearch, READING[command.what] + command.text, "here"] : [ArrowUpRight, line, undefined];
       out.push({ id: "command", group: "Do", icon, label, detail, run: () => void obey(command) });
     }

@@ -10,8 +10,9 @@
  * to do about it.
  */
 
+import dynamic from "next/dynamic";
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { Aperture, Images, KanbanSquare, PenLine, Tv, type LucideIcon } from "lucide-react";
+import { Aperture, Building2, Boxes, Images, KanbanSquare, PenLine, Tv, Vault, type LucideIcon } from "lucide-react";
 import { TileGuard } from "@/components/tile-guard";
 import { Hologram } from "@/features/reactor/hologram";
 import { LiveTv } from "./live-tv";
@@ -35,13 +36,22 @@ import { MorningTile } from "./morning-tile";
 import { ActivityTile } from "./activity-tile";
 import type { EventRow, TaskRow } from "./command-view";
 import { HabitsPane, NsePane } from "./nse-habits";
+import { ProductsPane, SchoolPane, VaultPane } from "./register-panes";
 import { sound } from "@/lib/sound";
 import "../console.css";
 
-type Stage = "core" | "tasks" | "wire" | "board" | "live";
+const wait = () => <div className="tile-wait">One moment</div>;
+const MarketStage = dynamic(() => import("./stages").then((m) => m.MarketStage), { ssr: false, loading: wait });
+const VaultStage = dynamic(() => import("./stages").then((m) => m.VaultStage), { ssr: false, loading: wait });
+const ProductStage = dynamic(() => import("./stages").then((m) => m.ProductStage), { ssr: false, loading: wait });
+
+type Stage = "market" | "vault" | "product" | "core" | "tasks" | "wire" | "board" | "live";
 
 const STAGES: { id: Stage; label: string; icon: LucideIcon }[] = [
   { id: "core", label: "Core", icon: Aperture },
+  { id: "market", label: "Market", icon: Building2 },
+  { id: "vault", label: "Vault", icon: Vault },
+  { id: "product", label: "Products", icon: Boxes },
   { id: "tasks", label: "Tasks", icon: KanbanSquare },
   { id: "wire", label: "Wire", icon: Images },
   { id: "board", label: "Canvas", icon: PenLine },
@@ -70,6 +80,7 @@ export function ConsoleView({ tasks, setTasks, events, onWall }: {
           <TileGuard name="AGENDA"><AgendaPanel events={events} /></TileGuard>
           <TileGuard name="DIRECTIVES"><DirectivesPanel tasks={tasks} setTasks={setTasks} /></TileGuard>
           <TileGuard name="HABITS"><HabitsPane /></TileGuard>
+          <TileGuard name="PRODUCTS"><ProductsPane /></TileGuard>
           <TileGuard name="CALENDAR"><MiniCalendar events={events} /></TileGuard>
           <TileGuard name="TRAINING"><TrainingTile events={events} /></TileGuard>
           <TileGuard name="INBOX"><GmailPanel /></TileGuard>
@@ -88,6 +99,9 @@ export function ConsoleView({ tasks, setTasks, events, onWall }: {
         <div className="cns-stage-media" key={stage}>
           <TileGuard name="STAGE">
             {stage === "core" && <Hologram tasks={tasks} events={events} />}
+            {stage === "market" && <MarketStage />}
+            {stage === "vault" && <VaultStage />}
+            {stage === "product" && <ProductStage />}
             {stage === "live" && <LiveTv />}
             {stage === "tasks" && <TaskBoard />}
             {stage === "wire" && <PictureWall />}
@@ -102,6 +116,8 @@ export function ConsoleView({ tasks, setTasks, events, onWall }: {
           <TileGuard name="DOCKET"><Docket /></TileGuard>
           <TileGuard name="MARKETS"><MarketsList limit={8} /></TileGuard>
           <TileGuard name="NSE"><NsePane /></TileGuard>
+          <TileGuard name="VAULT"><VaultPane /></TileGuard>
+          <TileGuard name="SCHOOL"><SchoolPane /></TileGuard>
           <TileGuard name="BRIEF"><BriefTile /></TileGuard>
           <TileGuard name="PROGRESS"><ProgressPanel /></TileGuard>
           <TileGuard name="MORNING"><MorningTile /></TileGuard>

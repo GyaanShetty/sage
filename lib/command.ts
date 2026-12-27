@@ -11,7 +11,7 @@ import { readWhen } from "./when";
 export interface PageRef { href: string; label: string; hint?: string; group?: string }
 
 /** Something SAGE works out and shows, rather than does. */
-export type Reading = "about" | "if" | "split" | "next" | "off" | "week" | "night";
+export type Reading = "about" | "if" | "split" | "teach" | "next" | "off" | "week" | "night" | "worth" | "dates" | "products";
 
 export type Command =
   | { kind: "page"; href: string }
@@ -22,6 +22,10 @@ export type Command =
   | { kind: "read"; what: Reading; text: string }
   | { kind: "spend"; amount: number; merchant: string; category?: string }
   | { kind: "habit"; name: string }
+  /** A product and what happened to it. The name is matched by whoever has the list. */
+  | { kind: "move"; reason: "sale" | "restock" | "return" | "count"; qty: number; price: number | null; text: string }
+  | { kind: "work"; what: "issue" | "idea"; text: string }
+  | { kind: "watch"; symbol: string }
   | { kind: "sum"; expression: string; value: number }
   | { kind: "ask"; text: string };
 
@@ -118,13 +122,18 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const READ_WITH: [Reading, RegExp][] = [
   ["about", /^(?:about|dossier(?: on)?|file on|brief me on|what do (?:i|you|we) know about)[:\s]+(.+?)\??$/i],
   ["if", /^(?:what if|what happens if|play out|should i)[:\s]+(.+?)\??$/i],
+  ["teach", /^(?:(?:teach me(?: about)?|lesson on|define|meaning of)[:\s]+(.+?)|what does (.+?) mean)\??$/i],
   ["split", /^(?:break down|break up|split(?: up)?)[:\s]+(.+)$/i],
 ];
 const READ_ALONE: [Reading, RegExp][] = [
+  ["teach", /^(?:teach me(?: something)?|next lesson|what should i learn(?: next| now| today)?)\??$/i],
   ["next", /^(?:what(?:['’]?s| is)? (?:next|now)|what should i do(?: (?:now|next|first))?)\??$/i],
   ["off", /^(?:what(?:['’]?s| is) (?:off|odd|unusual|different)|anything (?:off|odd|unusual))\??$/i],
   ["week", /^(?:my week|week(?:ly)? report|how(?:['’]?s| was| is) my week|how did my week go)\??$/i],
   ["night", /^(?:last night|overnight|night shift|what did you do (?:last night|overnight))\??$/i],
+  ["worth", /^(?:(?:my )?net worth|what am i worth|how much am i worth|what do i own)\??$/i],
+  ["dates", /^(?:what(?:['’]?s| is) (?:due|expiring|renewing|coming up)|what (?:expires|renews)(?: next| soon)?|(?:my )?renewals)\??$/i],
+  ["products", /^(?:how are my products(?: doing)?|my products|products? report|is everything up|what(?:['’]?s| is) down)\??$/i],
 ];
 
 /**
@@ -164,7 +173,7 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
 
   // "What should I do next" is a reading; "should I take the job" is another.
   for (const [what, says] of READ_ALONE) if (says.test(text)) return { kind: "read", what, text: "" };
-  for (const [what, says] of READ_WITH) { const r = text.match(says); if (r) return { kind: "read", what, text: r[1].trim() }; }
+  for (const [what, says] of READ_WITH) { const r = text.match(says); if (r) return { kind: "read", what, text: (r[1] ?? r[2]).trim() }; }
 
   m = text.match(/^(?:spent|spend|paid|expense)[:\s]+(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)\s*(?:rs|rupees|bucks)?\s*(?:on|for|at|to)?\s*(.*)$/i);
   if (m) {
@@ -173,6 +182,22 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
     const merchant = m[2].replace(/#[\w-]+/, "").trim();
     if (amount > 0) return { kind: "spend", amount, merchant: capital(merchant || "Cash"), ...(tag ? { category: tag[1].toLowerCase() } : {}) };
   }
+
+  m = text.match(/^(sold|restock(?:ed)?|returned|counted)[:\s]+(?:(\d{1,6})\s*(?:x\s+)?)?(.+?)(?:\s+(at|for)\s+(?:₹|rs\.?\s*)?([\d,]+(?:\.\d+)?))?$/i);
+  if (m) {
+    const qty = Number(m[2] ?? 1), said = m[5] ? Number(m[5].replace(/,/g, "")) : null, word = m[1].toLowerCase();
+    // "At" is each, "for" is the lot.
+    const price = said === null ? null : m[4].toLowerCase() === "for" && qty ? said / qty : said;
+    return { kind: "move", reason: word === "sold" ? "sale" : word === "returned" ? "return" : word === "counted" ? "count" : "restock", qty, price, text: m[3].trim() };
+  }
+  m = text.match(/^(bug|issue|idea)\s+(?:in|with|for|on)\s+(.+)$/i);
+  if (m) return { kind: "work", what: m[1].toLowerCase() === "idea" ? "idea" : "issue", text: m[2].trim() };
+  m = text.match(/^(?:watch|follow)\s+([a-z][a-z0-9&-]{1,19})$/i);
+  if (m) return { kind: "watch", symbol: m[1].toUpperCase() };
+  m = text.match(/^compare\s+([a-z][a-z0-9&-]{1,19})\s+(?:and|with|to|vs\.?)\s+([a-z][a-z0-9&-]{1,19})$/i);
+  if (m) return { kind: "page", href: `/crowler?s=${encodeURIComponent(m[1].toUpperCase())}&vs=${encodeURIComponent(m[2].toUpperCase())}` };
+  m = text.match(/^(?:i\s+)?own\s+(?:an?\s+|the\s+|my\s+)?(.+)$/i);
+  if (m) return { kind: "page", href: `/assets?add=1&name=${encodeURIComponent(capital(m[1].trim()))}` };
 
   m = text.match(/^(?:did|done|tick)[:\s]+(.+)$/i);
   if (m) return { kind: "habit", name: m[1].trim() };

@@ -62,6 +62,132 @@ export const domainTools = {
     },
   }),
 
+  company_file: tool({
+    description:
+      "One Indian company's last five years, worked out from its daily prices: returns over each stretch, its worst fall and how long that took to win back, how much it swings, and how closely it follows the market. Use for 'how has INFY done' or 'is this one risky'. Describe what happened. Never say to buy, sell or hold, and never predict a price.",
+    inputSchema: z.object({ symbol: z.string().max(25).describe("NSE symbol such as INFY or TATAMOTORS") }),
+    execute: async ({ symbol }) => {
+      const [{ bareSymbol, isSymbol }, { fetchCandles, NIFTY, onNse }, { read }] = await Promise.all([import("@/core/crowler"), import("@/infrastructure/markets/candles"), import("@/core/stocks/read")]);
+      const s = bareSymbol(symbol);
+      if (!isSymbol(s)) return { ok: false, error: "That is not an NSE symbol." };
+      const [own, market] = await Promise.all([fetchCandles(onNse(s), "5y", "1d"), fetchCandles(NIFTY, "5y", "1d")]);
+      if (!own) return { ok: false, error: `No price history for ${s} just now.` };
+      return { ok: true, symbol: s, name: own.name, reading: read(own.candles, market?.candles ?? []), page: `/crowler?s=${encodeURIComponent(s)}`, note: "Past prices only. Education, not SEBI-registered investment advice." };
+    },
+  }),
+
+  watch_company: tool({
+    description: "Put an NSE company on the watchlist, or take it off. Use when the user says to watch, follow or stop watching a share. Watching is not buying.",
+    inputSchema: z.object({ symbol: z.string().max(25), on: z.boolean().default(true), why: z.string().max(200).optional().describe("The user's reason, in their own words") }),
+    execute: async ({ symbol, on, why }) => {
+      const [{ bareSymbol, isSymbol }, { setWatched }] = await Promise.all([import("@/core/crowler"), import("@/core/stocks/watch")]);
+      const s = bareSymbol(symbol);
+      if (!isSymbol(s)) return { ok: false, error: "That is not an NSE symbol." };
+      try { await setWatched(s, on, why); return { ok: true, symbol: s, watching: on }; } catch (e) { return { ok: false, error: (e as Error).message }; }
+    },
+  }),
+
+  market_school: tool({
+    description:
+      "SAGE's own course on the stock market: where the user has got to, what is due for revision, how the practice account is doing, and any lesson or word looked up by topic. Use it to teach from when the user asks what a market term means or wants a lesson, and link the lesson's page. The practice account is pretend money.",
+    inputSchema: z.object({ topic: z.string().max(80).optional().describe("A lesson or a word, such as 'P/E' or 'options'. Leave out for progress.") }),
+    execute: async ({ topic }) => {
+      const [{ lessonAt }, { lookUp }, store] = await Promise.all([import("@/core/school/course"), import("@/core/school/lookup"), import("@/core/school/store")]);
+      if (topic) {
+        const { term, lesson } = lookUp(topic);
+        if (!term && !lesson) return { ok: false, error: `The school has nothing on ${topic}.`, page: "/learn" };
+        return { ok: true, word: term && { word: term.w, means: term.m }, lesson: lesson && { title: lesson.title, says: lesson.say, page: `/learn?l=${lesson.id}` } };
+      }
+      try {
+        const [p, a] = await Promise.all([store.readProgress(), store.readAccount().catch(() => null)]);
+        return { ok: true, learned: p.learned, of: p.total, next: p.next && lessonAt(p.next)?.title, due_again: p.due.map((id) => lessonAt(id)?.title), blind_chart_calls: p.eye, practice_account: a?.trades ? { gain: a.gain, gain_percent: a.gainPct, trades: a.trades, note: "Pretend money." } : null, page: "/learn" };
+      } catch (e) { return { ok: false, error: (e as Error).message }; }
+    },
+  }),
+
+  my_assets: tool({
+    description: "Everything the user owns and owes: net worth, deposits, funds, gold, vehicles, devices, loans, cards, insurance and subscriptions, with what each is worth now and what falls due next. Use for net worth, 'when does my car insurance renew', 'what warranties are ending', or what leaves the account each month.",
+    inputSchema: z.object({}),
+    execute: async () => {
+      const [{ readRegister }, { kindAt, sayDays }] = await Promise.all([import("@/core/assets/store"), import("@/core/assets")]);
+      try {
+        const r = await readRegister();
+        return {
+          ok: true, net: Math.round(r.net), owned: Math.round(r.own), owed: Math.round(r.owed), leaves_each_month: Math.round(r.monthly), insured_for: Math.round(r.cover),
+          things: r.items.map((x) => ({ name: x.name, kind: kindAt(x.kind)?.label, worth: Math.round(x.worth.now), how: x.worth.how, where: x.where })),
+          shares: r.shares.count ? { count: r.shares.count, worth: Math.round(r.shares.now) } : null,
+          coming_up: r.due.slice(0, 15).map((d) => ({ name: d.name, what: d.what, on: d.on, when: sayDays(d.days), amount: d.amount && Math.round(d.amount), missed: d.late })), page: "/assets",
+        };
+      } catch (e) { return { ok: false, error: (e as Error).message }; }
+    },
+  }),
+
+  add_asset: tool({
+    description:
+      "Put something the user owns, owes, insures or subscribes to on the books. Kinds: bank, lent, fd, rd, pf, bond, gold, property, device, vehicle, other, loan, card, debt, insurance, sub. Ask for anything missing rather than guess a figure. If it is refused, the error names what is missing. Mutual funds need their scheme picked by hand at /assets?add=fund.",
+    inputSchema: z.object({
+      kind: z.enum(["bank", "lent", "fd", "rd", "pf", "bond", "gold", "property", "device", "vehicle", "other", "loan", "card", "debt", "insurance", "sub"]),
+      name: z.string().max(80),
+      value: z.number().optional().describe("Balance, deposit, amount borrowed or worth today, in rupees"),
+      cost: z.number().optional().describe("What was paid for it"),
+      rate: z.number().optional().describe("Percent a year: interest, or how fast it loses value"),
+      monthly: z.number().optional().describe("Each payment: EMI, premium, or subscription price"),
+      every: z.number().optional().describe("Months between payments or services: 1, 3, 6 or 12"),
+      from: z.string().optional().describe("Bought, opened or first EMI, YYYY-MM-DD"),
+      to: z.string().optional().describe("Matures, renews, warranty ends or next charge, YYYY-MM-DD"),
+      qty: z.number().optional().describe("Grams, for gold"), purity: z.number().optional().describe("Carat, for gold"),
+      cover: z.number().optional().describe("What insurance covers, or a card's limit"), day: z.number().optional().describe("Day of the month a card's bill is due"),
+      where: z.string().max(120).optional(),
+    }),
+    execute: async (input) => {
+      const { saveItem } = await import("@/core/assets/store");
+      try { await saveItem(input); return { ok: true, added: input.name, page: "/assets" }; } catch (e) { return { ok: false, error: (e as Error).message }; }
+    },
+  }),
+
+  my_products: tool({
+    description: "The products the user runs: whether each is up, what is broken, what is being worked on, stock left, sales and margin, and the last release. Use for 'how is my shop doing', 'is my site up' or 'what should I fix next'.",
+    inputSchema: z.object({ name: z.string().max(60).optional().describe("One product. Leave out for all of them.") }),
+    execute: async ({ name }) => {
+      const [{ readCards }, { named }] = await Promise.all([import("@/core/products/store"), import("@/core/products")]);
+      try {
+        const all = await readCards(), one = name ? named(all, name)?.of : undefined;
+        if (name && !one) return { ok: false, error: `No product called ${name}.`, products: all.map((p) => p.name) };
+        return { ok: true, products: (one ? [one] : all).map((p) => ({ name: p.name, stage: p.stage, up: p.uptime?.up ?? null, needs_attention: p.flags.map((f) => f.text), board: p.work.filter((w) => w.lane !== "done").slice(0, one ? 20 : 4).map((w) => ({ what: w.what, title: w.title, lane: w.lane })), stock: p.trading.stock, sold_30_days: p.trading.sold30, revenue_30_days: p.trading.revenue30, margin_percent: p.trading.margin, last_release: p.shipped?.title, page: `/products?p=${p.id}` })) };
+      } catch (e) { return { ok: false, error: (e as Error).message }; }
+    },
+  }),
+
+  product_update: tool({
+    description: "Write something down about one of the user's products: a bug, an idea, a finished item, a sale, a restock, a return, or a stock count. Only record sales and stock the user states.",
+    inputSchema: z.object({
+      product: z.string().max(60),
+      what: z.enum(["issue", "idea", "finished", "sale", "restock", "return", "count"]),
+      title: z.string().max(200).optional().describe("For an issue, an idea or a finished item"),
+      qty: z.number().int().min(0).max(1_000_000).optional().describe("For a sale, restock, return or count"),
+      price: z.number().min(0).optional().describe("Rupees each, when it differs from the usual price"),
+    }),
+    execute: async ({ product, what, title, qty, price }) => {
+      const [store, { named }] = await Promise.all([import("@/core/products/store"), import("@/core/products")]);
+      try {
+        const all = await store.readCards(false), p = named(all, product)?.of;
+        if (!p) return { ok: false, error: `No product called ${product}.`, products: all.map((x) => x.name) };
+        if (what === "issue" || what === "idea") {
+          if (!title) return { ok: false, error: "What is it?" };
+          await store.saveWork({ product: p.id, what, title, lane: what === "issue" ? "now" : "next" });
+        } else if (what === "finished") {
+          const said = title?.toLowerCase() ?? "", open = p.work.filter((w) => w.lane !== "done" && w.what !== "release"), hits = said ? open.filter((w) => w.title.toLowerCase().includes(said) || said.includes(w.title.toLowerCase())) : [];
+          if (hits.length !== 1) return { ok: false, error: hits.length ? "That matches more than one." : "Nothing open by that name.", open: open.map((w) => w.title) };
+          await store.saveWork({ id: hits[0].id, lane: "done" });
+        } else {
+          if (qty === undefined) return { ok: false, error: "How many?" };
+          await store.saveMove({ product: p.id, reason: what, qty, price });
+        }
+        return { ok: true, product: p.name, recorded: what, title, qty, page: `/products?p=${p.id}` };
+      } catch (e) { return { ok: false, error: (e as Error).message }; }
+    },
+  }),
+
   habits: tool({
     description:
       "His habits: list them with streaks and what is still open today, mark one done for today, undo that, or start a new one. Use when he says he did something he tracks (read, gym, a LeetCode problem), or asks how a streak is going.",

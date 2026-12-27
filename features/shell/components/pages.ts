@@ -1,8 +1,8 @@
 import {
-  Activity, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
+  Activity, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
   FolderKanban, GitBranch, GraduationCap, HeartPulse, LayoutDashboard, Mail, Map as MapIcon,
   MessageSquare, Mic, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Speech, Sunrise,
-  Timer, Wallet, Zap, type LucideIcon,
+  Timer, Vault, Wallet, Waypoints, Zap, type LucideIcon,
 } from "lucide-react";
 
 /**
@@ -28,11 +28,14 @@ export const PAGES: Item[] = [
   { href: "/mail", label: "Mail", icon: Mail, hint: "both inboxes", group: "WORK" },
   { href: "/code", label: "Code", icon: Code2, hint: "lab", group: "WORK" },
   { href: "/push", label: "Push", icon: GitBranch, hint: "to github", group: "WORK" },
+  { href: "/products", label: "Products", icon: Boxes, hint: "what you run and sell", group: "WORK" },
   { href: "/automations", label: "Automations", icon: Zap, hint: "standing orders", group: "WORK" },
 
   { href: "/markets", label: "Markets", icon: CandlestickChart, hint: "indices · crypto", group: "MONEY" },
   { href: "/crowler", label: "Stocks", icon: ScanSearch, hint: "crowler · the whole NSE", group: "MONEY" },
   { href: "/portfolio", label: "Portfolio", icon: Wallet, hint: "holdings", group: "MONEY" },
+  { href: "/assets", label: "Assets", icon: Vault, hint: "net worth · renewals", group: "MONEY" },
+  { href: "/learn", label: "Market school", icon: Waypoints, hint: "lessons · practice money", group: "MONEY" },
   { href: "/budget", label: "Budget", icon: PiggyBank, hint: "the month's money", group: "MONEY" },
 
   { href: "/knowledge", label: "Knowledge", icon: BookOpen, hint: "sources · papers", group: "MIND" },
@@ -67,13 +70,16 @@ export const pageAt = (path: string): Item | undefined =>
 export const ALIASES: Record<string, string> = {
   habit: "/habits", streak: "/habits",
   task: "/workspace", todo: "/workspace", work: "/workspace",
-  money: "/portfolio", stock: "/crowler", crowler: "/crowler", crawler: "/crowler", nse: "/crowler", share: "/crowler", ticker: "/crowler", mover: "/crowler", sip: "/crowler", crypto: "/markets", invest: "/portfolio",
+  money: "/portfolio", crowler: "/crowler", crawler: "/crowler", nse: "/crowler", share: "/crowler", ticker: "/crowler", mover: "/crowler", crypto: "/markets", invest: "/portfolio",
+  asset: "/assets", vault: "/assets", "net worth": "/assets", networth: "/assets", owned: "/assets", deposit: "/assets", fd: "/assets", loan: "/assets", emi: "/assets", insurance: "/assets", warranty: "/assets", policy: "/assets", subscription: "/assets", gold: "/assets", "mutual fund": "/assets", renewal: "/assets",
+  school: "/learn", lesson: "/learn", course: "/learn", glossary: "/learn", sip: "/learn", "paper trade": "/learn", "practice account": "/learn", learn: "/learn", candle: "/learn", option: "/learn",
+  product: "/products", stock: "/crowler", inventory: "/products", uptime: "/products", release: "/products", roadmap: "/products", customer: "/products",
   expense: "/budget", spend: "/budget", spending: "/budget",
   job: "/career", intern: "/career", application: "/career",
   whiteboard: "/board", canvas: "/board", draw: "/board", agent: "/agents", ask: "/chat", talk: "/chat",
   map: "/atlas", planet: "/atlas", globe: "/atlas", world: "/atlas", satellite: "/atlas", "god's eye": "/atlas", "gods eye": "/atlas", earthquake: "/atlas", place: "/atlas",
   key: "/settings", preferences: "/settings", account: "/settings", profile: "/settings",
-  doc: "/knowledge", source: "/knowledge", paper: "/knowledge", learn: "/education",
+  doc: "/knowledge", source: "/knowledge", paper: "/knowledge", skill: "/education",
   sleep: "/health", steps: "/health", workout: "/health", gym: "/health", body: "/health",
   home: "/dashboard", main: "/dashboard", status: "/sitrep", situation: "/sitrep",
   decision: "/decisions", call: "/decisions", bet: "/decisions", calibration: "/decisions",

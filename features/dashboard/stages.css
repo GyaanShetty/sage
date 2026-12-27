@@ -1,0 +1,7 @@
+/* A room filling the middle of the console, with what it says in the corner. */
+.stg { position: absolute; inset: 0; } .stg > div:has(> .scene) { height: 100%; } .stg .scene { height: 100%; min-height: 0; }
+.stg-say { position: absolute; left: 16px; top: 13px; z-index: 1; display: grid; pointer-events: none; font: 400 12px/1.6 var(--mono); color: var(--muted); max-width: 46%; } .stg-say b { font: 300 23px/1.25 var(--mono); color: var(--ink); } .stg-say .down { color: var(--down); }
+.stg-turn { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.stg-turn button { pointer-events: auto; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font: 400 12px var(--mono); cursor: pointer; transition: border-color .14s, color .14s; } .stg-turn button:hover { border-color: var(--arc-2); color: var(--ink); } .stg-turn button:focus-visible { outline: 1px solid var(--arc); outline-offset: 1px; } .stg-turn svg { width: 14px; height: 14px; }
+html[data-look="field"] .stg-turn button { border-radius: 999px; }
+@media (max-width: 899px) { .stg-turn button { height: 40px; } .stg-say b { font-size: 19px; } }

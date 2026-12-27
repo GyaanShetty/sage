@@ -6,6 +6,7 @@ import "@/components/page.css";
 import { Hologram } from "@/features/reactor/hologram";
 import { HeroCanvas } from "./hero-canvas";
 import { HabitsPane, NsePane } from "./nse-habits";
+import { ProductsPane, SchoolPane, VaultPane } from "./register-panes";
 import "../command.css";
 import "../wall.css";
 import { ExpandModal } from "@/components/expand-modal";
@@ -126,6 +127,9 @@ export function CommandView({
           <div className="t-3x4"><TileGuard name="STUDY"><StudyTile /></TileGuard></div>
 
           <div className="t-12x4"><TileGuard name="NSE"><NsePane wide /></TileGuard></div>
+          <div className="t-4x3"><TileGuard name="VAULT"><VaultPane wide /></TileGuard></div>
+          <div className="t-4x3"><TileGuard name="PRODUCTS"><ProductsPane wide /></TileGuard></div>
+          <div className="t-4x3"><TileGuard name="SCHOOL"><SchoolPane /></TileGuard></div>
           <div className="t-12x2"><TileGuard name="HABITS"><HabitsPane wide /></TileGuard></div>
 
           <div className="t-3x4"><TileGuard name="BUDGET"><BudgetTile /></TileGuard></div>

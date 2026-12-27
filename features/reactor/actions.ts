@@ -1,7 +1,8 @@
 import {
-  Activity, AlarmClock, CalendarRange, CheckSquare, Crosshair, Feather, Flame, Hand, IdCard, Keyboard, Layers, LogOut, Mic, Moon, MoonStar, NotebookPen, Palette, Radar, Receipt,
-  Sparkles, Split, Sunrise, Volume2, type LucideIcon,
+  Activity, AlarmClock, Boxes, Bug, CalendarClock, CalendarRange, CheckSquare, Crosshair, Feather, Flame, GraduationCap, Hand, IdCard, Keyboard, Layers, LogOut, Mic, Moon, MoonStar, NotebookPen, Palette, Radar, Receipt, Scan,
+  Sparkles, Split, Sunrise, Tag, Vault, Volume2, type LucideIcon,
 } from "lucide-react";
+import { toggleLock } from "@/components/target-lock";
 import { nextSuit, SUITS } from "@/lib/suit";
 import { readLook, setLook } from "@/lib/look";
 import { sound } from "@/lib/sound";
@@ -17,6 +18,9 @@ export const VERBS: { word: string; label: string; example: string; icon: Lucide
   { word: "ask ", label: "Ask", example: "ask what the plan is for monday", icon: Sparkles },
   { word: "about ", label: "About", example: "about priya, or a company, or an exam", icon: IdCard },
   { word: "what if ", label: "What if", example: "what if I take the internship in june", icon: Split },
+  { word: "teach me ", label: "Teach me", example: "teach me about options, or a word like alpha", icon: GraduationCap },
+  { word: "sold ", label: "Sold", example: "sold 3 desk lamps at 2400", icon: Tag },
+  { word: "bug in ", label: "Bug", example: "bug in sage login page flashes white", icon: Bug },
   { word: "journal ", label: "Journal", example: "journal slept badly, good session though", icon: Feather },
 ];
 
@@ -25,6 +29,10 @@ export const READS: { line: string; label: string; hint: string; words: string; 
   { line: "what next", label: "What to do next", hint: "one thing", words: "next now plan start task", icon: Crosshair },
   { line: "what's off", label: "What is unusual", hint: "against your normal", words: "anomaly odd off different trend", icon: Activity },
   { line: "my week", label: "How the week went", hint: "life report", words: "report week weekly summary", icon: CalendarRange },
+  { line: "net worth", label: "What you are worth", hint: "the vault", words: "money own owe assets worth rich", icon: Vault },
+  { line: "what's due", label: "What falls due", hint: "renewals and bills", words: "expire renew warranty insurance emi bill date", icon: CalendarClock },
+  { line: "my products", label: "How the products are", hint: "up, sold, open", words: "stock sales uptime down shop app", icon: Boxes },
+  { line: "teach me", label: "The next lesson", hint: "market school", words: "learn stock lesson school study invest", icon: GraduationCap },
   { line: "last night", label: "What it did overnight", hint: "night shift", words: "night overnight shift", icon: MoonStar },
 ];
 
@@ -57,6 +65,7 @@ export const ACTS: Act[] = [
     id: "sound", label: "Sound", hint: "on or off", words: "mute volume silent quiet", icon: Volume2, stay: true,
     run: () => (sound.toggle() ? "Sound on" : "Sound off"),
   },
+  { id: "lock", label: "Targeting marks", hint: "the corners that follow the mouse", words: "target lock brackets hover cursor corners", icon: Scan, stay: true, run: () => (toggleLock() ? "Targeting marks on" : "Targeting marks off") },
   { id: "look", label: "Switch look", hint: "terminal or field", words: "theme design ui layout", icon: Layers, run: () => setLook(readLook(document.cookie) === "field" ? "terminal" : "field") },
   { id: "keys", label: "Keyboard shortcuts", hint: "?", words: "keys jump help", icon: Keyboard, run: fire("sage:keys") },
   {

@@ -74,7 +74,11 @@ export async function POST(req: Request) {
     model,
     system: SYSTEM_PROMPT + nowBlock + renderMemoryBlock(memories) + summaryBlock,
     messages: await convertToModelMessages(contextMessages),
-    tools: { ...nativeTools, ...planningTools, stock_market: domainTools.stock_market, habits: domainTools.habits },
+    tools: {
+      ...nativeTools, ...planningTools, stock_market: domainTools.stock_market, habits: domainTools.habits,
+      company_file: domainTools.company_file, watch_company: domainTools.watch_company, market_school: domainTools.market_school,
+      my_assets: domainTools.my_assets, add_asset: domainTools.add_asset, my_products: domainTools.my_products, product_update: domainTools.product_update,
+    },
     stopWhen: stepCountIs(12),
   });
 

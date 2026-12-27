@@ -1,0 +1,6 @@
+.tlock { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .16s ease-out; } .tlock[data-on] { opacity: 1; }
+/* Drawn about its own corner, so turning it a quarter gives the next one. */
+.tlock i { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.tlock i::before { content: ""; position: absolute; left: -3px; top: -3px; width: 15px; height: 15px; border: solid var(--arc); border-width: 2px 0 0 2px; }
+@media (prefers-reduced-motion: reduce), (hover: none) { .tlock { display: none; } }
+@media print { .tlock { display: none; } }

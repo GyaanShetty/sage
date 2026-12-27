@@ -1,6 +1,7 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 import { TZ } from "@/lib/config";
+import { isTimeout, MIN_ATTEMPT_MS, ModelTimeout, TIMEBOX, timeboxed, type Timebox } from "./timebox";
 
 /**
  * Model tiers per docs/architecture/04. Currently backed by Gemini's free
@@ -269,7 +270,7 @@ function idsFor(tier: ModelTier): string[] {
  * The SDK reaches the model through doGenerate/doStream, so intercepting those
  * covers every path.
  */
-function observed(first: string | null, tier: ModelTier): LanguageModel {
+function observed(first: string | null, tier: ModelTier, box: Timebox): LanguageModel {
   // A placeholder key when none is known yet: the object is only built so the
   // SDK has something with the right shape to call into, and the real key is
   // resolved below before anything is sent.
@@ -307,6 +308,8 @@ function observed(first: string | null, tier: ModelTier): LanguageModel {
         const triedKeys = new Set<string>();
 
         const budget = Math.max(1, googleKeys().length) + ids.length + OVERLOAD_RETRIES;
+        const endsAt = Date.now() + box.totalMs;
+        const options = (args[0] ?? {}) as { abortSignal?: AbortSignal };
         let overloads = 0;
         // A retired id is a permanent move and worth remembering; an overload
         // is a blip, and sticking the tier to an older model because Google
@@ -314,17 +317,38 @@ function observed(first: string | null, tier: ModelTier): LanguageModel {
         let movedForOverload = false;
 
         for (let attempt = 0; attempt < budget; attempt++) {
+          const left = endsAt - Date.now();
+          if (attempt > 0 && left < MIN_ATTEMPT_MS) break;
           triedKeys.add(key);
           try {
             const fn = Reflect.get(impl, prop) as (...a: unknown[]) => Promise<unknown>;
-            const out = await fn.apply(impl, args);
+            const at = impl;
+            const out = await timeboxed(
+              (abortSignal) => fn.apply(at, [{ ...options, abortSignal }, ...args.slice(1)]),
+              Math.min(box.attemptMs, left),
+              options.abortSignal,
+            );
             strikes.delete(key);                              // a clean call clears the record
             if (!movedForOverload) chosen.set(tier, ids[idIndex]); // remember what actually works
             noteCall(tier, true);
             return out;
           } catch (err) {
+            // He closed the page. That is not the model failing, and nobody is
+            // waiting for another try.
+            if (options.abortSignal?.aborted) throw err;
             lastErr = err;
             noteCall(tier, false);
+
+            // Gone quiet, which is an overload that does not say so. Straight to
+            // the next model id: waiting first would spend what time is left.
+            if (isTimeout(err)) {
+              if (idIndex + 1 < ids.length) {
+                idIndex += 1;
+                movedForOverload = true;
+              }
+              impl = build(key, tier, ids[idIndex]) as unknown as Record<string, unknown>;
+              continue;
+            }
 
             // A retired model id fails on every key, so rotating keys would
             // just burn the ring. Move to the next id instead.
@@ -348,7 +372,7 @@ function observed(first: string | null, tier: ModelTier): LanguageModel {
              */
             if (isOverloadedError(err)) {
               overloads += 1;
-              if (overloads > OVERLOAD_RETRIES) throw err;
+              if (overloads > OVERLOAD_RETRIES) break;
               // 400ms, 800, 1600, 3200 — with jitter, so several callers
               // riding out the same blip do not come back in lockstep.
               await sleep(400 * 2 ** (overloads - 1) * (0.75 + Math.random() * 0.5));
@@ -373,13 +397,17 @@ function observed(first: string | null, tier: ModelTier): LanguageModel {
             impl = build(next, tier, ids[idIndex]) as unknown as Record<string, unknown>;
           }
         }
-        throw lastErr;
+        // Given up, and saying so in a way the SDK will not retry. It treats a
+        // 503 as worth three goes, so everything above used to run three times.
+        throw new Error(lastErr instanceof Error ? lastErr.message : new ModelTimeout(box.totalMs).message, { cause: lastErr });
       };
     },
   }) as unknown as LanguageModel;
 }
 
-export function getModel(tier: ModelTier = "smart"): LanguageModel | null {
+export function getModel(tier: ModelTier = "smart", time: Partial<Timebox> = {}): LanguageModel | null {
+  const box = { ...TIMEBOX, ...time };
+
   // Keep the cache warm without waiting for it: this is a synchronous function
   // called from forty-odd places, and none of them should grow an await.
   void refreshKeys();
@@ -396,17 +424,17 @@ export function getModel(tier: ModelTier = "smart"): LanguageModel | null {
     // because the first request of the day arrived before the first database
     // read finished. The proxy resolves the key when the call is actually
     // made, which is async and can wait.
-    return observed(null, tier);
+    return observed(null, tier, box);
   }
 
   // Stay on the current key while it is still healthy. It stops being healthy
   // only by being penalised for quota, which is what "used up" means here.
-  if (current && keys.includes(current)) return observed(current, tier);
+  if (current && keys.includes(current)) return observed(current, tier, box);
 
   // Moving on. The offset only matters for the first pick after a cold start —
   // without it every fresh instance would begin at key one and drain it first.
   current = keys[cursor++ % keys.length];
-  return observed(current, tier);
+  return observed(current, tier, box);
 }
 
 /**

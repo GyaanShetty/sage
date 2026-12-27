@@ -35,6 +35,18 @@ export function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   });
 }
 
+/** Run `p`, but fail after `ms`. For a caller that wants to know it was late. */
+export function orGiveUp<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  p.catch(() => {}); // still running when we stop listening
+  return Promise.race([
+    p,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`gave up after ${Math.round(ms / 1000)}s`)), ms);
+    }),
+  ]).finally(() => { if (timer) clearTimeout(timer); });
+}
+
 /**
  * A shared stopwatch for a multi-step job.
  *

@@ -33,14 +33,15 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, data: savedPayload.text });
   }
 
-  const model = getModel("smart");
-  if (!model) return NextResponse.json({ ok: true, data: null });
+  const model = getModel("smart", { attemptMs: 20_000, totalMs: 38_000 });
+  if (!model) return NextResponse.json({ ok: true, data: savedPayload?.text ?? null });
 
   const symbols = new URL(req.url).searchParams.get("symbols") ?? "^NSEI,^BSESN,RELIANCE.NS,TCS.NS,NVDA";
   const origin = new URL(req.url).origin;
   const [quotesRes, coins, headlines] = await Promise.all([
     fetch(`${origin}/api/market/quotes?symbols=${encodeURIComponent(symbols)}`, {
       headers: { cookie: req.headers.get("cookie") ?? "" },
+      signal: AbortSignal.timeout(10_000),
     })
       .then((r) => r.json())
       .catch(() => null),

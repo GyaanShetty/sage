@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono, Orbitron, Newsreader, Mona_Sans, Tiro_Devanagari_Sanskrit } from "next/font/google";
 import type { Viewport } from "next";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 import { Providers } from "@/components/providers";
@@ -10,38 +9,8 @@ import "./terminal.css";
 import "./refine.css";
 import "./press.css";
 import "./field.css";
+import { fontVariables } from "./fonts";
 import { LOOK_SCRIPT } from "@/lib/look";
-
-const disp = Space_Grotesk({ variable: "--font-disp", subsets: ["latin"], weight: ["300", "400", "500", "600"] });
-const mono = JetBrains_Mono({ variable: "--font-mono-f", subsets: ["latin"], weight: ["300", "400", "500"] });
-// The wordmark face. Squared-off and geometric — the look the block art was
-// reaching for, except it is an actual typeface: it kerns, it scales, it stays
-// readable at 11px, and it is self-hosted at build time like the other two.
-const brand = Orbitron({ variable: "--font-brand", subsets: ["latin"], weight: ["500", "700", "900"] });
-/*
- * The reading face.
- *
- * Newsreader is drawn for news — it holds at the small sizes a dense page
- * needs and has a real italic, which is what lets a standfirst sit under a
- * headline without another weight. Everything that is a sentence is set in
- * this; the sans is for chrome and the mono for figures, which is the division
- * a newspaper has always made.
- */
-const serif = Newsreader({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  style: ["normal", "italic"],
-});
-
-/*
- * The field look's one family. It carries a width axis as well as a weight
- * one, so a headline, a figure and a caption can differ by drawing rather
- * than by reaching for a second typeface.
- */
-const mona = Mona_Sans({ variable: "--font-mona", subsets: ["latin"], axes: ["wdth"] });
-/* For the verses, and only the verses. */
-const deva = Tiro_Devanagari_Sanskrit({ variable: "--font-deva", subsets: ["devanagari"], weight: "400", preload: false });
 
 export const metadata: Metadata = {
   title: { default: `${APP_NAME} · Mission Control`, template: `%s · ${APP_NAME}` },
@@ -98,7 +67,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           }}
         />
       </head>
-      <body className={`${disp.variable} ${mono.variable} ${brand.variable} ${serif.variable} ${mona.variable} ${deva.variable} antialiased`}>
+      <body className={`${fontVariables} antialiased`}>
         <Providers>{children}</Providers>
         <PwaRegister />
       </body>

@@ -46,7 +46,7 @@ Fewer is better. Returning nothing is the correct answer for most inboxes.
 Never invent urgency. Copy the sender and subject verbatim.`;
 
 export async function mailDirectives(): Promise<number> {
-  const model = getModel("smart");
+  const model = getModel("smart", { attemptMs: 12_000, totalMs: 22_000 });
   if (!model) return 0;
 
   /* Unread only, and recent. An old unread mail he has consciously left

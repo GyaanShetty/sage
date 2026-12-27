@@ -121,8 +121,8 @@
 /*
  * Font tokens, declared where the fonts actually are.
  *
- * next/font puts --font-mono-f, --font-disp and --font-brand on <body>. These
- * three were declared on :root, one level above — and a custom property whose
+ * next/font puts the --ff- variables from app/fonts on <body>. The three
+ * below them were declared on :root, one level above — and a custom property whose
  * value references an undefined variable is invalid at computed-value time,
  * which resolves to the empty string and inherits that way to every
  * descendant. It does not get re-evaluated further down where the font
@@ -138,6 +138,11 @@
  * same element, which is the only place the substitution can succeed.
  */
 body {
+  --font-disp: var(--ff-disp), var(--ff-disp-x);
+  --font-mono-f: var(--ff-mono), var(--ff-mono-x);
+  --font-brand: var(--ff-brand);
+  --font-serif: var(--ff-serif), var(--ff-serif-x);
+  --font-mona: var(--ff-mona), var(--ff-mona-x);
   --disp: var(--font-disp), sans-serif;
   --mono: var(--font-mono-f), ui-monospace, SFMono-Regular, Menlo, monospace;
   --brand: var(--font-brand), var(--font-disp), sans-serif;

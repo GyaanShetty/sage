@@ -117,7 +117,7 @@ export interface ExpenseCandidate {
 }
 
 export async function findExpenseCandidates(): Promise<ExpenseCandidate[]> {
-  const model = getModel("smart");
+  const model = getModel("smart", { attemptMs: 12_000, totalMs: 22_000 });
   if (!model) return [];
   const emails = await searchGmail(
     'newer_than:45d (receipt OR "payment of" OR debited OR "you paid" OR subscription OR renewed OR invoice OR "order confirmed" OR "transaction" OR UPI)',

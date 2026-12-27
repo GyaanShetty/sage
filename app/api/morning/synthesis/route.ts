@@ -8,7 +8,8 @@ import { getMarkets } from "@/infrastructure/markets";
 import { listUpcomingEvents } from "@/infrastructure/integrations/google";
 import { TZ, tzHour, OWNER } from "@/lib/config";
 import { recentBriefs, noRepeatClause, dayContext } from "@/core/brief/variety";
-import { describeMail, gatherMail, rankMail } from "@/core/mail/triage";
+import { describeMail, gatherMail, rankByRules, rankMail } from "@/core/mail/triage";
+import { within } from "@/lib/budget";
 
 export const maxDuration = 60;
 
@@ -49,15 +50,16 @@ export async function GET(req: Request) {
     db.from("Task").select("title").eq("userId", DEFAULT_USER_ID).in("status", ["todo", "doing"]).limit(10),
   ]);
   const previous = await recentBriefs("morning.synthesis", 3);
-  const important = mail.length ? await rankMail(mail, 4).catch(() => []) : [];
+  const important = mail.length ? await within(rankMail(mail, 4), 9_000, rankByRules(mail, 4)) : [];
 
   const headlines = headlineSets
     .filter((s) => s.items.length)
     .map((s) => `${s.source}: ${s.items.map((i) => i.title).join(" | ")}`)
     .join("\n");
 
-  const model = getModel("smart");
+  const model = getModel("smart", { attemptMs: 18_000, totalMs: 20_000 });
   if (!model || !headlines) {
+    if (cp?.data) return NextResponse.json({ ok: true, data: cp.data, stale: true });
     return NextResponse.json({ ok: true, data: { summary: "Feeds unavailable right now — try again shortly.", connections: [], watch: [], actions: [], spoken: "Morning, sir. The feeds are quiet just now — give it a moment and I'll have your read ready." } });
   }
 
@@ -72,13 +74,14 @@ export async function GET(req: Request) {
     try {
       ({ object } = await run(model));
     } catch {
-      const fast = getModel("fast");
+      const fast = getModel("fast", { attemptMs: 14_000, totalMs: 15_000 });
       if (!fast) throw new Error("no fallback model");
       ({ object } = await run(fast));
     }
     await db.from("Event").insert({ id: crypto.randomUUID(), userId: DEFAULT_USER_ID, type: "morning.synthesis", payload: { bucket, data: object } });
     return NextResponse.json({ ok: true, data: object });
   } catch {
+    if (cp?.data) return NextResponse.json({ ok: true, data: cp.data, stale: true });
     return NextResponse.json({ ok: true, data: { summary: "Couldn't synthesize just now (model busy). Your headlines are above.", connections: [], watch: [], actions: [], spoken: "I couldn't pull the full read together just now, sir — the headlines are on screen." } });
   }
 }

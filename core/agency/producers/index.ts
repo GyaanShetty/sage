@@ -20,6 +20,7 @@ import { propose } from "../store";
 import { mailDirectives } from "./mail";
 import { readNewsletters } from "./newsletters";
 import type { ProposalKind } from "../types";
+import { orGiveUp } from "@/lib/budget";
 
 export interface ProducerReport { name: string; proposed: number; error?: string }
 
@@ -139,8 +140,15 @@ const PRODUCERS: { name: string; run: () => Promise<number> }[] = [
   { name: "subscriptions", run: recurringReview },
 ];
 
-export async function runProducers(): Promise<ProducerReport[]> {
-  const rs = await Promise.allSettled(PRODUCERS.map(async (p) => ({ name: p.name, proposed: await p.run() })));
+/**
+ * Long enough for a mailbox and a model, short enough that the job's own limit
+ * is never what ends it. When it was, one slow producer threw away what the
+ * other four had already found.
+ */
+const PRODUCER_MS = 30_000;
+
+export async function runProducers(ms = PRODUCER_MS): Promise<ProducerReport[]> {
+  const rs = await Promise.allSettled(PRODUCERS.map(async (p) => ({ name: p.name, proposed: await orGiveUp(p.run(), ms) })));
   return rs.map((r, i) =>
     r.status === "fulfilled"
       ? r.value

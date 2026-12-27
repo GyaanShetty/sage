@@ -21,7 +21,7 @@
  * bug report waiting to be written.
  */
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLive } from "@/lib/live";
 import { shareJson } from "@/lib/share";
 
@@ -56,10 +56,14 @@ export function useFeed<T>(
   const pickRef = useRef(pick);
   pickRef.current = pick;
 
+  const turn = useRef(0);
   const run = useCallback(async () => {
     // Not armed yet. Stay in the loading state rather than reporting failure —
     // nothing has been asked for, so nothing has gone wrong.
     if (!url) return;
+    // Two reads can overlap, one from before a save and one from after. Only
+    // the last one asked for may speak, whichever lands last.
+    const mine = ++turn.current;
     try {
       // Shared, so a dozen panels reading the same endpoint on mount make
       // one request between them rather than a dozen.
@@ -67,6 +71,7 @@ export function useFeed<T>(
       const value = pickRef.current
         ? pickRef.current(json)
         : ((json as { data?: T })?.data ?? null);
+      if (mine !== turn.current) return;
 
       if (value === null || value === undefined) {
         // Nothing usable came back. Keep whatever we had and say so.
@@ -75,11 +80,17 @@ export function useFeed<T>(
       }
       setState({ data: value, at: new Date(), failed: false, loading: false });
     } catch {
+      if (mine !== turn.current) return;
       setState((prev) => ({ ...prev, failed: true, loading: false }));
     }
   }, [url]);
 
   useLive(run, { everyMs, hiddenMs, scopes });
+  // useLive reads once when it is mounted and then on its own clock, so an
+  // address that arrives late or changes has to be asked for here. Without
+  // this, holding off with null meant waiting out a whole interval.
+  const asked = useRef(url);
+  useEffect(() => { if (asked.current !== url) { asked.current = url; void run(); } }, [url, run]);
   return state;
 }
 

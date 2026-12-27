@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { invalidate, shareJson } from "@/lib/share";
+import { shareJson } from "@/lib/share";
 import { asArray } from "@/lib/as-array";
 import type { Pulse } from "@/core/ops/pulse-read";
 import type { Home } from "@/core/home/read";
 import type { HabitState } from "@/core/habits";
 import type { Overview } from "@/core/crowler";
+import type { Registers } from "@/core/registers";
+import { sayDays, worthSaying } from "@/core/assets";
 
 /**
  * What each page would say if you opened it.
@@ -28,12 +30,13 @@ export interface Telemetry {
   habits: HabitState[];
   overview: Overview | null;
   pulse: Pulse | null;
+  registers: Registers | null;
   settled: boolean;
 }
 
 const BLANK: Telemetry = {
   readings: {}, needs: [], gauges: { tasks: null, habits: null, breadth: null, budget: null },
-  home: null, habits: [], overview: null, pulse: null, settled: false,
+  home: null, habits: [], overview: null, pulse: null, registers: null, settled: false,
 };
 
 const FRESH = 60_000;
@@ -45,6 +48,9 @@ type Leet = { stats: { streak: number; todaySolved: number } | null };
 const signed = (n: number) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(1)}%`;
 const rupees = (n: number) => `${n < 0 ? "−" : ""}₹${Math.abs(Math.round(n)).toLocaleString("en-IN")}`;
 
+/** Eight characters at most: it sits on a ring beside twenty others. */
+const brief = (n: number) => { const a = Math.abs(n), s = n < 0 ? "−₹" : "₹"; return a >= 1e7 ? `${s}${(a / 1e7).toFixed(1)}cr` : a >= 1e5 ? `${s}${(a / 1e5).toFixed(1)}L` : a >= 1e3 ? `${s}${Math.round(a / 1e3)}k` : `${s}${Math.round(a)}`; };
+
 async function read<T>(url: string): Promise<T | null> {
   const j = await shareJson(url, FRESH).catch(() => null);
   return j?.ok ? (j.data as T) : null;
@@ -52,7 +58,7 @@ async function read<T>(url: string): Promise<T | null> {
 
 export function assemble(
   home: Home | null, habits: HabitState[] | null, overview: Overview | null, coins: Coin[] | null,
-  pulse: Pulse | null, desk: Desk | null, budget: Budget | null, leet: Leet | null,
+  pulse: Pulse | null, desk: Desk | null, budget: Budget | null, leet: Leet | null, regs: Registers | null = null,
 ): Omit<Telemetry, "settled"> {
   const r: Record<string, Reading> = {};
   const needs: Need[] = [];
@@ -82,6 +88,20 @@ export function assemble(
   }
   if (budget?.status) r["/budget"] = { value: `${rupees(budget.status.leftToSpend)} left`, late: budget.status.leftToSpend < 0 };
   if (leet?.stats) r["/code"] = { value: `${leet.stats.streak} day streak` };
+  if (regs?.vault?.count) {
+    r["/assets"] = { value: brief(regs.vault.net) };
+    for (const d of regs.vault.dates.filter(worthSaying).slice(0, 3)) needs.push({ id: `date-${d.item}-${d.what}`, text: `${d.name}, ${d.what}`, detail: sayDays(d.days), href: "/assets", late: d.late });
+  }
+  if (regs?.products?.length) {
+    const down = regs.products.filter((p) => p.up === false), open = regs.products.reduce((a, p) => a + p.open, 0);
+    r["/products"] = down.length ? { value: `${down.length} down`, late: true } : { value: open ? `${open} to do` : `${regs.products.length} fine` };
+    for (const p of regs.products) for (const f of p.flags.filter((x) => x.late).slice(0, 1)) needs.push({ id: `product-${p.id}`, text: `${p.name}: ${f.text.toLowerCase()}`, detail: "look", href: `/products?p=${p.id}`, late: true });
+  }
+  if (regs?.school) {
+    const { learned, total, due } = regs.school;
+    r["/learn"] = { value: due ? `${due} to revise` : `${learned} of ${total}` };
+    if (due) needs.push({ id: "school", text: `${due} market lesson${due === 1 ? "" : "s"} to revise`, detail: "a minute each", href: "/learn", late: false });
+  }
   if (pulse) {
     const down = pulse.lines.filter((l) => l.state === "down");
     r["/pulse"] = down.length ? { value: `${down.length} down`, late: true } : { value: "all well" };
@@ -91,7 +111,7 @@ export function assemble(
   const done = home?.doneToday.length ?? 0;
   const load = home ? done + home.day.overdue + home.day.dueToday : 0;
   return {
-    readings: r, needs, home, habits: habits ?? [], overview, pulse,
+    readings: r, needs, registers: regs, home, habits: habits ?? [], overview, pulse,
     gauges: {
       tasks: home ? (load ? done / load : 1) : null,
       habits: habits?.length ? habits.filter((h) => h.today).length / habits.length : null,
@@ -113,17 +133,13 @@ export function useTelemetry(active: boolean): Telemetry {
       const got = await Promise.all([
         read<Home>("/api/home"), read<HabitState[]>("/api/habits"), read<Overview>("/api/crowler?limit=12"),
         read<Coin[]>("/api/markets").then((c) => (c ? asArray<Coin>(c) : null)),
-        read<Pulse>("/api/pulse"), read<Desk>("/api/desk"), read<Budget>("/api/budget"), read<Leet>("/api/leetcode"),
+        read<Pulse>("/api/pulse"), read<Desk>("/api/desk"), read<Budget>("/api/budget"), read<Leet>("/api/leetcode"), read<Registers>("/api/registers"),
       ]);
       if (live) setState({ ...assemble(...got), settled: true });
     };
     void load();
     const id = setInterval(load, FRESH);
-    // Something was just written, so what is held about it is already wrong.
-    const changed = () => {
-      for (const url of ["/api/home", "/api/habits", "/api/desk", "/api/budget"]) invalidate(url);
-      setTimeout(load, 300);
-    };
+    const changed = () => { void load(); };
     window.addEventListener("sage:data-changed", changed);
     return () => { live = false; clearInterval(id); window.removeEventListener("sage:data-changed", changed); };
   }, [active]);

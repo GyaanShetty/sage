@@ -78,7 +78,8 @@ export function shareJson<T = Envelope>(url: string, maxAgeMs = FRESH_MS): Promi
     })
     .catch((e) => {
       // Leave no trace of a failure, so the next caller gets a real attempt.
-      entries.delete(url);
+      // Unless this one has been replaced since: that answer isn't ours to drop.
+      if (entries.get(url) === entry) entries.delete(url);
       throw e;
     });
 

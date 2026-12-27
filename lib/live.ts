@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { navPending } from "@/lib/nav-busy";
+import { invalidate } from "@/lib/share";
 
 /**
  * Making the dashboard feel live.
@@ -46,11 +47,18 @@ import { navPending } from "@/lib/nav-busy";
  * hidden tab now costs nothing at all.
  */
 
-/** Broadcast that something changed, so every live panel re-reads at once. */
+/**
+ * Broadcast that something changed, so every live panel re-reads at once.
+ *
+ * What was shared before the change is dropped first. Otherwise the panels are
+ * told to look again and are handed the answer from before the save, and the
+ * thing just added isn't there until the next poll.
+ */
 export const DATA_CHANGED = "sage:data-changed";
 
 export function notifyDataChanged(scope?: string): void {
   if (typeof window === "undefined") return;
+  invalidate();
   window.dispatchEvent(new CustomEvent(DATA_CHANGED, { detail: { scope } }));
 }
 

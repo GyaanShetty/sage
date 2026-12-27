@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { bareSymbol, isSymbol, sayBreadth, toBreadth, toCard, toHeadline, toMover, toTicker } from "@/core/crowler";
+import { bareSymbol, isSymbol, sayBreadth, toBreadth, toHeadline, toMover, toTicker } from "@/core/crowler";
 import { crowlerExpected, crowlerToken, crowlerUrl } from "@/core/crowler/client";
 
 const env = (o: Record<string, string>) => o as unknown as NodeJS.ProcessEnv;
@@ -75,19 +75,13 @@ test("breadth is said in words, and an empty store is not an even day", () => {
   assert.match(sayBreadth(b(1000, 1050)), /^Evenly split/);
 });
 
-test("a card with a status SAGE does not know is a new card", () => {
-  const c = toCard({ slug: "pe", title: "P/E", body_md: "x", quiz: [{ q: "?", options: ["a", "b"], answer_idx: 1 }], status: "odd" });
-  assert.equal(c.status, "new");
-  assert.deepEqual(c.quiz[0], { q: "?", options: ["a", "b"], answer: 1 });
-});
-
 test("the browser asks named questions and cannot pass a path through", () => {
   const route = fs.readFileSync("app/api/crowler/route.ts", "utf8");
   assert.doesNotMatch(route, /fetch\(/, "all asking happens in core/crowler/client.ts");
-  // Reads and marks only. The service can also write a journal and link a broker.
+  // Reads only. The service can also write a journal and link a broker.
   const client = fs.readFileSync("core/crowler/client.ts", "utf8");
   const asked = [...client.matchAll(/ask\(["`](\/[a-z]+(?:\/[a-z]+)?)/g)].map((m) => m[1]);
-  const allowed = ["/market/pulse", "/markets/movers", "/news", "/sources", "/quote", "/tickers/search", "/ticker", "/market/refresh", "/learn/cards", "/learn/grade", "/digest"];
-  assert.ok(asked.length >= 10);
+  const allowed = ["/market/pulse", "/markets/movers", "/news", "/sources", "/quote", "/tickers/search", "/ticker", "/market/refresh", "/digest"];
+  assert.ok(asked.length >= 9);
   for (const a of asked) assert.ok(allowed.includes(a), `${a} is not on the list`);
 });

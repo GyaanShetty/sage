@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { cards, CrowlerDown, digest, grade, overview, refresh, search, ticker } from "@/core/crowler/client";
+import { CrowlerDown, digest, market, overview, refresh, search, ticker } from "@/core/crowler/client";
 import { bareSymbol, isSymbol } from "@/core/crowler";
 
 export const dynamic = "force-dynamic";
@@ -23,13 +23,12 @@ export async function GET(req: Request) {
   const q = p.get("q")?.trim(), symbol = p.get("symbol");
   if (symbol !== null) return isSymbol(bareSymbol(symbol)) ? answer(ticker(symbol)) : bad("That is not an NSE symbol");
   if (q !== undefined) return q ? answer(search(q)) : bad("q required");
-  if (p.get("view") === "learn") return answer(cards());
+  if (p.get("view") === "market") return answer(market());
   return answer(overview(Number(p.get("limit")) || 12));
 }
 
 const body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("refresh") }),
-  z.object({ action: z.literal("grade"), slug: z.string().min(1).max(60), score: z.number().min(0).max(5) }),
   z.object({
     action: z.literal("digest"), goal: z.string().trim().min(3).max(500),
     horizon: z.enum(["short", "medium", "long"]), risk: z.enum(["low", "medium", "high"]),
@@ -42,6 +41,5 @@ export async function POST(req: Request) {
   if (!parsed.success) return bad("Invalid");
   const b = parsed.data;
   if (b.action === "refresh") return answer(refresh());
-  if (b.action === "grade") return answer(grade(b.slug, b.score));
   return answer(digest(b));
 }

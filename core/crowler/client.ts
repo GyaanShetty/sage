@@ -1,8 +1,8 @@
 import { createHmac } from "node:crypto";
 import { listHoldings } from "@/core/portfolio/store";
 import {
-  bareSymbol, isSymbol, toBreadth, toCard, toHeadlines, toMover, toTicker,
-  type Card, type Digest, type Mover, type Overview, type Ticker,
+  bareSymbol, isSymbol, toBreadth, toHeadlines, toMover, toTicker,
+  type Digest, type Mover, type Overview, type Ticker,
 } from "./index";
 
 /** Asking the crawler. Server only: what it is asked with is a secret. */
@@ -121,11 +121,14 @@ export async function refresh(): Promise<{ prices: number; date: string | null; 
   };
 }
 
-export const cards = async (): Promise<Card[]> => ((await ask("/learn/cards")) as Row[]).map(toCard);
-
-export async function grade(slug: string, score: number): Promise<{ due: string | null }> {
-  const r = (await ask("/learn/grade", { body: { slug, grade: Math.min(5, Math.max(0, Math.round(score))) } })) as Row;
-  return { due: (r.due_date as string) ?? null };
+/** Every company that moved in the last close, the most money traded first: symbol, close, move in percent, rupees traded. */
+export async function market(): Promise<{ date: string | null; rows: [string, number, number, number][] }> {
+  const [r, pulse] = await Promise.all([ask("/markets/movers?limit=5000", { ms: 20_000 }) as Promise<Row>, ask("/market/pulse") as Promise<Row>]);
+  const all = [...((r.gainers ?? []) as Row[]), ...((r.losers ?? []) as Row[])].map((x) => toMover(x, new Set())).filter((m) => m !== null);
+  return {
+    date: (pulse.date as string) ?? null,
+    rows: all.map((m): [string, number, number, number] => [m.symbol, m.close, Math.round(m.changePct * 100) / 100, Math.round(m.close * (m.volume ?? 0))]).sort((x, y) => y[3] - x[3]),
+  };
 }
 
 export async function digest(plan: { goal: string; horizon: string; risk: string; monthly: number | null }): Promise<Digest> {

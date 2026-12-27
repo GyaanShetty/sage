@@ -2,60 +2,19 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { RefreshCw, Search, X } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 import { Box, PageHead } from "@/components/page";
 import { Standby } from "@/components/standby";
-import { sayBreadth, type Breadth, type Card, type Digest, type Headline, type Mover, type Overview, type Ticker } from "@/core/crowler";
+import { sayBreadth, type Digest, type Mover, type Overview } from "@/core/crowler";
 import { Markdown } from "@/features/chat/components/markdown";
-import { agoShort } from "@/lib/ago";
 import { useFeed } from "@/lib/feed";
 import { sound } from "@/lib/sound";
-import { rupees } from "@/lib/money";
+import { Company, News } from "./company";
+import { Watching } from "./watching";
+import { Skyline, type Row } from "./skyline";
+import type { Watched } from "@/core/stocks/watch";
+import { call, dayName, money, pct, tone } from "./say";
 import "./crowler.css";
-
-const money = (n: number) => rupees(n, 2);
-const pct = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(2)}%`;
-const tone = (n: number) => (n > 0 ? "up" : n < 0 ? "dn" : "");
-const dayName = (d: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
-
-async function call<T>(url: string, body?: object): Promise<T> {
-  const r = await fetch(url, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : undefined).then((x) => x.json()).catch(() => null);
-  if (!r?.ok) throw new Error(r?.error ?? "No answer");
-  return r.data as T;
-}
-
-/** One cell for every company that traded, so the size of a bad day can be
- *  seen rather than read. */
-function Floor({ b }: { b: Breadth }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const draw = () => {
-      const w = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, devicePixelRatio);
-      const ctx = el.getContext("2d");
-      if (!ctx || !w) return;
-      el.width = w * dpr; el.height = h * dpr; ctx.scale(dpr, dpr);
-      const s = getComputedStyle(el);
-      const ink = [s.getPropertyValue("--up"), s.getPropertyValue("--ink-4"), s.getPropertyValue("--down")];
-      const n = b.up + b.flat + b.down;
-      // The largest square cell that still fits all of them, filled in columns.
-      let cell = Math.sqrt((w * h) / n);
-      while (Math.floor(h / cell) * Math.floor(w / cell) < n) cell *= 0.995;
-      const rows = Math.floor(h / cell), step = w / Math.ceil(n / rows);
-      for (let i = 0; i < n; i++) {
-        ctx.fillStyle = ink[i < b.up ? 0 : i < b.up + b.flat ? 1 : 2];
-        ctx.fillRect(Math.floor(i / rows) * step, (i % rows) * cell, Math.max(1, step - 1.4), Math.max(1, cell - 1.4));
-      }
-    };
-    draw();
-    const ro = new ResizeObserver(draw);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [b]);
-  return <canvas ref={ref} className="cw-floor" role="img" aria-label={`${b.up} up, ${b.flat} unchanged, ${b.down} down`} />;
-}
 
 function Movers({ title, list, on, open }: { title: string; list: Mover[]; on: string | null; open: (s: string) => void }) {
   const most = Math.max(1, ...list.map((m) => Math.abs(m.changePct)));
@@ -74,51 +33,6 @@ function Movers({ title, list, on, open }: { title: string; list: Mover[]; on: s
         ))}
       </ol>
     </Box>
-  );
-}
-
-function News({ list }: { list: Headline[] }) {
-  return (
-    <ul className="cw-news">
-      {list.map((n) => (
-        <li key={n.url}>
-          <a href={n.url} target="_blank" rel="noreferrer">{n.title}</a>
-          <span>{n.source.replace(/ Markets$/, "")}{n.at ? `, ${agoShort(n.at, Date.now())}` : ""}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Company({ symbol, close }: { symbol: string; close: () => void }) {
-  const router = useRouter();
-  const [t, setT] = useState<Ticker | null>(null);
-  const [err, setErr] = useState("");
-  useEffect(() => {
-    let live = true;
-    setT(null); setErr("");
-    call<Ticker>(`/api/crowler?symbol=${encodeURIComponent(symbol)}`).then((x) => live && setT(x), (e: Error) => live && setErr(e.message));
-    return () => { live = false; };
-  }, [symbol]);
-  return (
-    <aside className="pg-box cw-co" aria-label={symbol}>
-      <header><h2>{symbol}</h2><button className="act icon" onClick={close} aria-label="Close"><X aria-hidden /></button></header>
-      {err ? <p className="cw-err" role="alert">{err}</p> : !t ? <p className="cw-note"><i className="spin-b" /> Looking it up</p> : (
-        <>
-          {t.close === null ? <p className="cw-note">No NSE close on file for this one.</p> : (
-            <p className="cw-px"><b>{money(t.close)}</b>{t.changePct !== null && <span className={tone(t.changePct)}>{pct(t.changePct)}</span>}</p>
-          )}
-          <dl>
-            {t.open !== null && <div><dt>Opened at</dt><dd>{money(t.open)}</dd></div>}
-            {t.date && <div><dt>Close of</dt><dd>{dayName(t.date)}</dd></div>}
-            {t.sector && <div><dt>Sector</dt><dd>{t.sector}</dd></div>}
-            <div><dt>You hold</dt><dd>{t.held ? `${t.held.toLocaleString("en-IN")} shares${t.close !== null ? `, ${rupees(t.held * t.close)}` : ""}` : "None"}</dd></div>
-          </dl>
-          {t.news.length > 0 ? <News list={t.news} /> : <p className="cw-note">No headline has named it lately.</p>}
-          <button className="act go" onClick={() => router.push(`/chat?ask=${encodeURIComponent(`What does ${symbol} (NSE) do, and what should I understand about it before forming a view?`)}`)}>Ask SAGE about it</button>
-        </>
-      )}
-    </aside>
   );
 }
 
@@ -161,46 +75,6 @@ function Research() {
   );
 }
 
-function Learn() {
-  const feed = useFeed<Card[]>("/api/crowler?view=learn");
-  const [slug, setSlug] = useState<string | null>(null);
-  const [picks, setPicks] = useState<Record<number, number>>({});
-  const [said, setSaid] = useState("");
-  const list = feed.data ?? [];
-  const card = list.find((c) => c.slug === slug) ?? list.find((c) => c.status !== "scheduled") ?? list[0];
-  if (!card) return <Box title="Learn the words"><p className="cw-note">{feed.loading ? "Dealing the cards" : "No cards came back."}</p></Box>;
-  const done = Object.keys(picks).length === card.quiz.length;
-  const right = card.quiz.filter((q, i) => picks[i] === q.answer).length;
-  const next = async () => {
-    try {
-      const r = await call<{ due: string | null }>("/api/crowler", { action: "grade", slug: card.slug, score: card.quiz.length ? (right / card.quiz.length) * 5 : 4 });
-      setSaid(r.due ? `${card.title} comes back ${dayName(r.due.slice(0, 10))}.` : "");
-    } catch { setSaid("The score was not saved."); }
-    setPicks({}); setSlug(list[(list.indexOf(card) + 1) % list.length].slug);
-  };
-  return (
-    <Box title="Learn the words" n={`${list.length} cards`} className="cw-ln">
-      <div className="pick">
-        {list.map((c) => <button key={c.slug} aria-pressed={c === card} onClick={() => { setSlug(c.slug); setPicks({}); sound.tick(); }}>{c.title}</button>)}
-      </div>
-      <div className="cw-md"><Markdown>{card.body}</Markdown></div>
-      {card.quiz.map((q, i) => (
-        <fieldset key={q.q}>
-          <legend>{q.q}</legend>
-          {q.options.map((o, j) => (
-            <button key={o} disabled={picks[i] !== undefined} className={`act${picks[i] === undefined ? "" : j === q.answer ? " yes" : picks[i] === j ? " no" : ""}`}
-              onClick={() => { setPicks({ ...picks, [i]: j }); sound.tick(); }}>{o}</button>
-          ))}
-        </fieldset>
-      ))}
-      <div className="cw-next">
-        <button className="act go" disabled={!done} onClick={() => void next()}>{done && card.quiz.length ? `${right} of ${card.quiz.length}. Next card` : "Next card"}</button>
-        {said && <span className="cw-note" role="status">{said}</span>}
-      </div>
-    </Box>
-  );
-}
-
 function Asleep({ status, retry }: { status: Overview["status"]; retry: () => void }) {
   return (
     <div className="pg cw">
@@ -221,7 +95,7 @@ python3.12 -m venv .venv
 export function CrowlerView() {
   const [turn, setTurn] = useState(0);
   const feed = useFeed<Overview>(`/api/crowler?limit=12${turn ? `&t=${turn}` : ""}`, { everyMs: 15 * 60_000 });
-  const asked = useSearchParams().get("s")?.toUpperCase() ?? null;
+  const at = useSearchParams(), asked = at.get("s")?.toUpperCase() ?? null, against = at.get("vs")?.toUpperCase();
   const [open, setOpen] = useState<string | null>(asked);
   // The Core can send you here for a second stock while this page is up.
   useEffect(() => { if (asked) setOpen(asked); }, [asked]);
@@ -231,6 +105,11 @@ export function CrowlerView() {
   const [said, setSaid] = useState("");
   const [from, setFrom] = useState("");
   const o = feed.data;
+  const floor = useFeed<{ date: string | null; rows: Row[] }>(o?.breadth ? `/api/crowler?view=market${turn ? `&t=${turn}` : ""}` : null, { everyMs: 60 * 60_000 });
+  const eyes = useFeed<Watched[]>("/api/company", { everyMs: 5 * 60_000, scopes: ["stocks"] });
+  const watched = useMemo(() => new Set(eyes.data?.map((w) => w.symbol) ?? []), [eyes.data]);
+  const mine = useMemo(() => new Set(o?.mine.map((m) => m.symbol) ?? []), [o]);
+  const file = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const s = q.trim();
@@ -248,7 +127,11 @@ export function CrowlerView() {
       setTurn((t) => t + 1); sound.chime();
     } catch (e) { setSaid((e as Error).message); } finally { setBusy(false); }
   };
-  const pick = (s: string) => { setOpen(s); setQ(""); setHits(null); sound.tick(); };
+  const pick = (s: string) => {
+    setOpen(s); setQ(""); setHits(null); sound.tick();
+    // The file opens under the city, which on a small screen is out of sight.
+    requestAnimationFrame(() => file.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  };
   const sources = useMemo(() => [...new Set(o?.news.map((n) => n.source) ?? [])], [o]);
 
   if (!o) return (
@@ -279,8 +162,11 @@ export function CrowlerView() {
             <div><b className="up">{b.up.toLocaleString("en-IN")}</b><span>up, {share(b.up)}</span></div>
             <div><b>{b.flat.toLocaleString("en-IN")}</b><span>did not move</span></div>
             <div><b className="dn">{b.down.toLocaleString("en-IN")}</b><span>down, {share(b.down)}</span></div>
+            <p className="cw-note">A tower for each company that moved. Rises stand up, falls go into the ground. The busiest are in the middle. Drag to turn it, press one to open it.</p>
           </div>
-          <Floor b={b} />
+          {floor.data?.rows.length
+            ? <Skyline rows={floor.data.rows} mine={mine} watched={watched} on={open} open={pick} />
+            : <p className="cw-sky waiting">{floor.failed ? "The full list didn't arrive." : <><i className="spin-b" /> Raising {b.total.toLocaleString("en-IN")} towers</>}</p>}
           <div className="cw-tilt" aria-hidden><i className="up" style={{ flexGrow: b.up }} /><i style={{ flexGrow: b.flat }} /><i className="dn" style={{ flexGrow: b.down }} /></div>
         </Box>
       ) : (
@@ -289,16 +175,16 @@ export function CrowlerView() {
         </Standby>
       )}
 
-      {(b || o.mine.length > 0) && (
-        <div className={`cw-main${open ? " with" : ""}`}>
-          <div className="cw-lists">
-            {o.mine.length > 0 && <Movers title="Yours" list={o.mine} on={open} open={pick} />}
-            {o.gainers.length > 0 && <Movers title="Rose most" list={o.gainers} on={open} open={pick} />}
-            {o.losers.length > 0 && <Movers title="Fell most" list={o.losers} on={open} open={pick} />}
-          </div>
-          {open && <Company symbol={open} close={() => setOpen(null)} />}
+      <div ref={file} className="cw-file">{open && <Company key={`${open}|${open === asked ? against ?? "" : ""}`} symbol={open} against={open === asked ? against : undefined} watched={watched.has(open)} open={pick} close={() => setOpen(null)} />}</div>
+
+      <div className="cw-lists">
+        <div className="pg-stack">
+          <Watching list={eyes.data} on={open} open={pick} />
+          {o.mine.length > 0 && <Movers title="Yours" list={o.mine} on={open} open={pick} />}
         </div>
-      )}
+        {o.gainers.length > 0 && <Movers title="Rose most" list={o.gainers} on={open} open={pick} />}
+        {o.losers.length > 0 && <Movers title="Fell most" list={o.losers} on={open} open={pick} />}
+      </div>
 
       {o.news.length > 0 && (
         <section className="pg-box cw-hl">
@@ -308,7 +194,7 @@ export function CrowlerView() {
           <News list={o.news.filter((n) => !from || n.source === from).slice(0, 18)} />
         </section>
       )}
-      <div className="pg-half"><Research /><Learn /></div>
+      <Research />
       <p className="cw-note">For learning and research. Not SEBI-registered investment advice, and it can&apos;t place a trade.</p>
     </div>
   );

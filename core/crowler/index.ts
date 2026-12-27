@@ -37,7 +37,6 @@ export interface Ticker {
   changePct: number | null; news: Headline[]; learn: { slug: string; title: string }[]; held: number | null;
 }
 
-export interface Card { slug: string; title: string; body: string; quiz: { q: string; options: string[]; answer: number }[]; status: "new" | "due" | "scheduled"; due: string | null }
 export interface Digest { profile: string; framework: { equity: number; debt: number; gold: number; label: string }; text: string; sources: Headline[]; disclaimer: string }
 
 type Row = Record<string, unknown>;
@@ -83,15 +82,6 @@ export function toTicker(r: Row, held: number | null): Ticker {
     changePct: open && close !== null ? Math.round(((close - open) / open) * 10_000) / 100 : null,
     news: toHeadlines(r.news), held,
     learn: rows(r.learn).map((l) => ({ slug: str(l.slug), title: str(l.title) })),
-  };
-}
-
-export function toCard(r: Row): Card {
-  const status = str(r.status);
-  return {
-    slug: str(r.slug), title: str(r.title), body: str(r.body_md),
-    quiz: rows(r.quiz).map((q) => ({ q: str(q.q), options: (Array.isArray(q.options) ? q.options : []).map(String), answer: num(q.answer_idx) ?? 0 })),
-    status: status === "due" || status === "scheduled" ? status : "new", due: str(r.due_date) || null,
   };
 }
 

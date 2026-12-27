@@ -454,7 +454,7 @@ main.hud-grid:has(.bd:not(.bd-embed)) > * { flex: 1; min-height: 0; display: fle
   cursor: pointer;
 }
 .bd-menu button:hover { background: var(--panel-hi); }
-.bd-menu button.danger { color: var(--signal); }
+.bd-menu button.danger { color: var(--down); }
 .bd-menu-tones { display: flex; gap: 1px; background: var(--rule); padding: 6px 10px; }
 .bd-menu-tones button { width: 18px; height: 18px; padding: 0; border: 1px solid var(--rule-strong); }
 

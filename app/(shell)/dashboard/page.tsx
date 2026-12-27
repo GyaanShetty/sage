@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { CommandView } from "@/features/dashboard/components/command-view";
 import { loadDeck } from "@/features/dashboard/load";
-import { HealthBanner } from "@/features/dashboard/components/health-banner";
 import { HomeView } from "@/features/home/home-view";
 import { LOOK_COOKIE, lookFrom } from "@/lib/look";
 
@@ -26,13 +25,5 @@ export default async function DashboardPage() {
   if (lookFrom((await cookies()).get(LOOK_COOKIE)?.value) === "field") return <HomeView />;
 
   const data = await loadDeck();
-  return (
-    <div>
-      {/* Above the wall, because a fault that means no reminder will ever fire
-          should not be below thirty panes of readings. It renders nothing at
-          all when there is nothing wrong. */}
-      <HealthBanner />
-      <CommandView {...data} />
-    </div>
-  );
+  return <div><CommandView {...data} /></div>;
 }

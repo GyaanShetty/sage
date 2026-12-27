@@ -70,7 +70,7 @@ export function MarketsTile({ n }: { n?: number }) {
           <div className="mk-cell" key={c.symbol}>
             <div className="mk-h">{c.symbol} / USD</div>
             <div className="mk-p">{money(c.price)}</div>
-            {c.spark?.length ? <Wave data={c.spark} height={22} tone={c.change24h >= 0 ? "var(--live)" : "var(--danger)"} /> : null}
+            {c.spark?.length ? <Wave data={c.spark} height={22} tone={c.change24h >= 0 ? "var(--up)" : "var(--down)"} /> : null}
             <div className={`mk-c ${c.change24h >= 0 ? "up" : "down"}`}>
               {c.change24h >= 0 ? "▲" : "▽"}{Math.abs(c.change24h).toFixed(1)}%
             </div>

@@ -121,7 +121,6 @@ export function CommandView({
       <ConsoleView
         tasks={tasks}
         events={events}
-        weather={weather ? `${Math.round(weather.temp)}°` : null}
         onWall={() => pick("wall")}
       />
     );
@@ -174,9 +173,9 @@ export function CommandView({
               events={todays.length}
               eventRows={events}
               overdue={overdue}
-              agentRunning={agentRunning}
               weather={weather ? `${Math.round(weather.temp)}°` : null}
-            />
+            agentRunning={agentRunning}
+                  />
           </div>
 
           {/*

@@ -6,7 +6,7 @@ import { moodFromValue } from "@/lib/config";
 
 interface ShellState {
   sidebarExpanded: boolean;
-  paletteOpen: boolean;
+  coreOpen: boolean;
   wakeWord: boolean;
   ambientArmed: boolean;
   gestureNav: boolean;
@@ -14,7 +14,7 @@ interface ShellState {
   moodValue: number;
   voiceMode: "cloud" | "device";
   toggleSidebar: () => void;
-  setPaletteOpen: (open: boolean) => void;
+  setCoreOpen: (open: boolean) => void;
   setWakeWord: (on: boolean) => void;
   setAmbientArmed: (on: boolean) => void;
   setGestureNav: (on: boolean) => void;
@@ -26,7 +26,7 @@ export const useShellStore = create<ShellState>()(
   persist(
     (set) => ({
       sidebarExpanded: false,
-      paletteOpen: false,
+      coreOpen: false,
       wakeWord: false,
       ambientArmed: true,
       gestureNav: false,
@@ -34,7 +34,7 @@ export const useShellStore = create<ShellState>()(
       moodValue: 80,
       voiceMode: "cloud",
       toggleSidebar: () => set((s) => ({ sidebarExpanded: !s.sidebarExpanded })),
-      setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
+      setCoreOpen: (coreOpen) => set({ coreOpen }),
       setWakeWord: (wakeWord) => set({ wakeWord }),
       setAmbientArmed: (ambientArmed) => set({ ambientArmed }),
       setGestureNav: (gestureNav) => set({ gestureNav }),

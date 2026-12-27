@@ -93,7 +93,7 @@ export function FieldRail() {
           </li>
         ))}
         <li style={{ display: "contents" }}>
-          <button className="fl-stop fl-all" onClick={() => window.dispatchEvent(new Event("sage:open-launcher"))} aria-label="All pages" title={open ? undefined : "All pages"}>
+          <button className="fl-stop fl-all" onClick={() => window.dispatchEvent(new Event("sage:open-core"))} aria-label="All pages" title={open ? undefined : "All pages"}>
             <LayoutGrid strokeWidth={1.75} aria-hidden /><span className="fl-t">All</span>
           </button>
         </li>

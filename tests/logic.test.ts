@@ -4142,7 +4142,7 @@ test("the exam countdown is a desk cell, not a band across the wall", async () =
 
   // It rides on /api/desk, so the strip stays one request for one row.
   assert.match(strip("app/api/desk/route.ts"), /exam: countdown \?/);
-  assert.match(strip("features/shell/components/desk-strip.tsx"), /desk-exam/);
+  assert.match(strip("features/reactor/use-telemetry.ts"), /r\["\/exam"\] =/);
 
   // The old full-width band is gone from the pages and from the tree — a
   // component nobody renders is a component that rots.
@@ -4153,7 +4153,7 @@ test("the exam countdown is a desk cell, not a band across the wall", async () =
 
   // Still conditional: outside exam mode the cell must not render at all.
   assert.match(strip("app/api/desk/route.ts"), /inExamMode\(exams\)/);
-  assert.match(strip("features/shell/components/desk-strip.tsx"), /d\?\.exam && \(/);
+  assert.match(strip("features/reactor/use-telemetry.ts"), /if \(desk\.exam\?\.days !== undefined\)/);
 });
 
 test("a pane's fixed text cannot be squeezed into the text below it", async () => {
@@ -4830,24 +4830,14 @@ test("mail arrives as words, not as entities", async () => {
   assert.match(strip("infrastructure/integrations/outlook.ts"), /preview: decodeEntities\(/);
 });
 
-test("one name per page, everywhere it appears", async () => {
-  const rail = readFileSync("features/shell/components/fn-rail.tsx", "utf8");
-
-  /*
-   * Five of the ten function keys used to disagree with the wheel — DESK for
-   * a page called Dashboard, TASKS for Workspace, BIO for Health, WIRE for
-   * Mail, SIGNALS for Sitrep. Three naming systems for ten pages means
-   * nothing learned in one place helps in another.
-   */
-  assert.doesNotMatch(rail, /\{ fn: \d+, href: "[^"]+", label: "/, "labels must not be hand-written on the rail");
-  assert.match(rail, /PAGES\.find\(\(p\) => p\.href === k\.href\)\?\.label/);
-
-  // Every key still points at a page that exists.
-  const pages = readFileSync("features/shell/components/pages.ts", "utf8");
-  const known = new Set([...pages.matchAll(/href: "(\/[a-z-]+)"/g)].map((m) => m[1]));
-  const targets = [...rail.matchAll(/\{ fn: \d+, href: "(\/[a-z-]+)" \}/g)].map((m) => m[1]);
-  assert.ok(targets.length >= 8, "the rail has its keys");
-  assert.deepEqual(targets.filter((h) => !known.has(h)), [], "a key points at a page the wheel does not know");
+test("the rail names nothing itself, and points only at pages the ring has", async () => {
+  const { PAGES } = await import("../features/shell/components/pages");
+  const rail = readFileSync("features/shell/components/nav-rail.tsx", "utf8");
+  const stops = [...rail.matchAll(/\{ href: "(\/[a-z-]+)"/g)].map((m) => m[1]);
+  assert.ok(stops.length >= 8, "the rail has its stops");
+  assert.deepEqual(stops.filter((h) => !PAGES.some((p) => p.href === h)), []);
+  // Two names for one place is a thing to learn instead of read.
+  assert.doesNotMatch(rail, /label: "/, "a name written on the rail can disagree with the page");
 });
 
 test("nothing in the wheel leads to a page that does not exist", async () => {
@@ -5395,6 +5385,14 @@ test("the series ramp is ordinal, grey, and above the contrast floor", async () 
  * and anything else fails here rather than quietly becoming the fourth
  * colour on a screen that is supposed to have three.
  */
+test("the light is one colour, and the two places that list it agree", async () => {
+  const { SUITS, suitFrom } = await import("../lib/suit");
+  const css = readFileSync("app/arc.css", "utf8");
+  for (const s of SUITS) assert.ok(css.includes(`--arc-rgb: ${s.arc};`), `${s.id} is ${s.arc} in one place only`);
+  assert.equal(suitFrom("nonsense"), "ice");
+  assert.equal(suitFrom("gold"), "gold");
+});
+
 test("the only colours in the interface are the budgeted accents", async () => {
   const fs = await import("node:fs");
   const path = await import("node:path");

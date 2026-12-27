@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { useVoiceAssistant } from "../engine";
 import { useLiveVoice } from "../live";
 import { sound } from "@/lib/sound";
+import { findPage, wantsToGo } from "@/lib/command";
+import { ALIASES, PAGES } from "@/features/shell/components/pages";
 import { speakLowLatency, hasMoreToSay, speakRest } from "@/lib/speak";
 import { APP_NAME } from "@/lib/config";
 import { useShellStore } from "@/features/shell/store";
@@ -160,10 +162,10 @@ export function VoiceOverlay() {
       return "";
     }
 
-    // "open/go to/show me X" → spin the wheel there (works in classic + typed).
-    if (/\b(open|go to|take me to|show me|navigate|switch to|jump to)\b/i.test(text)) {
-      window.dispatchEvent(new CustomEvent("sage:navigate", { detail: text }));
-    }
+    // Asked for a page: turn the ring to it. Only when it names one, or "show
+    // me what I spent" would open whatever page came closest.
+    const page = wantsToGo(text) ? findPage(text, PAGES, ALIASES) : null;
+    if (page) window.dispatchEvent(new CustomEvent("sage:navigate", { detail: page.href }));
     setTranscript((t) => [...t.slice(-30), { role: "you", text }]);
     const res = await fetch("/api/voice", {
       method: "POST",
@@ -266,20 +268,6 @@ export function VoiceOverlay() {
 
   return (
     <>
-      {!open && (
-        <motion.button
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          whileHover={{ scale: 1.08 }}
-          whileTap={{ scale: 0.94 }}
-          onClick={engage}
-          title="Talk to SAGE"
-          className="fixed bottom-[calc(5rem+var(--sab))] right-[calc(1rem+var(--sar))] z-40 flex size-12 items-center justify-center rounded-full border border-[var(--live-dim)] bg-[var(--panel-hi)] text-[var(--live)] backdrop-blur-xl [animation:micHalo_3s_ease-in-out_infinite] md:bottom-[calc(1.5rem+var(--sab))] md:right-6"
-        >
-          <Mic className="size-5" strokeWidth={1.75} />
-        </motion.button>
-      )}
-
       <AnimatePresence>
         {open && (
           <>

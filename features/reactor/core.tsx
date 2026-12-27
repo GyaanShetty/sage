@@ -1,0 +1,348 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKey } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  ArrowUpRight, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, CornerDownLeft, Dumbbell, Equal, FileText,
+  GraduationCap, Microscope, Mic, Paperclip, Receipt, ScanSearch, Sparkles, TriangleAlert, Wallet, X, type LucideIcon,
+} from "lucide-react";
+import { Gauge } from "@/components/gauge";
+import { Reactor } from "@/components/reactor";
+import { Scramble } from "@/components/scramble";
+import { ALIASES, PAGES, pageAt } from "@/features/shell/components/pages";
+import { findHabit } from "@/core/habits";
+import { asArray } from "@/lib/as-array";
+import { pageScore, readCommand, type Command } from "@/lib/command";
+import { fmt, TZ, tzDay } from "@/lib/config";
+import { notifyDataChanged } from "@/lib/live";
+import { shareJson } from "@/lib/share";
+import { sound } from "@/lib/sound";
+import { ACTS, VERBS } from "./actions";
+import { Dial, slotAt, SLOTS, turnTo } from "./dial";
+import { recentPages } from "./recent";
+import { useTelemetry } from "./use-telemetry";
+import "./core.css";
+
+type Kind = "task" | "note" | "memory" | "holding" | "career" | "workout" | "expense" | "research" | "skill" | "file";
+interface Hit { kind: Kind; id: string; title: string; subtitle?: string; href: string }
+const KIND: Record<Kind, LucideIcon> = {
+  task: CheckSquare, note: FileText, memory: Brain, holding: Wallet, career: Briefcase, workout: Dumbbell,
+  expense: Receipt, research: Microscope, skill: GraduationCap, file: Paperclip,
+};
+
+interface Row { id: string; group: string; icon: LucideIcon; label: string; detail?: string; late?: boolean; up?: boolean | null; run: () => void }
+interface Said { ok: boolean; text: string; href?: string }
+
+const post = async (url: string, body: unknown): Promise<{ ok: boolean; result?: string; error?: string }> =>
+  fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+    .then((r) => r.json()).catch(() => ({ ok: false, error: "No connection" }));
+
+const when = (iso: string) => fmt(new Date(iso), { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+const CLOSE_MS = 170;
+
+/**
+ * The Core.
+ *
+ * Everything the app can do, behind one key. It replaces a radial wheel, a
+ * full-screen launcher and a command palette that did the same job three ways,
+ * two of which used to open on top of each other. The ring is for the hand, the
+ * line is for the keyboard, and they are the same thing: typing turns the ring,
+ * turning the ring changes what Enter opens.
+ */
+export default function Core({ steer, onClosed }: { steer: { slot: number; at: number } | null; onClosed: () => void }) {
+  const router = useRouter();
+  const path = usePathname();
+  const box = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const start = useMemo(() => Math.max(0, PAGES.findIndex((p) => p.href === pageAt(path)?.href)), [path]);
+
+  const [turn, setTurn] = useState(() => -SLOTS[start].mid);
+  const [held, setHeld] = useState(false);
+  const [peek, setPeek] = useState<number | null>(null);
+  const [q, setQ] = useState("");
+  const [cursor, setCursor] = useState(-1);
+  const [closing, setClosing] = useState(false);
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [names, setNames] = useState<{ symbol: string; close: number | null }[]>([]);
+  const [coins, setCoins] = useState<{ symbol: string; name: string; price: number; change24h: number }[]>([]);
+  const [seeking, setSeeking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<Said | null>(null);
+  const [pulse, setPulse] = useState(0);
+  const tel = useTelemetry(true);
+  const chosen = slotAt(turn);
+  const line = q.trim();
+
+  /* ── opening and closing ─────────────────────────────────────────────── */
+
+  const leaving = useRef(false);
+  const close = useCallback((then?: () => void) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    setClosing(true);
+    window.setTimeout(() => { box.current?.close(); onClosed(); then?.(); }, CLOSE_MS);
+  }, [onClosed]);
+
+  useEffect(() => {
+    // A real modal: the browser keeps focus in it and puts it back after.
+    box.current?.showModal();
+    sound.swoosh();
+    // On a phone, focusing the line would cover the ring with a keyboard.
+    if (window.matchMedia("(pointer: fine)").matches) input.current?.focus();
+    else box.current?.focus();
+    shareJson("/api/markets", 60_000).then((j) => setCoins(asArray(j?.data))).catch(() => {});
+  }, []);
+
+  const go = useCallback((href: string) => {
+    sound.blip();
+    if (href.startsWith("/api/")) { window.location.href = href; return; }
+    close(() => { if (href !== path) router.push(href); });
+  }, [close, path, router]);
+
+  const spin = useCallback((to: number) => {
+    setTurn((t) => turnTo(t, ((to % PAGES.length) + PAGES.length) % PAGES.length));
+  }, []);
+
+  // A click for each page that goes past the mark.
+  const was = useRef(chosen);
+  useEffect(() => { if (was.current !== chosen) { was.current = chosen; sound.detent(); } }, [chosen]);
+
+  // Voice asked for a page: let the ring be seen to turn there, then go.
+  useEffect(() => {
+    if (!steer) return;
+    spin(steer.slot);
+    const id = window.setTimeout(() => go(PAGES[steer.slot].href), 620);
+    return () => window.clearTimeout(id);
+  }, [steer, spin, go]);
+
+  // The hand-tracking bus.
+  const at = useRef(chosen);
+  at.current = chosen;
+  useEffect(() => {
+    const rotate = (e: Event) => spin(at.current + ((e as CustomEvent<{ steps?: number }>).detail?.steps ?? 0));
+    const select = () => go(PAGES[at.current].href);
+    const shut = () => close();
+    window.addEventListener("sage:nav-rotate", rotate);
+    window.addEventListener("sage:nav-select", select);
+    window.addEventListener("sage:nav-close", shut);
+    return () => {
+      window.removeEventListener("sage:nav-rotate", rotate);
+      window.removeEventListener("sage:nav-select", select);
+      window.removeEventListener("sage:nav-close", shut);
+    };
+  }, [spin, go, close]);
+
+  /* ── searching ───────────────────────────────────────────────────────── */
+
+  useEffect(() => {
+    if (line.length < 2) { setHits([]); setNames([]); setSeeking(false); return; }
+    setSeeking(true);
+    const ctl = new AbortController();
+    const ask = <T,>(url: string): Promise<T[]> =>
+      fetch(url, { signal: ctl.signal }).then((r) => r.json()).then((j) => (j?.ok ? asArray<T>(j.data) : [])).catch(() => []);
+    const id = window.setTimeout(async () => {
+      const symbol = /^[a-z0-9&-]{2,14}$/i.test(line);
+      const [mine, nse] = await Promise.all([
+        ask<Hit>(`/api/search?q=${encodeURIComponent(line)}`),
+        symbol ? ask<{ symbol: string; close: number | null }>(`/api/crowler?q=${encodeURIComponent(line)}`) : [],
+      ]);
+      if (ctl.signal.aborted) return;
+      setHits(mine); setNames(nse); setSeeking(false);
+    }, 170);
+    return () => { window.clearTimeout(id); ctl.abort(); };
+  }, [line]);
+
+  const ranked = useMemo(() => {
+    if (!line) return null;
+    return PAGES.map((p, i) => ({ p, i, s: pageScore(p, line, ALIASES) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+  }, [line]);
+  const matches = useMemo(() => (ranked?.length ? new Set(ranked.map((r) => r.p.href)) : null), [ranked]);
+  const best = ranked?.[0]?.i;
+  useEffect(() => { if (best !== undefined) spin(best); }, [best, spin]);
+
+  /* ── doing ───────────────────────────────────────────────────────────── */
+
+  const command = useMemo(() => readCommand(line, TZ), [line]);
+
+  const obey = useCallback(async (c: Command) => {
+    if (c.kind === "page") return go(c.href);
+    if (c.kind === "ask") return go(`/chat?ask=${encodeURIComponent(c.text)}`);
+    if (c.kind === "sum") {
+      await navigator.clipboard?.writeText(String(c.value)).catch(() => {});
+      setSaid({ ok: true, text: `${c.value.toLocaleString("en-IN", { maximumFractionDigits: 6 })} copied` });
+      return;
+    }
+    setBusy(true); setSaid(null);
+    let out: Said;
+    if (c.kind === "habit") {
+      const h = findHabit(tel.habits, c.name);
+      if (!h) out = { ok: false, text: tel.habits.length ? `No habit called “${c.name}”` : "No habits to tick yet", href: "/habits" };
+      else {
+        const r = await post("/api/habits", { action: "tick", id: h.id, on: true, day: tzDay(), name: h.name });
+        out = r.ok ? { ok: true, text: `${h.name} done today`, href: "/habits" } : { ok: false, text: r.error ?? "Not saved" };
+        if (r.ok) notifyDataChanged("habits");
+      }
+    } else if (c.kind === "spend") {
+      const r = await post("/api/expenses", { amount: c.amount, merchant: c.merchant, category: c.category });
+      out = r.ok ? { ok: true, text: `₹${c.amount.toLocaleString("en-IN")} at ${c.merchant}, filed`, href: "/budget" } : { ok: false, text: r.error ?? "Not saved" };
+      if (r.ok) notifyDataChanged("expenses");
+    } else {
+      const [name, args, href] = c.kind === "task" ? ["create_task", { title: c.title, dueAt: c.at }, "/workspace"] as const
+        : c.kind === "remind" ? ["create_reminder", { text: c.text, remindAt: c.at }, "/calendar"] as const
+          : ["create_note", { text: c.text }, "/workspace"] as const;
+      const r = await post("/api/voice/tool", { name, args });
+      out = r.ok ? { ok: true, text: r.result ?? "Done", href } : { ok: false, text: r.error ?? "Not saved" };
+      if (r.ok) notifyDataChanged(c.kind === "note" ? "notes" : "tasks");
+    }
+    setBusy(false); setSaid(out);
+    if (out.ok) { setQ(""); setCursor(-1); setPulse((n) => n + 1); sound.success(); } else sound.error();
+    input.current?.focus();
+  }, [go, tel.habits]);
+
+  const act = useCallback((a: (typeof ACTS)[number]) => {
+    if (!a.stay) { sound.key(); close(() => { a.run(); }); return; }
+    const text = a.run();
+    sound.key(); setPulse((n) => n + 1); setQ(""); setCursor(-1);
+    if (text) setSaid({ ok: true, text });
+  }, [close]);
+
+  const rows = useMemo<Row[]>(() => {
+    const out: Row[] = [];
+    if (!line) {
+      for (const n of tel.needs.slice(0, 7)) out.push({ id: n.id, group: "Needs you", icon: TriangleAlert, label: n.text, detail: n.detail, late: n.late, run: () => go(n.href) });
+      for (const href of recentPages().filter((h) => h !== path).slice(0, 4)) {
+        const p = PAGES.find((x) => x.href === href);
+        if (p) out.push({ id: `r-${href}`, group: "Lately", icon: p.icon, label: p.label, detail: tel.readings[href]?.value ?? p.hint, late: tel.readings[href]?.late, run: () => go(href) });
+      }
+      for (const a of ACTS) out.push({ id: a.id, group: "Controls", icon: a.icon, label: a.label, detail: a.hint, run: () => act(a) });
+      return out;
+    }
+
+    if (command) {
+      const [icon, label, detail]: [LucideIcon, string, string | undefined] =
+        command.kind === "task" ? [CheckSquare, `Add task: ${command.title}`, command.at ? when(command.at) : "no date"]
+          : command.kind === "remind" ? [Clock3, `Remind you: ${command.text}`, when(command.at)]
+            : command.kind === "note" ? [FileText, `Save note: ${command.text}`, undefined]
+              : command.kind === "spend" ? [Receipt, `File ₹${command.amount.toLocaleString("en-IN")} at ${command.merchant}`, command.category]
+                : command.kind === "habit" ? [CheckSquare, `Tick off ${findHabit(tel.habits, command.name)?.name ?? command.name}`, "today"]
+                  : command.kind === "sum" ? [Equal, command.value.toLocaleString("en-IN", { maximumFractionDigits: 6 }), "copy"]
+                    : command.kind === "ask" ? [Sparkles, `Ask: ${command.text}`, undefined] : [ArrowUpRight, line, undefined];
+      out.push({ id: "command", group: "Do", icon, label, detail, run: () => void obey(command) });
+    }
+    const word = line.toLowerCase();
+    for (const { p } of (ranked ?? []).slice(0, 6)) out.push({ id: `p-${p.href}`, group: "Pages", icon: p.icon, label: p.label, detail: tel.readings[p.href]?.value ?? p.hint, late: tel.readings[p.href]?.late, run: () => go(p.href) });
+    for (const c of coins.filter((c) => `${c.symbol} ${c.name}`.toLowerCase().includes(word)).slice(0, 3)) {
+      out.push({ id: `c-${c.symbol}`, group: "Prices", icon: CandlestickChart, label: `${c.symbol}  $${c.price.toLocaleString()}`, detail: `${c.change24h >= 0 ? "+" : "−"}${Math.abs(c.change24h).toFixed(1)}%`, up: c.change24h >= 0, run: () => go("/markets") });
+    }
+    for (const s of names.slice(0, 4)) out.push({ id: `s-${s.symbol}`, group: "Prices", icon: ScanSearch, label: s.symbol, detail: s.close === null ? "NSE" : `₹${s.close.toLocaleString("en-IN")}`, run: () => go(`/crowler?s=${encodeURIComponent(s.symbol)}`) });
+    for (const h of hits.slice(0, 9)) out.push({ id: `h-${h.kind}-${h.id}`, group: "Yours", icon: KIND[h.kind] ?? FileText, label: h.title, detail: h.subtitle ?? h.kind, run: () => go(h.href) });
+    for (const a of ACTS.filter((a) => `${a.label} ${a.words}`.toLowerCase().includes(word))) out.push({ id: a.id, group: "Controls", icon: a.icon, label: a.label, detail: a.hint, run: () => act(a) });
+    if (command?.kind !== "ask") out.push({ id: "ask", group: "Ask", icon: Sparkles, label: `Ask SAGE: ${line}`, run: () => go(`/chat?ask=${encodeURIComponent(line)}`) });
+    return out;
+  }, [line, tel, path, command, ranked, coins, names, hits, go, act, obey]);
+
+  const sel = line ? Math.min(Math.max(cursor, 0), rows.length - 1) : Math.min(cursor, rows.length - 1);
+  useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (sel >= 0) rows[sel]?.run(); else go(PAGES[chosen].href);
+  };
+  const keys = (e: ReactKey) => {
+    const by = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (by) { e.preventDefault(); setCursor(Math.max(line ? 0 : -1, Math.min(rows.length - 1, sel + by))); return; }
+    if (line) return;
+    const round = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (round) { e.preventDefault(); setCursor(-1); spin(chosen + round); }
+  };
+
+  const wheel = useRef(0);
+  const onWheel = (e: React.WheelEvent) => {
+    // A trackpad sends a stream of small steps; a page for each would spin it
+    // through the whole ring in one flick.
+    wheel.current += e.deltaY;
+    const by = Math.trunc(wheel.current / 90);
+    if (by) { wheel.current -= by * 90; spin(chosen + by); }
+  };
+
+  const shown = PAGES[peek ?? chosen];
+  const read = tel.readings[shown.href];
+  const g = tel.gauges;
+  const pc = (n: number | null) => (n === null ? "—" : `${Math.round(n * 100)}%`);
+
+  return (
+    <dialog
+      ref={box} className="core" data-closing={closing || undefined} tabIndex={-1} aria-label="Core"
+      onCancel={(e) => { e.preventDefault(); if (line) { setQ(""); setCursor(-1); } else close(); }}
+      onKeyDown={keys}
+    >
+      <div className="core-in">
+        <form className="core-line" onSubmit={submit} role="search">
+          <span className="core-caret" aria-hidden>{busy ? <i className="spin-b" /> : "›"}</span>
+          <input
+            ref={input} value={q} onChange={(e) => { setQ(e.target.value); setCursor(line ? sel : 0); setSaid(null); }}
+            placeholder="Go anywhere, find anything, or say what to do" aria-label="Command"
+            role="combobox" aria-expanded="true" aria-controls="core-rows" aria-activedescendant={sel >= 0 ? `core-${sel}` : undefined}
+            autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"
+          />
+          <button type="button" className="core-b" onClick={() => act(ACTS[0])} aria-label="Talk to SAGE" title="Talk to SAGE"><Mic size={17} aria-hidden /></button>
+          <button type="button" className="core-b" onClick={() => close()} aria-label="Close" title="Close (Esc)"><X size={17} aria-hidden /></button>
+        </form>
+
+        <div className="core-ring" onWheel={onWheel}>
+          <div className="core-disc" data-held={held || undefined}>
+            <Reactor className="core-reactor" level={line ? 0.35 : 0.08} kick={`${pulse}:${q.length}`} />
+            <Dial
+              turn={turn} chosen={chosen} matches={matches} readings={tel.readings} here={pageAt(path)?.href ?? ""}
+              onPeek={setPeek} onOpen={(i) => go(PAGES[i].href)}
+              onTurn={(t, settle) => { setHeld(!settle); setTurn(settle ? turnTo(t, slotAt(t)) : t); }}
+            />
+            <button type="button" className="core-eye" onClick={() => go(shown.href)}>
+              <shown.icon size={26} strokeWidth={1.4} aria-hidden />
+              <Scramble className="core-name" text={shown.label} />
+              <span className={`core-val${read?.late ? " late" : ""}`}>{read?.value ?? shown.hint ?? shown.group.toLowerCase()}</span>
+              <span className="core-enter" aria-hidden><CornerDownLeft size={11} /> open</span>
+            </button>
+          </div>
+          <div className="core-gauges">
+            <Gauge label="tasks" href="/workspace" share={g.tasks} value={pc(g.tasks)} late={!!tel.home?.day.overdue} />
+            <Gauge label="habits" href="/habits" share={g.habits} value={pc(g.habits)} />
+            <Gauge label="nse up" href="/crowler" share={g.breadth} value={pc(g.breadth)} />
+            <Gauge label="budget" href="/budget" share={g.budget} value={pc(g.budget)} late={g.budget === 1} />
+          </div>
+        </div>
+
+        <div className="core-side">
+          <div className="core-verbs">
+            {VERBS.map((v) => (
+              <button key={v.word} type="button" title={v.example} onClick={() => { setQ(v.word); setSaid(null); sound.key(); input.current?.focus(); }}>
+                <v.icon size={14} aria-hidden />{v.label}
+              </button>
+            ))}
+          </div>
+          <p className={`core-said${said ? "" : " idle"}${said && !said.ok ? " bad" : ""}`} role="status">
+            {said ? <>{said.text}{said.href && <button type="button" onClick={() => go(said.href!)}>Open</button>}</> : VERBS.find((v) => line && v.word.startsWith(line.toLowerCase()))?.example ?? "Try: task call mum friday 6pm"}
+          </p>
+          <div className="core-rows" id="core-rows" role="listbox" aria-label="Results" ref={list}>
+            {rows.map((r, i) => (
+              <div key={r.id} role="presentation">
+                {r.group !== rows[i - 1]?.group && <p className="core-h" role="presentation">{r.group}</p>}
+                <div
+                  id={`core-${i}`} role="option" aria-selected={i === sel} className={`core-row${r.late ? " late" : ""}`}
+                  style={{ "--i": Math.min(i, 16) } as React.CSSProperties} onPointerMove={() => { if (sel !== i) setCursor(i); }} onClick={r.run}
+                >
+                  <r.icon size={15} strokeWidth={1.6} aria-hidden />
+                  <span>{r.label}</span>
+                  {r.detail && <em className={r.up === undefined || r.up === null ? undefined : r.up ? "up" : "down"}>{r.detail}</em>}
+                </div>
+              </div>
+            ))}
+            {seeking && <p className="core-h"><i className="spin-b" aria-hidden /> Looking through your things</p>}
+          </div>
+        </div>
+      </div>
+    </dialog>
+  );
+}

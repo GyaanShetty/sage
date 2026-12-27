@@ -1,0 +1,97 @@
+/* ============================================================================
+   The light.
+
+   One colour for whatever is live, chosen or listening. Red is kept for what is
+   late or broken, which it could not be while it was also the colour of the
+   selected tab. The colour itself is his to change (lib/suit.ts).
+   ========================================================================= */
+
+:root { --arc-rgb: 127 220 255; }
+html[data-suit="gold"] { --arc-rgb: 255 196 92; }
+html[data-suit="mint"] { --arc-rgb: 124 240 190; }
+html[data-suit="bone"] { --arc-rgb: 236 236 230; }
+
+:root {
+  --arc: rgb(var(--arc-rgb));
+  --arc-2: rgb(var(--arc-rgb) / .62);
+  --arc-3: rgb(var(--arc-rgb) / .28);
+  --arc-4: rgb(var(--arc-rgb) / .09);
+  --live: var(--arc); --live-dim: var(--arc-3); --live-glow: rgb(var(--arc-rgb) / .38);
+  --signal: var(--arc); --signal-dim: var(--arc-3); --signal-faint: var(--arc-4); --signal-glow: rgb(var(--arc-rgb) / .3);
+  --sig: var(--arc); --sig-dim: var(--arc-3); --sig-glow: rgb(var(--arc-rgb) / .18);
+  --accent: var(--arc); --claret: var(--arc);
+  --danger: var(--down);
+  --servo: cubic-bezier(.16, 1, .3, 1);
+}
+::selection { background: var(--arc-3); color: #fff; }
+
+/* ── text that waits ─────────────────────────────────────────────────────── */
+
+.spin-b { display: inline-block; font-style: normal; font-family: var(--mono); color: var(--arc); }
+.spin-b::before { content: "⠋"; animation: braille .8s steps(1) infinite; }
+@keyframes braille {
+  0% { content: "⠋"; } 10% { content: "⠙"; } 20% { content: "⠹"; } 30% { content: "⠸"; } 40% { content: "⠼"; }
+  50% { content: "⠴"; } 60% { content: "⠦"; } 70% { content: "⠧"; } 80% { content: "⠇"; } 90% { content: "⠏"; }
+}
+
+/* ── the segmented ring ──────────────────────────────────────────────────── */
+
+.gauge { position: relative; display: grid; place-items: center; aspect-ratio: 1; color: var(--ink); text-decoration: none; }
+.gauge svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gauge circle { fill: none; }
+.gauge-off { stroke: var(--line); stroke-width: 5; }
+.gauge-on { stroke: var(--arc); stroke-width: 5; transition: stroke-dasharray .5s var(--servo); }
+.gauge-rim { stroke: var(--line); stroke-width: .6; transition: stroke .2s; }
+.gauge:hover .gauge-rim { stroke: var(--arc); }
+.gauge.late .gauge-on { stroke: var(--down); }
+.gauge-t { position: relative; display: grid; justify-items: center; gap: 1px; font-family: var(--mono); }
+.gauge-t b { font-size: 15px; font-weight: 500; letter-spacing: -.02em; }
+.gauge-t i { font-style: normal; font-size: 10px; color: var(--muted); }
+.gauge:focus-visible { outline: 1px solid var(--arc); outline-offset: 4px; border-radius: 50%; }
+
+/* ── pages arriving ──────────────────────────────────────────────────────── */
+
+.shutter { height: 100%; animation: arrive .34s var(--servo) both; }
+@keyframes arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* A line of light crossing the page once, the moment it changes. */
+.shutter-line { position: fixed; z-index: 60; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--arc) 30%, var(--arc) 70%, transparent); pointer-events: none; animation: scan .5s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes scan { 0% { transform: translateY(0); opacity: .9; } 100% { transform: translateY(100dvh); opacity: 0; } }
+
+/* ── lock-on ─────────────────────────────────────────────────────────────── */
+
+/* Four corners that close on whatever is under the pointer or has the keys.
+   Drawn as backgrounds so it costs no elements and moves no layout. */
+.lock { --c: var(--arc); position: relative; }
+.lock::after {
+  content: ""; position: absolute; inset: -7px; pointer-events: none; opacity: 0; transition: inset .22s var(--servo), opacity .14s;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / 9px 1px, linear-gradient(var(--c), var(--c)) 0 0 / 1px 9px,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 9px 1px, linear-gradient(var(--c), var(--c)) 100% 0 / 1px 9px,
+    linear-gradient(var(--c), var(--c)) 0 100% / 9px 1px, linear-gradient(var(--c), var(--c)) 0 100% / 1px 9px,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 9px 1px, linear-gradient(var(--c), var(--c)) 100% 100% / 1px 9px;
+  background-repeat: no-repeat;
+}
+.lock:is(:hover, :focus-visible, :focus-within)::after { inset: -1px; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shutter-line { display: none; }
+  .spin-b::before { content: "⠿"; }
+}
+
+/* ── the rail ────────────────────────────────────────────────────────────── */
+
+.rail { flex-basis: 74px; padding-top: calc(6px + var(--sat)); }
+.rail-stop { position: relative; border: 0; background: none; cursor: pointer; width: 100%; transition: color .14s, background .14s; }
+.rail-lbl { font: 400 10.5px/1.2 var(--mono); letter-spacing: 0; text-transform: none; color: inherit; }
+.rail-stop:hover .rail-ico { color: var(--arc); }
+.rail-stop.on { color: var(--ink); background: var(--arc-4); box-shadow: none; border-color: transparent; }
+.rail-stop.on .rail-ico { color: var(--arc); }
+.rail-stop.on::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--arc); animation: seat-y .3s var(--servo) both; }
+@keyframes seat-y { from { transform: scaleY(0); } }
+.rail-stop:focus-visible { outline: 1px solid var(--arc); outline-offset: -3px; }
+@media (min-width: 641px) { .rail-all { flex: none; border-top: 1px solid var(--edge); } }
+@media (max-width: 640px) {
+  .rail-stop.on::after { left: 0; right: 0; bottom: auto; width: auto; height: 2px; }
+  .rail-all { width: auto; border-left: 1px solid var(--edge); }
+}

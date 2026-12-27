@@ -1868,7 +1868,7 @@ body::before {
   font-family: var(--font-disp), sans-serif; font-size: 7px; letter-spacing: .12em;
 }
 .dk-auto { color: var(--s2); }
-.dk-fail { color: var(--sig); }
+.dk-fail { color: var(--down); }
 .dk-dis  { color: var(--ink-4); }
 .dk-when { font-family: var(--font-mono-f), monospace; font-size: 9px; color: var(--ink-4); text-align: right; }
 .dk-undo {

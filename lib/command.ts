@@ -1,0 +1,160 @@
+/**
+ * What a typed or spoken line is asking for.
+ *
+ * One reader for the Core's command line and for voice. Voice used to look for
+ * the whole sentence inside a page's name, so "open markets" never opened
+ * markets.
+ */
+
+import { readWhen } from "./when";
+
+export interface PageRef { href: string; label: string; hint?: string; group?: string }
+
+export type Command =
+  | { kind: "page"; href: string }
+  | { kind: "task"; title: string; at: string | null }
+  | { kind: "remind"; text: string; at: string }
+  | { kind: "note"; text: string }
+  | { kind: "spend"; amount: number; merchant: string; category?: string }
+  | { kind: "habit"; name: string }
+  | { kind: "sum"; expression: string; value: number }
+  | { kind: "ask"; text: string };
+
+const GO = /^(?:please\s+|hey\s+sage[,\s]+|sage[,\s]+)?(?:can you\s+|could you\s+)?(?:open(?: up)?|go(?: over)? to|goto|take me(?: over)? to|show(?: me)?|navigate to|switch(?: over)? to|jump to|bring up|pull up|launch)\s+/i;
+const FILLER = /\b(?:the|my|a|an|page|screen|tab|view|please|for me|now|section|up)\b/gi;
+
+const plain = (s: string) => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9+&/ ]/g, " ").replace(/\s+/g, " ").trim();
+const singular = (w: string) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
+
+/** How well a page answers a query. Nought is not at all. */
+export function pageScore(page: PageRef, query: string, aliases: Record<string, string>): number {
+  const q = plain(query);
+  if (!q) return 0;
+  const label = plain(page.label), slug = plain(page.href.slice(1).replace(/-/g, " "));
+  if (label === q || slug === q || singular(label) === singular(q)) return 100;
+  if (label.startsWith(q) || slug.startsWith(q)) return 80;
+  if (label.split(" ").some((w) => w.startsWith(q))) return 70;
+  if (aliases[q] === page.href || aliases[singular(q)] === page.href) return 65;
+  if (q.length > 2 && (label.includes(q) || slug.includes(q))) return 60;
+  if (q.length > 2 && plain(page.hint ?? "").split(" ").some((w) => w.startsWith(q))) return 40;
+  if (q.length > 1 && Object.entries(aliases).some(([w, href]) => href === page.href && w.startsWith(q))) return 30;
+  return 0;
+}
+
+/** The page a phrase names, or null when it names none clearly. */
+export function findPage<T extends PageRef>(phrase: string, pages: T[], aliases: Record<string, string>): T | null {
+  const whole = plain(phrase.replace(GO, "").replace(FILLER, " "));
+  if (!whole) return null;
+  const best = (q: string, floor: number): T | null => {
+    let top: T | null = null, at = floor - 1;
+    for (const p of pages) { const s = pageScore(p, q, aliases); if (s > at) { at = s; top = p; } }
+    return top;
+  };
+  const straight = best(whole, 30);
+  if (straight) return straight;
+  // A sentence around the name: the longest run of words that is one.
+  const words = whole.split(" ");
+  for (let n = Math.min(3, words.length); n > 0; n--) {
+    for (let i = 0; i + n <= words.length; i++) {
+      const run = words.slice(i, i + n).join(" ");
+      if (run.length < 3) continue;
+      const hit = best(run, 65);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+/** Whether a sentence is an instruction to go somewhere. */
+export const wantsToGo = (text: string): boolean => GO.test(text.trim());
+
+/**
+ * Sums, without `eval`. Numbers, + - * / %, brackets, and nothing else.
+ * Null for anything that is not a complete expression.
+ */
+export function calculate(source: string): number | null {
+  const s = source.replace(/[,\s₹]/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+  if (!/^[\d.+\-*/%()]+$/.test(s)) return null;
+  let i = 0;
+  const factor = (): number => {
+    if (s[i] === "-") { i++; return -factor(); }
+    if (s[i] === "(") {
+      i++;
+      const v = sum();
+      if (s[i++] !== ")") return NaN;
+      return percent(v);
+    }
+    const m = s.slice(i).match(/^\d+\.?\d*|^\.\d+/);
+    if (!m) return NaN;
+    i += m[0].length;
+    return percent(Number(m[0]));
+  };
+  const percent = (v: number) => (s[i] === "%" && !/[\d.(]/.test(s[i + 1] ?? "") ? (i++, v / 100) : v);
+  const product = (): number => {
+    let v = factor();
+    while (s[i] === "*" || s[i] === "/" || s[i] === "%") {
+      const op = s[i++], r = factor();
+      v = op === "*" ? v * r : op === "/" ? v / r : v % r;
+    }
+    return v;
+  };
+  const sum = (): number => {
+    let v = product();
+    while (s[i] === "+" || s[i] === "-") v = s[i++] === "+" ? v + product() : v - product();
+    return v;
+  };
+  const v = sum();
+  return i === s.length && Number.isFinite(v) ? v : null;
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Read a line that starts with a verb. Null when it is only a search, which is
+ * most of what gets typed.
+ */
+export function readCommand(line: string, tz: string, now = new Date()): Command | null {
+  const text = line.trim();
+  if (!text) return null;
+
+  const sum = text.replace(/^=/, "");
+  if (/^=/.test(text) || (/\d\s*[+\-*/×÷%]\s*[\d(]/.test(sum) && !/[a-z]/i.test(sum))) {
+    const value = calculate(sum);
+    if (value !== null) return { kind: "sum", expression: sum.trim(), value };
+  }
+
+  let m = text.match(/^(?:add\s+(?:a\s+)?)?(?:task|todo|to-do)[:\s]+(.+)$/i);
+  if (m) {
+    const w = readWhen(m[1], tz, now);
+    return w.rest ? { kind: "task", title: capital(w.rest), at: w.at?.toISOString() ?? null } : null;
+  }
+
+  m = text.match(/^(?:remind(?:er)?(?:\s+me)?)[:\s]+(?:to\s+)?(.+)$/i);
+  if (m) {
+    const w = readWhen(m[1], tz, now);
+    // A reminder with no time is a task. Guessing an hour would be worse.
+    const rest = w.rest.replace(/^(?:to|about)\s+/i, "");
+    if (!rest) return null;
+    return w.at ? { kind: "remind", text: capital(rest), at: w.at.toISOString() } : { kind: "task", title: capital(rest), at: null };
+  }
+
+  m = text.match(/^(?:note|jot)[:\s]+(.+)$/i);
+  if (m) return { kind: "note", text: capital(m[1].trim()) };
+
+  m = text.match(/^(?:spent|spend|paid|expense)[:\s]+(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)\s*(?:rs|rupees|bucks)?\s*(?:on|for|at|to)?\s*(.*)$/i);
+  if (m) {
+    const amount = Number(m[1].replace(/,/g, ""));
+    const tag = m[2].match(/#([\w-]+)/);
+    const merchant = m[2].replace(/#[\w-]+/, "").trim();
+    if (amount > 0) return { kind: "spend", amount, merchant: capital(merchant || "Cash"), ...(tag ? { category: tag[1].toLowerCase() } : {}) };
+  }
+
+  m = text.match(/^(?:did|done|tick)[:\s]+(.+)$/i);
+  if (m) return { kind: "habit", name: m[1].trim() };
+
+  m = text.match(/^(?:ask|sage)[:,\s]+(.+)$/i);
+  if (m) return { kind: "ask", text: m[1].trim() };
+
+  if (/\?$/.test(text) && text.includes(" ")) return { kind: "ask", text };
+  return null;
+}

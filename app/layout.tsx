@@ -9,8 +9,10 @@ import "./terminal.css";
 import "./refine.css";
 import "./press.css";
 import "./field.css";
+import "./arc.css";
 import { fontVariables } from "./fonts";
 import { LOOK_SCRIPT } from "@/lib/look";
+import { SUIT_SCRIPT } from "@/lib/suit";
 
 export const metadata: Metadata = {
   title: { default: `${APP_NAME} · Mission Control`, template: `%s · ${APP_NAME}` },
@@ -57,7 +59,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script
           dangerouslySetInnerHTML={{
             __html:
-              LOOK_SCRIPT + ";" +
+              LOOK_SCRIPT + ";" + SUIT_SCRIPT + ";" +
               // Compact unless explicitly opted out of — the same default as
               // lib/density-pref. If these two ever disagree the page renders
               // one frame at the wrong density and snaps, which is precisely

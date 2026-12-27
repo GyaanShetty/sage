@@ -12,7 +12,8 @@ import { sound } from "@/lib/sound";
 import { usePulse } from "@/features/pulse/use-pulse";
 import { LookSwitch } from "@/components/look";
 import { useShellStore } from "@/features/shell/store";
-import { PAGES } from "./pages";
+import { pageAt } from "./pages";
+import { VoiceButton } from "./instrument-bar";
 
 interface Quote { symbol: string; price: number; change24h: number }
 
@@ -36,19 +37,18 @@ function Now() {
 
 export function FieldBar() {
   const path = usePathname();
-  const openPalette = useShellStore((s) => s.setPaletteOpen);
+  const open = useShellStore((s) => s.setCoreOpen);
   const weather = useFeed<{ temp: number }>("/api/weather", { everyMs: 15 * 60_000 });
   const quotes = useFeed<Quote[]>("/api/markets", { everyMs: 5 * 60_000 });
   const { pulse, failed } = usePulse();
-  const page = PAGES.find((p) => path === p.href) ?? PAGES.find((p) => path.startsWith(`${p.href}/`));
-  const title = path === "/dashboard" ? "Home" : page?.label ?? "SAGE";
+  const title = path === "/dashboard" ? "Home" : pageAt(path)?.label ?? "SAGE";
   const faults = pulse?.lines.filter((l) => l.state === "down").length ?? 0;
   const state = failed ? "down" : pulse ? (faults ? "down" : pulse.state === "watch" ? "watch" : "ok") : "";
 
   return (
     <header className="fb">
       <h2 className="fb-title">{title}</h2>
-      <button className="fb-find" onClick={() => { sound.tick(); openPalette(true); }}>
+      <button className="fb-find" onClick={() => { sound.tick(); open(true); }}>
         <Search size={16} strokeWidth={1.75} aria-hidden /><span>Search or ask anything</span><kbd>⌘K</kbd>
       </button>
       <div className="fb-quotes">
@@ -65,6 +65,7 @@ export function FieldBar() {
         <Link href="/pulse" className={`fb-state ${state}`}>
           {failed ? "No answer" : !pulse ? "Checking" : faults ? `${faults} down` : pulse.state === "watch" ? "Needs a look" : "All running"}
         </Link>
+        <VoiceButton className="look-sw" />
         <LookSwitch />
       </div>
     </header>

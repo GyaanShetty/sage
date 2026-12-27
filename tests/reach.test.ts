@@ -4,6 +4,8 @@ import { generateText } from "ai";
 import { getModel } from "@/infrastructure/llm";
 import { ModelTimeout, timeboxed } from "@/infrastructure/llm/timebox";
 import { orGiveUp } from "@/lib/budget";
+import { calculate, findPage, readCommand, wantsToGo } from "@/lib/command";
+import { ALIASES, GROUP_ORDER, PAGES } from "@/features/shell/components/pages";
 
 /* ── a model that goes quiet ─────────────────────────────────────────────── */
 
@@ -85,4 +87,105 @@ test("a call that has settled is never aborted behind its back", async () => {
 test("work that is late is reported as late", async () => {
   await assert.rejects(orGiveUp(new Promise(() => {}), 10), /gave up/);
   assert.equal(await orGiveUp(Promise.resolve(4), 1_000), 4);
+});
+
+/* ── what a line is asking for ───────────────────────────────────────────── */
+
+test("a sentence reaches the page it names", () => {
+  const to = (s: string) => findPage(s, PAGES, ALIASES)?.href ?? null;
+  assert.equal(to("open markets"), "/markets");
+  assert.equal(to("take me to my budget please"), "/budget");
+  assert.equal(to("Hey Sage, show me the stock crowler"), "/crowler");
+  assert.equal(to("go to god's eye"), "/gods-eye");
+  assert.equal(to("open up the whiteboard"), "/board");
+  assert.equal(to("show me what my inbox looks like"), "/mail");
+  assert.equal(to("open gods-eye"), "/gods-eye");
+  assert.equal(to("dash"), "/dashboard");
+  assert.equal(to("streaks"), "/habits");
+  assert.equal(to("open the pod bay doors"), null, "a phrase that names nothing must not go anywhere");
+  // Every page is reachable by its own name, and by its address.
+  for (const p of PAGES) {
+    assert.equal(to(`open ${p.label}`), p.href, p.label);
+    assert.equal(to(p.href.slice(1)), p.href, p.href);
+  }
+});
+
+test("asking to go somewhere is told apart from mentioning it", () => {
+  assert.ok(wantsToGo("open markets"));
+  assert.ok(wantsToGo("Sage, take me to habits"));
+  assert.ok(!wantsToGo("how did markets do today"));
+  assert.ok(!wantsToGo("the show was good"));
+});
+
+test("every alias points at a page, and every group is one run on the dial", () => {
+  for (const [word, href] of Object.entries(ALIASES)) assert.ok(PAGES.some((p) => p.href === href), `${word} → ${href}`);
+  const runs = PAGES.map((p) => p.group).filter((g, i, all) => g !== all[i - 1]);
+  assert.deepEqual(runs, [...GROUP_ORDER]);
+});
+
+const IST = "Asia/Kolkata";
+/** Sunday 27 December 2026, 12:30 in Bengaluru. */
+const NOON = new Date("2026-12-27T07:00:00Z");
+const local = (iso: string | null) => iso && new Intl.DateTimeFormat("en-GB", { timeZone: IST, weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+
+test("a task takes its time out of its own sentence", () => {
+  const task = (s: string) => {
+    const c = readCommand(s, IST, NOON);
+    assert.equal(c?.kind, "task", s);
+    return c as { title: string; at: string | null };
+  };
+  assert.deepEqual(task("task buy milk"), { kind: "task", title: "Buy milk", at: null });
+  let t = task("task call mum friday 6pm");
+  assert.equal(t.title, "Call mum");
+  assert.equal(local(t.at), "Fri 01 Jan, 18:00");
+  t = task("add a task submit DBMS lab tomorrow at 9:30 am");
+  assert.equal(t.title, "Submit DBMS lab");
+  assert.equal(local(t.at), "Mon 28 Dec, 09:30");
+  t = task("todo pay fees by 5 jan");
+  assert.equal(t.title, "Pay fees");
+  assert.equal(local(t.at), "Tue 05 Jan, 18:00");
+  // The next Sunday, not this one, which is already half gone.
+  assert.equal(local(task("task wash car sunday").at), "Sun 03 Jan, 18:00");
+  // Words that only look like times stay in the name.
+  assert.equal(task("task book tomorrowland tickets").title, "Book tomorrowland tickets");
+  assert.equal(task("task read chapter 7 of monkey king").title, "Read chapter 7 of monkey king");
+  assert.equal(task("task read chapter 7 of monkey king").at, null);
+});
+
+test("a reminder needs a time, and says so by becoming a task", () => {
+  let c = readCommand("remind me to stretch in 20 minutes", IST, NOON);
+  assert.deepEqual(c, { kind: "remind", text: "Stretch", at: "2026-12-27T07:20:00.000Z" });
+  c = readCommand("remind me at 9pm to take the bins out", IST, NOON);
+  assert.equal(c?.kind, "remind");
+  assert.equal((c as { text: string }).text, "Take the bins out");
+  assert.equal(local((c as { at: string }).at), "Sun 27 Dec, 21:00");
+  // Eleven in the morning has gone, so it is tomorrow's.
+  c = readCommand("remind me 11am standup", IST, NOON);
+  assert.equal(local((c as { at: string }).at), "Mon 28 Dec, 11:00");
+  assert.equal(readCommand("remind me to be kind", IST, NOON)?.kind, "task");
+});
+
+test("the other verbs", () => {
+  assert.deepEqual(readCommand("spend 250 coffee", IST), { kind: "spend", amount: 250, merchant: "Coffee" });
+  assert.deepEqual(readCommand("paid ₹1,299.50 for headphones #gear", IST), { kind: "spend", amount: 1299.5, merchant: "Headphones", category: "gear" });
+  assert.deepEqual(readCommand("note the wifi password is on the router", IST), { kind: "note", text: "The wifi password is on the router" });
+  assert.deepEqual(readCommand("done gym", IST), { kind: "habit", name: "gym" });
+  assert.deepEqual(readCommand("ask why is the sky blue", IST), { kind: "ask", text: "why is the sky blue" });
+  assert.equal(readCommand("what's on today?", IST)?.kind, "ask");
+  // Searches are not commands.
+  for (const s of ["markets", "TCS", "notes", "tasks", "spending", "remind", "note", "task", "donet"]) assert.equal(readCommand(s, IST), null, s);
+});
+
+test("sums", () => {
+  assert.equal(calculate("2+3*4"), 14);
+  assert.equal(calculate("(2+3)*4"), 20);
+  assert.equal(calculate("-3 - -4"), 1);
+  assert.equal(calculate("1,200 × 18%"), 216);
+  assert.equal(calculate("10%3"), 1);
+  assert.equal(calculate("1/0"), null);
+  assert.equal(calculate("2+"), null);
+  assert.equal(calculate("(1+2"), null);
+  assert.equal(calculate("process.exit()"), null);
+  assert.deepEqual(readCommand("=12*3.5", IST), { kind: "sum", expression: "12*3.5", value: 42 });
+  assert.equal(readCommand("2026-12-27 plan", IST), null);
 });

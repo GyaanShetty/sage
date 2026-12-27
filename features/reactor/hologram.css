@@ -1,0 +1,29 @@
+.holo { position: absolute; inset: 0; overflow: hidden; font-family: var(--mono); background: radial-gradient(circle at 50% 50%, rgb(var(--arc-rgb) / .045), transparent 62%); }
+.holo-cv { position: absolute; inset: 0; width: 100%; height: 100%; animation: wake .8s var(--servo) both; }
+.holo-eye { position: absolute; left: 50%; top: 50%; height: 50%; aspect-ratio: 1; max-width: 50%; translate: -50% -50%; border: 0; border-radius: 50%; background: none; cursor: grab; touch-action: pan-y; }
+.holo-eye:active { cursor: grabbing; }
+.holo-eye:focus-visible { outline: 1px solid var(--arc); outline-offset: 6px; }
+
+.holo-q { position: absolute; width: clamp(150px, 25%, 224px); padding: 7px 10px 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; color: var(--ink); text-decoration: none; border: 1px solid transparent; transition: background .18s, border-color .18s; animation: core-in .5s .3s both; }
+.holo-q:hover, .holo-q:focus-visible { background: var(--arc-4); border-color: var(--arc-3); outline: none; }
+.holo-q:nth-of-type(1) { left: 8px; top: 8px; }
+.holo-q:nth-of-type(2) { right: 8px; top: 8px; }
+.holo-q:nth-of-type(3) { left: 8px; bottom: 8px; }
+.holo-q:nth-of-type(4) { right: 8px; bottom: 8px; }
+.holo-l { font-size: 11.5px; color: var(--muted); }
+.holo-q b { font-size: clamp(19px, 2.1vw, 28px); font-weight: 400; line-height: 1.05; letter-spacing: -.03em; }
+.holo-q.late b { color: var(--down); }
+.holo-q > * { min-width: 0; }
+.holo-r { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; line-height: 1.35; color: var(--ink-2); }
+.holo-r > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.holo-r em { font-style: normal; flex: none; color: var(--muted); }
+.holo-r em.up { color: var(--up); } .holo-r em.down { color: var(--down); }
+
+@container stage (max-width: 620px) {
+  .holo { display: grid; grid-template: minmax(0, 1fr) auto auto / 1fr 1fr; }
+  .holo-cv { position: relative; inset: auto; grid-column: 1 / -1; min-height: 0; }
+  .holo-eye { display: none; }
+  .holo-q { position: static; width: auto; border-top-color: var(--line); }
+}
+@keyframes core-in { from { opacity: 0; } }
+@keyframes wake { from { opacity: 0; transform: scale(.5); } }

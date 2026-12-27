@@ -36,11 +36,11 @@ function greeting(h: number): string {
  * full-screen overlay fades in — oversized IST clock, date, greeting and a
  * slow carousel of live SITREP alerts. Any interaction dismisses it instantly.
  * Opt-out persisted in the shell store (ambientArmed). Skipped when a voice
- * session or the command palette is open, and under reduced-motion.
+ * session or the Core is open, and under reduced-motion.
  */
 export function AmbientMode() {
   const armed = useShellStore((s) => s.ambientArmed);
-  const paletteOpen = useShellStore((s) => s.paletteOpen);
+  const coreOpen = useShellStore((s) => s.coreOpen);
   const [active, setActive] = useState(false);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [idx, setIdx] = useState(0);
@@ -68,7 +68,7 @@ export function AmbientMode() {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (!armed) return;
     timerRef.current = setTimeout(() => {
-      if (voiceOpenRef.current || useShellStore.getState().paletteOpen) return;
+      if (voiceOpenRef.current || useShellStore.getState().coreOpen) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       setActive(true);
     }, IDLE_MS);
@@ -121,7 +121,7 @@ export function AmbientMode() {
     };
   }, [active]);
 
-  if (paletteOpen) return null;
+  if (coreOpen) return null;
   const current = alerts.length ? alerts[idx % alerts.length] : null;
 
   return (

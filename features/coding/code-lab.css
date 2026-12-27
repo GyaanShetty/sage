@@ -51,7 +51,7 @@
 .cl-level:disabled { opacity: .5; cursor: default; }
 .cl-level.used { border-color: var(--live-dim); color: var(--live); }
 /* The one that ends the exercise looks like it. */
-.cl-level.danger { color: var(--signal); border-style: dashed; }
+.cl-level.danger { color: var(--down); border-style: dashed; }
 
 .cl-coaching { margin-top: 12px; border-left: 2px solid var(--live-dim); padding-left: 11px; }
 .cl-coachtext { font-size: 12.5px; line-height: 1.6; color: var(--muted); white-space: pre-wrap; }

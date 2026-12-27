@@ -68,6 +68,8 @@ export function HeroCanvas({ events }: { events: EventRow[] | null }) {
     const line = v("--line-2", "rgba(242,242,242,.24)");
     const accent = v("--accent-2", "#b0b0b0");
 
+    const face = getComputedStyle(cv).fontFamily;
+
     let w = 0, h = 0;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
@@ -89,9 +91,10 @@ export function HeroCanvas({ events }: { events: EventRow[] | null }) {
       const inner = Math.max(1, w - pad * 2);
       const x = (hour: number) => pad + (Math.min(24, Math.max(0, hour)) / 24) * inner;
 
-      const axisY = Math.round(h * 0.62) + 0.5;
-      const bandH = 7;
-      const bandTop = axisY + 12;
+      // Measured up from the bottom, so the last session is always whole.
+      const bandH = 9;
+      const axisY = Math.max(62, h - 14 - SESSIONS.length * (bandH + 2)) + 0.5;
+      const bandTop = axisY + 9;
 
       ctx.clearRect(0, 0, w, h);
 
@@ -104,7 +107,7 @@ export function HeroCanvas({ events }: { events: EventRow[] | null }) {
       ctx.lineTo(pad + inner, axisY);
       ctx.stroke();
 
-      ctx.font = "9px ui-monospace, monospace";
+      ctx.font = `10.5px ${face}`;
       ctx.textAlign = "center";
       for (let hr = 0; hr <= 24; hr += 1) {
         const px = Math.round(x(hr)) + 0.5;
@@ -115,7 +118,7 @@ export function HeroCanvas({ events }: { events: EventRow[] | null }) {
         ctx.lineTo(px, axisY + (major ? 5 : 2.5));
         ctx.stroke();
         if (major && hr < 24) {
-          ctx.fillStyle = v("--ink-4", "rgba(242,242,242,.4)");
+          ctx.fillStyle = v("--ink-3", "rgba(242,242,242,.56)");
           ctx.fillText(String(hr).padStart(2, "0"), px, axisY - 6);
         }
       }
@@ -135,8 +138,8 @@ export function HeroCanvas({ events }: { events: EventRow[] | null }) {
         if (s.to > 24) ctx.fillRect(x(0), y, Math.max(2, x(s.to - 24) - x(0)), bandH);
         ctx.globalAlpha = 1;
 
-        ctx.fillStyle = live ? ink : v("--ink-4", "rgba(242,242,242,.4)");
-        ctx.font = "8px ui-monospace, monospace";
+        ctx.fillStyle = live ? ink : v("--ink-3", "rgba(242,242,242,.56)");
+        ctx.font = `9.5px ${face}`;
         ctx.textAlign = "left";
         ctx.fillText(s.label, x0 + 4, y + bandH - 1);
       });
@@ -163,7 +166,7 @@ export function HeroCanvas({ events }: { events: EventRow[] | null }) {
 
       const evTop = axisY - 46;
       const laneH = 17;
-      ctx.font = "9px ui-monospace, monospace";
+      ctx.font = `10.5px ${face}`;
       ctx.textAlign = "left";
       const lastRight = [-Infinity, -Infinity];
 
@@ -199,7 +202,7 @@ export function HeroCanvas({ events }: { events: EventRow[] | null }) {
         ctx.fillStyle = accent;
         ctx.fillRect(px - 1.5, y + 1, 3, 3);
 
-        ctx.fillStyle = past ? v("--ink-4", "rgba(242,242,242,.4)") : ink;
+        ctx.fillStyle = past ? v("--ink-3", "rgba(242,242,242,.56)") : ink;
         /*
          * Late events read leftward.
          *
@@ -269,12 +272,12 @@ export function HeroCanvas({ events }: { events: EventRow[] | null }) {
         ctx.lineTo(gx1 - 0.5, evTop + laneH * 2 + 6);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = v("--ink-4", "rgba(242,242,242,.4)");
-        ctx.font = "8px ui-monospace, monospace";
+        ctx.fillStyle = v("--ink-3", "rgba(242,242,242,.56)");
+        ctx.font = `9.5px ${face}`;
         ctx.textAlign = "center";
         const hrs = gap.to - gap.from;
         ctx.fillText(
-          `${hrs >= 10 ? hrs.toFixed(0) : hrs.toFixed(1)}H CLEAR`,
+          `${hrs >= 10 ? hrs.toFixed(0) : hrs.toFixed(1)}h clear`,
           (gx0 + gx1) / 2, evTop - 11,
         );
         ctx.textAlign = "left";

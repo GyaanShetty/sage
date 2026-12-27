@@ -54,7 +54,7 @@ export function BoardIndex({ initial }: { initial: BoardSummary[] }) {
         </span>
       </header>
 
-      {note && <div style={{ color: "var(--signal)", fontSize: 12 }}>{note}</div>}
+      {note && <div style={{ color: "var(--down)", fontSize: 12 }}>{note}</div>}
 
       <div className="bd-ix">
         <button className="new" onClick={() => void create()} disabled={busy}>

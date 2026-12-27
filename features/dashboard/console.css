@@ -67,12 +67,12 @@
      Four steps, each one a job: values, prose, labels, scales. */
   --cns-t1: #ffffff;
   --cns-t2: rgba(255, 255, 255, .72);
-  --cns-t3: rgba(255, 255, 255, .44);
-  --cns-t4: rgba(255, 255, 255, .24);
+  --cns-t3: rgba(255, 255, 255, .62);
+  --cns-t4: rgba(255, 255, 255, .5);
 
   /* ── the one accent ──────────────────────────────────────────────────
-     Red, and it has a job description: LIVE, LATE, or FALLING. Nothing
-     else may wear it. An accent used for emphasis becomes decoration
+     Red, and it has a job description: LATE or FALLING. Nothing else may
+     wear it; what is live or chosen takes --arc. An accent used for emphasis becomes decoration
      within a week, and then the thing that is actually on fire looks
      like everything else. Green appears only against it, only for market
      direction, and only beside an arrow. */
@@ -87,14 +87,14 @@
      which is close enough to a minor third to look intentional and far
      enough apart that two adjacent steps never look like a mistake. */
   --cns-mono: var(--font-mono-f), ui-monospace, "SF Mono", Menlo, monospace;
-  --cns-micro: 7.5px;   /* scales, tick labels, ids */
-  --cns-label: 8.5px;   /* module names, column heads */
-  --cns-small: 10.5px;  /* dense list rows */
-  --cns-body:  12px;    /* list rows that carry sentences */
+  --cns-micro: 10px;    /* scales, tick labels, ids */
+  --cns-label: 10.5px;   /* module names, column heads */
+  --cns-small: 11.5px;  /* dense list rows */
+  --cns-body:  12.5px;   /* list rows that carry sentences */
   --cns-value: 14px;    /* the number in a row */
   --cns-num:   19px;    /* the number a module exists for */
 
-  --cns-track: .22em;   /* tracking for anything uppercase and small */
+  --cns-track: .06em;   /* tracking for anything uppercase and small */
   --cns-gap:   2px;     /* the ground showing between modules */
   --cns-pad:   9px;     /* the one inner padding */
   --cns-ease:  cubic-bezier(.32, .72, 0, 1);
@@ -102,21 +102,11 @@
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-columns:
-    18px
-    minmax(198px, 17fr)
-    minmax(0, 52fr)
-    minmax(238px, 25fr);
-  grid-template-rows:
-    22px
-    minmax(0, 1fr)
-    clamp(92px, 12.5vh, 146px)
-    19px;
+  grid-template-columns: minmax(232px, 19fr) minmax(0, 52fr) minmax(262px, 25fr);
+  grid-template-rows: minmax(0, 1fr) clamp(104px, 12.5vh, 146px);
   grid-template-areas:
-    "vert top   top   top"
-    "vert left  stage right"
-    "vert foot  foot  foot"
-    "bar  bar   bar   bar";
+    "left  stage right"
+    "foot  foot  foot";
   gap: var(--cns-gap);
   padding: var(--cns-gap);
   /*
@@ -195,110 +185,12 @@
   border: 1px solid var(--cns-rule-hi);
   font-family: var(--cns-mono);
   font-size: var(--cns-micro);
-  letter-spacing: .16em;
+  letter-spacing: .03em;
   text-transform: uppercase;
   color: var(--cns-t2);
   line-height: 1.5;
 }
 .console .cns-chip.on { border-color: var(--cns-rule-lit); color: var(--cns-t1); }
-
-/* ══ THE TOP BAR ══════════════════════════════════════════════════════════ */
-
-.console .cns-top {
-  grid-area: top;
-  display: flex; align-items: stretch; gap: 0;
-  background: var(--cns-plate);
-  border: 1px solid var(--cns-rule);
-  font-family: var(--cns-mono);
-  font-size: var(--cns-label);
-  letter-spacing: var(--cns-track);
-  text-transform: uppercase;
-  color: var(--cns-t3);
-  overflow: hidden; white-space: nowrap;
-}
-/* Sections of the bar are divided by the same hairline as everything
-   else, so the bar reads as one strip of instruments rather than as a
-   row of floating words. */
-.console .cns-top > * {
-  display: flex; align-items: center; gap: 7px;
-  padding: 0 11px;
-  border-right: 1px solid var(--cns-rule);
-}
-.console .cns-top > :last-child { border-right: 0; }
-.console .cns-mark { color: var(--cns-t2); }
-.console .cns-mark b {
-  color: var(--cns-t1); font-weight: 500; letter-spacing: .3em;
-}
-.console .cns-top .num {
-  color: var(--cns-t1); font-variant-numeric: tabular-nums; letter-spacing: .1em;
-}
-/* A group of buttons gives up the strip's own padding — the buttons carry
-   their hit area themselves, and 11px of parent padding beside a 9px
-   button padding is a 20px gap that looks like a mistake. */
-.console .cns-top .cns-grp { padding: 0; gap: 0; }
-/* The one flexible gap. It is what pushes the right-hand readouts to the
-   right edge, and it keeps its rule so the strip stays divided. */
-.console .cns-top .cns-sp { flex: 1; padding: 0; }
-
-/* Menus and view tabs share one button, because they are the same gesture. */
-.console .cns-mi {
-  background: none; border: 0; cursor: pointer; padding: 0 9px;
-  align-self: stretch; display: inline-flex; align-items: center;
-  font: inherit; letter-spacing: var(--cns-track); text-transform: uppercase;
-  color: var(--cns-t3);
-  transition: color 120ms var(--cns-ease), background-color 120ms var(--cns-ease);
-}
-.console .cns-mi:hover { color: var(--cns-t1); background: rgba(255, 255, 255, .05); }
-.console .cns-mi.on { color: var(--cns-t1); }
-/* The active tab is marked on the rule, not with a fill: a lit 1px edge is
-   the loudest thing you can do here without adding a colour. */
-.console .cns-mi.on::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
-  background: var(--cns-red);
-}
-.console .cns-mi { position: relative; }
-
-/* ══ THE VERTICAL STRIP ═══════════════════════════════════════════════════
- *
- * The reference's left edge: a rotated identifier and a ladder of ticks.
- * It carries no information you need, and that is the point — it is the
- * frame of the instrument, the way the bezel of a watch is not the watch.
- * It costs 18px and it is what stops the layout reading as a web page.
- */
-
-.console .cns-vert {
-  grid-area: vert;
-  position: relative;
-  background: var(--cns-plate);
-  border: 1px solid var(--cns-rule);
-  overflow: hidden;
-  display: grid; place-items: center;
-}
-.console .cns-vert-t {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-family: var(--cns-mono);
-  font-size: var(--cns-micro);
-  letter-spacing: .34em;
-  text-transform: uppercase;
-  color: var(--cns-t4);
-  white-space: nowrap;
-}
-/* A tick every 11px down both edges. Drawn, not placed: one gradient is
-   cheaper than forty elements and cannot drift out of alignment. */
-.console .cns-vert::after {
-  content: ""; position: absolute; inset: 7px 0; pointer-events: none;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      var(--cns-rule-hi) 0 1px, transparent 1px 11px
-    ) left 2px top 0 / 3px 100% no-repeat,
-    repeating-linear-gradient(
-      to bottom,
-      var(--cns-rule-hi) 0 1px, transparent 1px 11px
-    ) right 2px top 0 / 3px 100% no-repeat;
-  opacity: .8;
-}
 
 /* ══ THE RAILS ════════════════════════════════════════════════════════════
  *
@@ -371,12 +263,12 @@
 }
 .console .cns-rail :where(.pane-n, .bh > .i) {
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  color: var(--cns-t4); letter-spacing: .14em; text-transform: uppercase;
+  color: var(--cns-t4); letter-spacing: .03em; text-transform: uppercase;
 }
 .console .cns-rail :where(.pane-s, .bh > .r) {
   margin-left: auto;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 .console .cns-rail :where(.pane-body, .cell > :not(.bh)) {
   max-height: 252px;
@@ -386,6 +278,16 @@
 .console .cns-rail .cell { background: none; border: 0; padding: 0; }
 .console .cns-rail .cell > :not(.bh) { padding: 5px var(--cns-pad) 7px; }
 .console .pane-body::-webkit-scrollbar { display: none; }
+
+/* A rail is one frame, so nothing in it wears a frame of its own: no notched
+   corners, no stripe over the title, no glow behind the figure. */
+.console .cns-rail :is(.pane, .cell, .pane-hd, .bh) { clip-path: none; }
+.console .cns-rail .hzd, .console .cns-rail .pane-s::before { display: none; }
+.console .cns-rail .sr-row { display: flex; gap: 8px; }
+.console .cns-rail .sr-ic { display: none; }
+.console .cns-rail .sr-tx { flex: 1; min-width: 0; }
+.console .cns-rail .pane-s { animation: none; opacity: 1; }
+.console .cns-rail :where(.sr-tx, .dv-t, .dv-in, .dk-t, .dk-why, .ht-h, .wire-h, .wire-lead, .gm-sub, .tlv-s) { font-family: var(--cns-mono); font-style: normal; }
 
 /*
  * Row density.
@@ -436,7 +338,7 @@
   margin: 0;
   font-family: var(--cns-mono);
   font-size: var(--cns-micro);
-  letter-spacing: .14em;
+  letter-spacing: .03em;
   text-transform: uppercase;
   color: var(--cns-t4);
 }
@@ -456,7 +358,7 @@
 .console .cns-rail .tile-wait {
   padding: 6px 0; min-height: 0; display: block; text-align: left;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 
 /*
@@ -495,221 +397,40 @@
 /* ══ THE STAGE ════════════════════════════════════════════════════════════ */
 
 .console .cns-stage {
-  grid-area: stage;
-  position: relative;
-  min-width: 0; min-height: 0;
-  background: var(--cns-sunken);
-  border: 1px solid var(--cns-rule);
-  overflow: hidden;
-  display: grid;
-  /* The stage is a frame around a picture and a strip under it. Declaring
-     that as rows is what lets the HUD sit over the picture only — the
-     readouts used to print across the caption row, which is invisible in
-     a screenshot and unmissable once you read the words. */
-  grid-template-rows: minmax(0, 1fr) 17px;
+  grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden;
+  background: var(--cns-sunken); border: 1px solid var(--cns-rule);
+  display: grid; grid-template-rows: 28px minmax(0, 1fr); container: stage / inline-size;
 }
-.console .cns-stage-media { position: relative; min-height: 0; overflow: hidden; }
+.console .cns-tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--cns-rule); overflow-x: auto; scrollbar-width: none; }
+.console .cns-tabs button {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+  font-family: var(--cns-mono); font-size: 12px; color: var(--cns-t3); transition: color .14s, background .14s;
+}
+.console .cns-tabs button:hover { color: var(--cns-t1); background: rgba(255, 255, 255, .04); }
+.console .cns-tabs button[aria-pressed="true"] { color: var(--cns-t1); background: var(--arc-4); }
+.console .cns-tabs button[aria-pressed="true"] svg { color: var(--arc); }
+.console .cns-tabs button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--arc); animation: seat-x .3s var(--servo) both; }
+.console .cns-tabs button:focus-visible { outline: 1px solid var(--arc); outline-offset: -3px; }
+.console .cns-tabs .cns-wall { margin-left: auto; border-left: 1px solid var(--cns-rule); }
+.console .cns-stage-media { position: relative; min-height: 0; overflow: hidden; animation: core-in .3s ease-out both; }
 .console .cns-stage .pane { border: 0; border-radius: 0; height: 100%; background: none; }
 .console .cns-stage .pane-hd { display: none; }
 .console .cns-stage .pane-body { padding: 0; height: 100%; max-height: none; }
 
-/* A tick ruler along the top edge of the picture, as the reference runs
-   above its waveform. It is a scale with nothing to measure, and it is
-   the detail that makes the frame read as an instrument. */
-.console .cns-stage-media::before {
-  content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; z-index: 6;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to right, var(--cns-rule-hi) 0 1px, transparent 1px 9px
-  );
-  opacity: .55;
-}
-
-/* Corner brackets on the picture. Longer and brighter than a module's
-   ticks: this is the one frame on the screen that is meant to be looked
-   through rather than at. */
-.console .cns-stage-media::after {
-  content: ""; position: absolute; inset: 7px; z-index: 6; pointer-events: none;
-  background:
-    linear-gradient(var(--cns-rule-lit), var(--cns-rule-lit)) left  top    / 16px 1px no-repeat,
-    linear-gradient(var(--cns-rule-lit), var(--cns-rule-lit)) left  top    / 1px 16px no-repeat,
-    linear-gradient(var(--cns-rule-lit), var(--cns-rule-lit)) right top    / 16px 1px no-repeat,
-    linear-gradient(var(--cns-rule-lit), var(--cns-rule-lit)) right top    / 1px 16px no-repeat,
-    linear-gradient(var(--cns-rule-lit), var(--cns-rule-lit)) left  bottom / 16px 1px no-repeat,
-    linear-gradient(var(--cns-rule-lit), var(--cns-rule-lit)) left  bottom / 1px 16px no-repeat,
-    linear-gradient(var(--cns-rule-lit), var(--cns-rule-lit)) right bottom / 16px 1px no-repeat,
-    linear-gradient(var(--cns-rule-lit), var(--cns-rule-lit)) right bottom / 1px 16px no-repeat;
-}
-
-/*
- * The HUD belongs over a PICTURE, not over an interface.
- *
- * The corner readouts exist so the middle of the stage stays the thing
- * you are watching. On the board the stage is not something you watch —
- * it is something you use, and four floating readouts landed on the
- * column headers and the bottom row of cards. A readout that covers a
- * control is worse than no readout; everything it says is two feet away
- * in the rails anyway.
- */
-.console .cns-stage[data-stage="tasks"] .cns-hud,
-.console .cns-stage[data-stage="tasks"] .cns-stage-media::after,
-.console .cns-stage[data-stage="tasks"] .cns-stage-media::before { display: none; }
-
-/*
- * What the stage says when it has nothing to show.
- *
- * Both of these were landing at the top-left of the picture in a 14px
- * serif — directly underneath the top-left readout, which is where the
- * place and the weather live. Two unrelated sentences on one line, one
- * of them ornamental ASCII, is the kind of collision that only shows up
- * when a feed happens to be empty, which is to say when you are already
- * wondering what is wrong.
- *
- * Centred, in the chrome's own voice, well below the readouts.
- */
+/* Nothing to show: said once, in the middle. */
 .console .cns-stage :where(.empty, .empty-state, .tile-wait) {
-  position: absolute; inset: 56px 16px 32px;
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 7px;
-  text-align: center; padding: 0; min-height: 0;
+  position: absolute; inset: 24px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; text-align: center; padding: 0; min-height: 0;
 }
-.console .cns-stage :where(.empty, .empty-state, .tile-wait) :where(p, div, span, a) {
-  margin: 0; max-width: 46ch;
-  font-family: var(--cns-mono);
-  font-size: var(--cns-micro);
-  letter-spacing: .16em; line-height: 1.8;
-  text-transform: uppercase;
-  color: var(--cns-t4);
-}
-.console .cns-stage .tile-wait {
-  font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .16em; text-transform: uppercase; color: var(--cns-t4);
+.console .cns-stage :where(.empty, .empty-state, .tile-wait) :where(p, div, span, a), .console .cns-stage .tile-wait {
+  margin: 0; max-width: 46ch; font-family: var(--cns-mono); font-size: 12px; line-height: 1.6; color: var(--cns-t3);
 }
 .console .cns-stage .empty-rule { display: none; }
-.console .cns-stage :where(.empty, .empty-state) svg {
-  width: 12px; height: 12px; opacity: .4;
-}
-
-/* The HUD: four corner readouts over the picture. */
-.console .cns-hud {
-  position: absolute; inset: 0; z-index: 8; pointer-events: none;
-  font-family: var(--cns-mono);
-  font-size: var(--cns-micro);
-  letter-spacing: .16em; text-transform: uppercase;
-}
-.console .cns-hud > * { position: absolute; pointer-events: auto; }
-.console .cns-hud-tl { top: 14px; left: 16px; }
-.console .cns-hud-tr { top: 14px; right: 16px; text-align: right; }
-.console .cns-hud-bl { bottom: var(--cns-hud-foot, 14px); left: 16px; }
-.console .cns-hud-br { bottom: var(--cns-hud-foot, 14px); right: 16px; text-align: right; }
-/*
- * The bottom readouts clear whatever the stage draws along its own bottom
- * edge rather than printing over it.
- *
- * Moving the HUD inside the media box was supposed to fix this and did
- * not, and then the first offset was wrong too. Both for the same reason:
- * the caption bar is INSIDE the player cell, so measuring where the cell
- * ends (40px up) misses where its text starts (91px up). Measured at the
- * caption bar itself this time, plus 8px of air. The other two stages
- * fill their box edge to edge and keep the default.
- */
-.console .cns-stage[data-stage="live"] { --cns-hud-foot: 99px; }
-.console .cns-hud b {
-  display: block; color: var(--cns-t1); font-weight: 500;
-  font-size: var(--cns-label); letter-spacing: .18em;
-  font-variant-numeric: tabular-nums;
-}
-.console .cns-hud span { display: block; color: var(--cns-t4); margin-top: 1px; }
-.console .cns-hud .lit { color: var(--cns-red); }
-
-/*
- * The stage's own status line, along its bottom edge.
- *
- * The reference's is `GOTHAM CITY | ONLINE | x5-0039` — a place, a state
- * and an identifier, which between them say everything about what you are
- * looking at. Ours says the same three things.
- */
-.console .cns-stage-bar {
-  display: flex; align-items: center; gap: 0;
-  border-top: 1px solid var(--cns-rule);
-  background: var(--cns-raised);
-  font-family: var(--cns-mono);
-  font-size: var(--cns-micro);
-  letter-spacing: .18em; text-transform: uppercase;
-  color: var(--cns-t4);
-  overflow: hidden; white-space: nowrap;
-}
-.console .cns-stage-bar > * { padding: 0 9px; border-right: 1px solid var(--cns-rule); }
-.console .cns-stage-bar > :last-child { border-right: 0; margin-left: auto; }
-.console .cns-stage-bar b {
-  color: var(--cns-t1); font-weight: 500; font-variant-numeric: tabular-nums;
-}
-
-/* A live pip. One dot, breathing — the only animation on the screen, so
-   it reads as "this is the live one" rather than as decoration. */
-.console .cns-pip {
-  display: inline-block; width: 4px; height: 4px; flex: none;
-  background: var(--cns-red);
-  animation: cns-breathe 2.6s var(--cns-ease) infinite;
-}
-@keyframes cns-breathe { 0%, 100% { opacity: 1 } 50% { opacity: .22 } }
-@media (prefers-reduced-motion: reduce) {
-  .console .cns-pip { animation: none; opacity: .8; }
-}
+.console .cns-stage :where(.empty, .empty-state) svg { width: 18px; height: 18px; opacity: .5; }
 
 /* ══ THE DAY ══════════════════════════════════════════════════════════════ */
 
-.console .cns-foot {
-  grid-area: foot;
-  display: grid; grid-template-rows: 18px minmax(0, 1fr);
-  background: var(--cns-plate);
-  border: 1px solid var(--cns-rule);
-  min-height: 0; overflow: hidden;
-}
-.console .cns-foot-hd {
-  display: flex; align-items: center; gap: 0;
-  border-bottom: 1px solid var(--cns-rule);
-  font-family: var(--cns-mono);
-  font-size: var(--cns-micro);
-  letter-spacing: .18em; text-transform: uppercase;
-  color: var(--cns-t4);
-  overflow: hidden; white-space: nowrap;
-}
-.console .cns-foot-hd > * { padding: 0 10px; border-right: 1px solid var(--cns-rule); }
-.console .cns-foot-hd > :last-child { border-right: 0; margin-left: auto; }
-.console .cns-foot-hd b {
-  color: var(--cns-t2); font-weight: 500; font-variant-numeric: tabular-nums;
-}
-.console .cns-foot-body { position: relative; min-height: 0; }
-.console .cns-foot-body .dh-canvas { width: 100%; height: 100%; display: block; }
-
-/* ══ THE COMMAND BAR ══════════════════════════════════════════════════════
- *
- * The reference's bottom edge: menus on the left, identifiers on the
- * right. The identifiers are the part that matters — a console that can
- * tell you which build, which view and which feed it is running is a
- * console you can trust. SAGE knows all three; it just never said so.
- */
-
-.console .cns-bar {
-  grid-area: bar;
-  display: flex; align-items: stretch; gap: 0;
-  background: var(--cns-plate);
-  border: 1px solid var(--cns-rule);
-  font-family: var(--cns-mono);
-  font-size: var(--cns-micro);
-  letter-spacing: .2em; text-transform: uppercase;
-  color: var(--cns-t4);
-  overflow: hidden; white-space: nowrap;
-}
-.console .cns-bar > * {
-  display: flex; align-items: center; gap: 6px;
-  padding: 0 10px; border-right: 1px solid var(--cns-rule);
-}
-.console .cns-bar > :last-child { border-right: 0; }
-.console .cns-bar-sp { flex: 1; }
-.console .cns-bar b { color: var(--cns-t2); font-weight: 500; }
-.console .cns-bar .num { color: var(--cns-t2); font-variant-numeric: tabular-nums; }
+.console .cns-foot { grid-area: foot; background: var(--cns-plate); border: 1px solid var(--cns-rule); min-height: 0; overflow: hidden; position: relative; }
+.console .cns-foot .dh-canvas { width: 100%; height: 100%; display: block; font-family: var(--cns-mono); }
 
 /* ══ THE SHELL ════════════════════════════════════════════════════════════ */
 
@@ -727,17 +448,9 @@ main.hud-grid:has(.console) { padding: 0; overflow: hidden; display: block; }
  */
 main.hud-grid:has(.console) > *,
 main.hud-grid:has(.console) > * > * { height: 100%; min-height: 0; }
-/* The health strip shares that box. Two things at full height is one of them
-   pushed off the bottom of the screen, and it was the day and the status bar. */
+/* The console shares that box with nothing now, but the wrapper is still there. */
 main.hud-grid :has(> .console) { display: flex; flex-direction: column; }
 main.hud-grid :has(> .console) > .console { flex: 1; height: auto; }
-main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding: 4px 10px; }
-/* The pages tab, cut down to the bezel it sits on. At its full width it covers
-   the first inch of whatever panel is behind it, tick boxes included. */
-@media (min-width: 1120px) {
-  .shellframe:has(.console) button[title="Pages"] { width: 18px; padding: 14px 0; display: grid; place-items: center; }
-  .shellframe:has(.console) button[title="Pages"] svg { width: 13px; }
-}
 
 /* ══ NARROW ═══════════════════════════════════════════════════════════════ */
 
@@ -752,10 +465,9 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
   .console {
     flex: none; height: auto; overflow: visible;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 22px 46vh auto auto auto 19px;
-    grid-template-areas: "top" "stage" "foot" "left" "right" "bar";
+    grid-template-rows: max(56vh, 430px) 110px auto auto;
+    grid-template-areas: "stage" "foot" "left" "right";
   }
-  .console .cns-vert { display: none; }
   .console .cns-left, .console .cns-right { overflow: visible; }
   .console .cns-rail .pane-body { max-height: none; }
   /* The rails become frames of their own once they are no longer sharing
@@ -782,32 +494,6 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
  * place. The board is the exception — it has its own file because it
  * takes the whole stage and shares none of this.
  */
-
-/* ── the clock ──────────────────────────────────────────────────────── */
-
-.console .ck { padding: 7px var(--cns-pad) 9px; }
-.console .ck-time { display: flex; align-items: baseline; gap: 5px; }
-.console .ck-hm {
-  font-family: var(--cns-mono);
-  font-size: 30px; line-height: 1; font-weight: 300;
-  letter-spacing: .02em;
-  color: var(--cns-t1);
-  font-variant-numeric: tabular-nums;
-}
-/* Seconds change sixty times a minute. Held two steps down so the most
-   restless thing on the screen is not also the loudest. */
-.console .ck-ss {
-  font-family: var(--cns-mono);
-  font-size: 12px; color: var(--cns-t4);
-  font-variant-numeric: tabular-nums;
-}
-.console .ck-date {
-  display: flex; align-items: baseline; gap: 7px; margin-top: 4px;
-  font-family: var(--cns-mono);
-  font-size: var(--cns-micro); letter-spacing: .18em; text-transform: uppercase;
-}
-.console .ck-day { color: var(--cns-t2); }
-.console .ck-d { color: var(--cns-t4); }
 
 /* ── the calendar ───────────────────────────────────────────────────── */
 
@@ -845,7 +531,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .mc-cell.out { color: var(--cns-t4); opacity: .4; }
 /* Today is a box, not a fill: a filled cell competes with the load dots,
    which are the thing the grid is actually for. */
-.console .mc-cell.now { box-shadow: inset 0 0 0 1px var(--cns-red); color: var(--cns-t1); }
+.console .mc-cell.now { box-shadow: inset 0 0 0 1px var(--arc); color: var(--cns-t1); }
 .console .mc-n { line-height: 1; }
 .console .mc-dot {
   position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
@@ -860,12 +546,12 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .tr-state {
   flex: none;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .16em; text-transform: uppercase;
+  letter-spacing: .03em; text-transform: uppercase;
   padding: 1px 5px 0; border: 1px solid var(--cns-rule-hi);
   color: var(--cns-t3);
 }
 .console .tr-state.done { border-color: var(--cns-green); color: var(--cns-green); }
-.console .tr-state.next { border-color: var(--cns-red); color: var(--cns-red); font-variant-numeric: tabular-nums; }
+.console .tr-state.next { border-color: var(--arc); color: var(--arc); font-variant-numeric: tabular-nums; }
 .console .tr-what {
   font-size: var(--cns-small); color: var(--cns-t1);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -874,7 +560,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .tr-when {
   margin-left: auto; flex: none;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .12em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 
 .console .tr-week { display: flex; align-items: flex-end; gap: 3px; }
@@ -890,7 +576,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .tr-day.on i { background: var(--cns-t2); }
 /* Today is outlined whether or not it is done, so the strip always says
    where you are in the week. */
-.console .tr-day.now i { border-color: var(--cns-red); }
+.console .tr-day.now i { border-color: var(--arc); }
 .console .tr-day b {
   font-family: var(--cns-mono); font-size: var(--cns-micro); font-weight: 400;
   color: var(--cns-t4);
@@ -901,14 +587,14 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
   margin: 0; display: flex; align-items: baseline; gap: 7px;
   padding-top: 6px; border-top: 1px solid var(--cns-rule);
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase;
+  letter-spacing: .03em; text-transform: uppercase;
 }
 .console .tr-rot-k { color: var(--cns-t4); }
 .console .tr-rot-t { color: var(--cns-t2); }
 .console .tr-rot-n { margin-left: auto; color: var(--cns-t1); font-variant-numeric: tabular-nums; }
 .console .tr-quiet {
   margin: 0; font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 
 /* ── the brief ──────────────────────────────────────────────────────── */
@@ -934,7 +620,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 }
 .console .bt-quiet {
   margin: 0; font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 
 /* ── progress ───────────────────────────────────────────────────────── */
@@ -944,7 +630,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .pg-sep { padding-top: 7px; border-top: 1px solid var(--cns-rule); }
 .console .pg-k {
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .18em; text-transform: uppercase; color: var(--cns-t3);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t3);
 }
 .console .pg-big {
   font-family: var(--cns-mono); font-size: 20px; line-height: 1;
@@ -955,7 +641,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .pg-big.risk { color: var(--cns-red); }
 .console .pg-unit {
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 .console .pg-right {
   margin-left: auto;
@@ -966,7 +652,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .pg-quiet {
   margin-left: auto;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 
 .console .pg-grid { display: flex; gap: 2px; }
@@ -1001,7 +687,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .pg-daily-k {
   flex: none;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .16em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 .console .pg-daily-t {
   font-size: var(--cns-small); color: var(--cns-t2);
@@ -1044,7 +730,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
   background: rgba(255, 255, 255, .09);
   transition: background-color 140ms var(--cns-ease);
 }
-.console .mt-steps i.on { background: var(--cns-red); }
+.console .mt-steps i.on { background: var(--arc); }
 .console .mt-steps:hover i:not(.on) { background: rgba(255, 255, 255, .18); }
 .console .mt-pct {
   flex: none; margin-left: 7px;
@@ -1063,9 +749,9 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .mt-k {
   margin: 0;
   font-family: var(--cns-mono); font-size: var(--cns-micro); font-weight: 400;
-  letter-spacing: .18em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
-.console .mt-k-act { color: var(--cns-red); }
+.console .mt-k-act { color: var(--arc); }
 .console .mt-list { margin: 0; padding: 0; list-style: none; }
 .console .mt-list li {
   position: relative; padding-left: 9px;
@@ -1078,13 +764,13 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 }
 /* Suggestions are marked at the bullet rather than by colouring the
    sentence — the text still has to be readable prose. */
-.console .mt-acts li::before { background: var(--cns-red); width: 4px; height: 4px; top: .45em; }
+.console .mt-acts li::before { background: var(--arc); width: 4px; height: 4px; top: .45em; }
 .console .mt-quiet, .console .av-quiet {
   margin: 0; font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 .console .mt-link { color: var(--cns-t2); text-decoration: underline; text-underline-offset: 2px; }
-.console .mt-link:hover { color: var(--cns-red); }
+.console .mt-link:hover { color: var(--arc); }
 
 /* ── activity ───────────────────────────────────────────────────────── */
 
@@ -1102,7 +788,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .av-scale {
   display: flex; justify-content: space-between;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 
 .console .av-list { margin: 0; padding: 0; list-style: none; }
@@ -1118,7 +804,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 }
 .console .av-who {
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .12em; text-transform: uppercase; color: var(--cns-t3);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t3);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .console .av-what {
@@ -1158,7 +844,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
    Unstyled, its 72px sparks filled the pane and two prices were all you got. */
 .wall {
   --cns-rule: rgba(255, 255, 255, .075);
-  --cns-t1: #ffffff; --cns-t2: rgba(255, 255, 255, .72); --cns-t3: rgba(255, 255, 255, .5); --cns-t4: rgba(255, 255, 255, .24);
+  --cns-t1: #ffffff; --cns-t2: rgba(255, 255, 255, .72); --cns-t3: rgba(255, 255, 255, .5); --cns-t4: rgba(255, 255, 255, .5);
   --cns-red: #e5484d; --cns-green: #4cc38a;
   --cns-mono: var(--font-mono-f), ui-monospace, monospace;
   --cns-micro: 10px; --cns-small: 11.5px;
@@ -1198,7 +884,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 :is(.console, .wall) .mk-rows .mk-row:first-child { border-top: 0; }
 :is(.console, .wall) .mk-sym {
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .12em; text-transform: uppercase; color: var(--cns-t2);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t2);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 :is(.console, .wall) .mk-spark { width: 72px; height: 22px; display: block; }
@@ -1240,11 +926,11 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 :is(.console, .wall) .hf-b.on i { background: var(--cns-t2); }
 /* The current hour is still filling, so it is outlined rather than solid —
    a short last bar is "so far", not "quiet". */
-:is(.console, .wall) .hf-b.now i { outline: 1px solid var(--cns-red); outline-offset: 0; }
+:is(.console, .wall) .hf-b.now i { outline: 1px solid var(--arc); outline-offset: 0; }
 :is(.console, .wall) .hf-sc {
   display: flex; justify-content: space-between; align-items: baseline;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .12em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
 :is(.console, .wall) .hf-n { color: var(--cns-t3); font-variant-numeric: tabular-nums; }
 
@@ -1259,7 +945,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
   padding: 4px 7px;
   border: 1px solid var(--cns-rule-hi);
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .16em; text-transform: uppercase;
+  letter-spacing: .03em; text-transform: uppercase;
 }
 .console .rd-beat.ok { border-color: var(--cns-green); }
 .console .rd-beat.bad { border-color: var(--cns-red); background: var(--cns-red-f); }
@@ -1295,7 +981,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 }
 .console .rd-traps li::before {
   content: ""; position: absolute; left: 0; top: .48em;
-  width: 4px; height: 4px; background: var(--cns-red);
+  width: 4px; height: 4px; background: var(--arc);
 }
 .console .rd-traps li + li { margin-top: 4px; }
 
@@ -1303,7 +989,7 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .rd-tier-k {
   display: flex; align-items: baseline; gap: 7px; margin: 0;
   font-family: var(--cns-mono); font-size: var(--cns-micro); font-weight: 400;
-  letter-spacing: .18em; text-transform: uppercase; color: var(--cns-t3);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t3);
 }
 .console .rd-tier-k .num { margin-left: auto; color: var(--cns-t4); font-variant-numeric: tabular-nums; }
 /* The soft tiers are dimmer on purpose: mixing "no backup" with "the
@@ -1324,12 +1010,12 @@ main.hud-grid :has(> .console) > .hb { flex: none; margin: 4px 4px 3px; padding:
 .console .rd-go {
   align-self: flex-start;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .16em; text-transform: uppercase;
+  letter-spacing: .03em; text-transform: uppercase;
   color: var(--cns-t2); text-decoration: underline; text-underline-offset: 2px;
   text-decoration-color: var(--cns-rule-hi);
 }
-.console .rd-go:hover { color: var(--cns-red); }
+.console .rd-go:hover { color: var(--arc); }
 .console .rd-quiet {
   margin: 0; font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .14em; text-transform: uppercase; color: var(--cns-t4);
+  letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }

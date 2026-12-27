@@ -72,7 +72,6 @@ export function AttributionPanel({ reloadKey }: { reloadKey?: number }) {
               k="Biggest driver"
               v={attr.best ? `${Math.abs(attr.best.share).toFixed(0)}%` : "—"}
               sub={attr.best?.symbol ?? "—"}
-              tone={attr.drivenByOne ? "warn" : undefined}
             />
             <Metric
               k="Sharpe"

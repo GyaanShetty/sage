@@ -72,7 +72,7 @@ export function Papers() {
           className={cn(btn, recent && "border-[var(--live-dim)] !text-[var(--live)]")}
           title="Sort by newest instead of relevance"
         >
-          NEWEST
+          Newest
         </button>
         <button onClick={() => void search()} disabled={busy || !q.trim()} className={btn}>
           {busy ? <Loader2 className="size-3 animate-spin" /> : <Search className="size-3" />} Search

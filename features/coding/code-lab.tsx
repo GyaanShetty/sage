@@ -4,7 +4,7 @@ import { PageHead } from "@/components/page";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Check, ChevronDown, ExternalLink, Loader2, Play, Save, Search, Sparkles, Upload,
+  Check, ChevronDown, ExternalLink, Loader2, Play, Save, Search, Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import "@/features/dashboard/command.css";
@@ -38,10 +38,10 @@ const LANGS = [
 type LangKey = (typeof LANGS)[number]["key"];
 
 const LEVELS = [
-  { key: "nudge", label: "NUDGE", hint: "One question. No technique named." },
-  { key: "approach", label: "APPROACH", hint: "The technique and why. Still no code." },
-  { key: "review", label: "REVIEW", hint: "What's wrong with what you wrote." },
-  { key: "solution", label: "SOLUTION", hint: "The full answer." },
+  { key: "nudge", label: "Nudge", hint: "One question. No technique named." },
+  { key: "approach", label: "Approach", hint: "The technique and why. Still no code." },
+  { key: "review", label: "Review", hint: "What's wrong with what you wrote." },
+  { key: "solution", label: "Solution", hint: "The full answer." },
 ] as const;
 type Level = (typeof LEVELS)[number]["key"];
 
@@ -266,7 +266,7 @@ export function CodeLab({ slug }: { slug?: string }) {
               >
                 <span className="cl-rnum">{r.frontendId}</span>
                 <span className="cl-rtitle">{r.title}</span>
-                <span className={cn("tag", DIFFICULTY[r.difficulty])}>{r.difficulty.toUpperCase()}</span>
+                <span className={cn("tag", DIFFICULTY[r.difficulty])}>{r.difficulty}</span>
                 <span className="cl-rrate">{r.acRate}%</span>
                 {r.paidOnly && <span className="cl-rlock">PREMIUM</span>}
               </button>
@@ -306,7 +306,7 @@ export function CodeLab({ slug }: { slug?: string }) {
                 {/* Solving it and filing it are one thought; they should not be
                     two screens with a copy-paste in between. */}
                 <button className="cl-btn" onClick={sendToPush} disabled={!code.trim()}>
-                  <Upload className="size-3" /> PUSH
+                  <Upload className="size-3" /> Push
                 </button>
               </div>
 
@@ -368,10 +368,9 @@ export function CodeLab({ slug }: { slug?: string }) {
             </div>
 
             <div className="cl-coachcol">
-              <span className="hud-label"><Sparkles className="inline size-3" /> STUCK?</span>
+              <h3 className="cl-ask">Stuck?</h3>
               <p className="cl-coachnote">
-                SAGE will not solve it unless you ask for the solution outright — the tick is
-                worthless if you did not get there.
+                SAGE will not solve it unless you ask for the solution outright.
               </p>
               <div className="cl-levels">
                 {LEVELS.map((l) => (
@@ -407,7 +406,7 @@ export function CodeLab({ slug }: { slug?: string }) {
 
               {problem.hints.length > 0 && (
                 <details className="cl-hints">
-                  <summary>LEETCODE&apos;S OWN HINTS ({problem.hints.length})</summary>
+                  <summary>LeetCode&apos;s own hints ({problem.hints.length})</summary>
                   <ol>{problem.hints.map((h, i) => <li key={i}>{h}</li>)}</ol>
                 </details>
               )}

@@ -9,9 +9,9 @@ import { LOOK_COOKIE, lookFrom } from "@/lib/look";
  * Two home screens on one address.
  *
  * The field look opens on the picture: everything SAGE holds, drawn, with the
- * instruments and the board under it. The terminal look opens on the wall of
- * thirty panes. The terminal is the default: it has been replaced twice and
- * asked for back both times.
+ * instruments and the board under it. The terminal look opens on the console.
+ * The terminal is the default: it has been replaced twice and asked for back
+ * both times.
  */
 export const metadata: Metadata = {
   title: "Home",

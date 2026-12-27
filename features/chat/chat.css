@@ -1,3 +1,18 @@
+.rt-page { display: grid; grid-template-columns: 232px minmax(0, 1fr); height: 100%; }
+.rt-main { min-width: 0; min-height: 0; }
+.rt-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 12px; border-right: 1px solid var(--line); }
+.rt-side nav { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; }
+.rt-side a { display: block; padding: 7px 10px; font: 400 12.5px/1.45 var(--mono); color: var(--ink-3); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .14s, background .14s; }
+.rt-side a:hover { color: var(--ink); background: var(--panel-hi); }
+.rt-side a[aria-current] { color: var(--arc); background: var(--arc-4); }
+@media (max-width: 720px) {
+  .rt-page { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .rt-side { flex-direction: row; align-items: center; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); }
+  .rt-side .act { flex: none; }
+  .rt-side nav { display: flex; overflow: auto hidden; scrollbar-width: none; }
+  .rt-side a { flex: none; max-width: 190px; padding-block: 10px; }
+}
+
 /* The empty chat: something awake, and a few ways in. */
 .rt-start { min-height: calc(100dvh - 330px); display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; }
 .rt-start canvas { width: 210px; height: 210px; margin-bottom: 8px; }

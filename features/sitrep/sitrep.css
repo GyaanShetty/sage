@@ -1,11 +1,11 @@
 /* ── where things stand ───────────────────────────────────────────────────── */
 
-.sr-top { display: grid; grid-template-columns: 250px minmax(220px, .8fr) minmax(0, 1.4fr); border: 1px solid var(--line); background: var(--panel); }
+.sr-top { display: grid; flex: 1 0 auto; min-height: 300px; grid-template-columns: minmax(300px, 1.1fr) minmax(220px, .8fr) minmax(0, 1.2fr); border: 1px solid var(--line); background: var(--panel); }
 .sr-top > * + * { border-left: 1px solid var(--line); }
-.sr-core { position: relative; display: grid; place-items: center; min-height: 250px; }
-.sr-core canvas { width: 226px; height: 226px; }
+.sr-core { position: relative; display: grid; place-items: center; min-height: 260px; container-type: size; }
+.sr-core canvas { width: min(94cqw, 94cqh, 480px); height: min(94cqw, 94cqh, 480px); }
 .sr-core > div { position: absolute; display: grid; justify-items: center; gap: 4px; }
-.sr-core b { font: 300 46px/1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.sr-core b { font: 300 clamp(40px, 13cqmin, 64px)/1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
 .sr-core span { font: 400 12px/1 var(--mono); color: var(--ink-2); }
 .sr-next { display: grid; align-content: center; justify-items: start; gap: 10px; padding: 20px 22px; font: 400 13px/1.5 var(--mono); color: var(--ink-3); }
 .sr-next b { font: 300 40px/1 var(--mono); letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }

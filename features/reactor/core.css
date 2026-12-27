@@ -110,23 +110,44 @@
 .core-row[aria-selected="true"] { background: var(--arc); color: #06090b; border-color: var(--arc); }
 .core-row[aria-selected="true"] :is(svg, em) { color: #06090b; }
 
+/* ── an answer ───────────────────────────────────────────────────────────── */
+
+.core-ans { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; overscroll-behavior: contain; padding: 4px 10px 12px 2px; }
+.core-ans h2 { margin: 0; font: 400 17px/1.4 var(--mono); color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; }
+.core-ans h3 { margin: 18px 0 4px; font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.core-from { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.core-ans ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.core-ans h3 + ul { margin-top: 0; }
+.core-ans li { border-top: 1px solid var(--line); animation: row-in .3s var(--servo) both; animation-delay: calc(var(--i) * 34ms); }
+.core-ans li > * { display: flex; gap: 12px; width: 100%; padding: 8px 2px; border: 0; background: none; color: var(--ink-2); font: 400 13px/1.5 var(--mono); text-align: left; }
+.core-ans li > button { cursor: pointer; transition: background .14s, color .14s; }
+.core-ans li > button:hover { background: var(--arc-4); color: var(--ink); }
+.core-ans li i { flex: none; min-width: 52px; font-style: normal; font-size: 12px; line-height: 19.5px; color: var(--arc); }
+.core-ans li span { min-width: 0; overflow-wrap: anywhere; }
+.core-ans li em { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
+.core-ans li.down span { color: var(--down); }
+.core-then { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; height: 36px; padding: 0 14px; border: 1px solid var(--arc-2); background: var(--arc-4); color: var(--arc); font: 400 13px var(--mono); cursor: pointer; transition: background .14s; }
+.core-then:hover:not(:disabled) { background: var(--arc-3); }
+.core-then:disabled { opacity: .5; cursor: default; }
+
 /* ── a phone ─────────────────────────────────────────────────────────────── */
 
 /* The ring is too much to read whole at this width, so it is set half off the
    left edge and turned with a thumb. */
 @media (max-width: 820px) {
-  .core-in { grid-template: auto minmax(0, 44dvh) minmax(0, 1fr) / 1fr; padding-inline: 14px; gap: 8px; }
+  .core-in { grid-template: auto minmax(0, 44dvh) minmax(0, 1fr) / minmax(0, 1fr); padding-inline: 14px; gap: 8px; }
   .core-line { height: 46px; gap: 8px; }
   .core-line input { font-size: 16px; }
   .core-ring { overflow: hidden; margin-inline: -14px; display: block; }
   .core-disc { position: absolute; width: 860px; left: -462px; top: 50%; translate: 0 -50%; }
-  .core-eye { left: calc(50% + 116px); width: 150px; background: none; }
-  .core-name { font-size: 18px; }
+  /* The chosen wedge already says its name beside this. */
+  .core-eye { left: calc(50% + 78px); width: 88px; background: none; }
+  .core-name { display: none; }
   .core-gauges { display: none; }
-  .core-verbs { grid-template-columns: repeat(6, 1fr); }
-  .core-verbs button { flex-direction: column; justify-content: center; gap: 3px; height: 46px; padding: 0; font-size: 11px; }
+  .core-verbs { display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .core-verbs button { flex: 0 0 68px; flex-direction: column; justify-content: center; gap: 3px; height: 48px; padding: 0; font-size: 12px; }
   .core-row { min-height: 42px; }
 }
 @media (min-width: 821px) and (max-width: 1180px) { .core-gauges { display: none; } .core-in { column-gap: 14px; } }
 
-@media (prefers-reduced-motion: reduce) { .dial-turn, .dial-ico { transition: none; } .core-row, .dial-page { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dial-turn, .dial-ico { transition: none; } .core-row, .dial-page, .core-ans li { animation: none; } }

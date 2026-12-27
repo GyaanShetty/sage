@@ -77,10 +77,8 @@
   padding: 3px 6px;
   border-bottom: 1px solid var(--rule);
   background: var(--hairbg);
-  font-size: 10.5px;
-  letter-spacing: .04em;
+  font-size: 12px;
   color: var(--muted);
-  text-transform: uppercase;
   flex: none;
   cursor: move;
 }
@@ -127,15 +125,15 @@
 .bd-n.t-amber { border-color: #686868; }
 .bd-n.t-amber .bd-n-hd { background: rgba(104, 104, 104, 0.13); color: #a8a8a8; }
 
-.bd-n-file { display: grid; gap: 4px; font-size: 11px; }
+.bd-n-file { display: grid; gap: 4px; font-size: 12px; }
 .bd-n-file .nm { color: var(--foreground); word-break: break-all; }
-.bd-n-file .mt { color: var(--subtle); font-size: 10.5px; letter-spacing: .04em; }
+.bd-n-file .mt { color: var(--subtle); font-size: 12px; letter-spacing: .04em; }
 .bd-n-file .pv {
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid var(--rule);
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.4;
   white-space: pre-wrap;
   max-height: 120px;
@@ -186,7 +184,7 @@
   background: var(--panel);
   border: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   cursor: pointer;
 }
@@ -213,10 +211,8 @@
   padding: 4px 8px;
   border: 1px solid var(--rule-strong);
   background: var(--panel);
-  font-size: 10.5px;
-  letter-spacing: .04em;
+  font-size: 12px;
   color: var(--muted);
-  text-transform: uppercase;
 }
 .bd-hud b { color: var(--foreground); font-weight: 500; }
 .bd-hud .sv { color: var(--signal); }
@@ -235,7 +231,7 @@
   background: rgba(150, 150, 150, 0.08);
   border: 1px dashed var(--signal);
   color: var(--signal);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: .04em;
   pointer-events: none;
 }
@@ -258,7 +254,7 @@
 }
 .bd-ix a:hover, .bd-ix button.new:hover { background: var(--panel-hi); border-color: var(--arc-2); }
 .bd-ix .ti { font-size: 14px; }
-.bd-ix .mt { font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); text-transform: uppercase; }
+.bd-ix .mt { font-size: 12px; color: var(--subtle); }
 .bd-ix button.new { color: var(--signal); border: 1px dashed var(--rule-strong); }
 
 /*
@@ -321,7 +317,7 @@ main.hud-grid:has(.bd:not(.bd-embed)) > * { flex: 1; min-height: 0; display: fle
   align-self: stretch;
   display: grid;
   place-items: center;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: .04em;
   color: var(--signal);
   white-space: nowrap;
@@ -355,7 +351,7 @@ main.hud-grid:has(.bd:not(.bd-embed)) > * { flex: 1; min-height: 0; display: fle
   .bd-tools button { width: 44px; height: 40px; font-size: 14px; }
   .bd-tones button { width: 24px; height: 24px; }
   .bd-arr button { width: 38px; height: 34px; font-size: 14px; }
-  .bd-n-hd { padding: 6px 8px; font-size: 10.5px; }
+  .bd-n-hd { padding: 6px 8px; font-size: 12px; }
 }
 
 .bd-hud .bd-title {
@@ -366,7 +362,7 @@ main.hud-grid:has(.bd:not(.bd-embed)) > * { flex: 1; min-height: 0; display: fle
   color: var(--foreground);
   text-transform: none;
   letter-spacing: 0.04em;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ── text is not a sticky ──────────────────────────────────────────────── */
@@ -485,7 +481,7 @@ main.hud-grid:has(.bd:not(.bd-embed)) > * { flex: 1; min-height: 0; display: fle
   font: inherit;
   font-size: 12px;
 }
-.bd-find span { font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); min-width: 30px; }
+.bd-find span { font-size: 12px; letter-spacing: .04em; color: var(--subtle); min-width: 30px; }
 .bd-find button { background: none; border: 0; color: var(--subtle); cursor: pointer; font-size: 12px; }
 .bd-find button:hover { color: var(--signal); }
 
@@ -589,8 +585,6 @@ g:hover > .bd-edge { stroke-width: 2.5; }
 .bd-hint h2 {
   margin: 0;
   font-size: 13px;
-  letter-spacing: .04em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .bd-hint p { margin: 0; font-size: 12px; line-height: 1.9; }
@@ -601,7 +595,7 @@ g:hover > .bd-edge { stroke-width: 2.5; }
   background: var(--panel);
   color: var(--foreground);
   font: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .bd-map {

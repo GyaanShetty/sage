@@ -10,10 +10,32 @@ export interface Coin {
 
 const IDS = ["bitcoin", "ethereum", "solana", "chainlink"];
 
-/** Live crypto prices + 7d sparklines from CoinGecko (free, no key). */
+const FRESH_MS = 60_000;
+const STALE_MS = 6 * 3600_000;
+const held = new Map<string, { at: number; coins: Coin[] }>();
+const asking = new Map<string, Promise<Coin[] | null>>();
+
+/**
+ * Crypto prices and 7d sparklines from CoinGecko (free, no key).
+ *
+ * The free tier allows a handful of calls a minute and one page asks from three
+ * places. A price is kept for a minute, callers at the same moment share one
+ * request, and when it refuses, the last answer stands in for up to six hours.
+ */
 export async function getMarkets(ids?: string[]): Promise<Coin[] | null> {
+  const list = [...new Set(ids?.length ? ids : IDS)].sort();
+  const key = list.join(",");
+  const had = held.get(key);
+  if (had && Date.now() - had.at < FRESH_MS) return had.coins;
+  const going = asking.get(key) ?? fetchMarkets(list).finally(() => asking.delete(key));
+  asking.set(key, going);
+  const coins = await going;
+  if (coins) { held.set(key, { at: Date.now(), coins }); return coins; }
+  return had && Date.now() - had.at < STALE_MS ? had.coins : null;
+}
+
+async function fetchMarkets(list: string[]): Promise<Coin[] | null> {
   try {
-    const list = ids?.length ? ids : IDS;
     const url =
       `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${list.join(",")}` +
       `&order=market_cap_desc&sparkline=true&price_change_percentage=24h`;

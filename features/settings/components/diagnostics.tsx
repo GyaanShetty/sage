@@ -173,7 +173,7 @@ export function Diagnostics() {
               className="min-w-0 flex-1 text-left"
             >
               <p className="truncate text-xs text-muted">{r.message}</p>
-              <p className="mt-0.5 font-mono text-[10.5px] text-subtle">
+              <p className="mt-0.5 font-mono text-[11px] [overflow-wrap:anywhere] text-subtle">
                 {r.side} · {r.where} · {r.count}×
                 {r.triage && (
                   <span className={SEVERITY[r.triage.severity]}> · {r.triage.severity} ({r.triage.confidence})</span>

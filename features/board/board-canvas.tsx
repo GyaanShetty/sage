@@ -1208,7 +1208,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
           className={snapping ? "on" : ""} aria-label="Toggle snapping"><Grid3x3 className="size-3" /></button>
         <button onClick={() => void download()} title="Export the whole board as a PNG" aria-label="Export PNG"><Download className="size-3" /></button>
         <span className={status === "error" ? "sv" : ""}>
-          {status === "saving" ? "SAVING" : status === "error" ? "UNSAVED" : "SAVED"}
+          {status === "saving" ? "Saving" : status === "error" ? "Not saved" : "Saved"}
         </span>
       </div>
 
@@ -1245,7 +1245,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
         }}
       />
 
-      {dropping && <div className="bd-drop">DROP TO ATTACH</div>}
+      {dropping && <div className="bd-drop">Drop to attach</div>}
     </div>
   );
 }
@@ -1281,9 +1281,9 @@ function NodeView({
     return () => cancelAnimationFrame(id);
   }, [editing]);
 
-  const label = n.kind === "sticky" ? "NOTE" : n.kind === "text" ? "TEXT"
-    : n.kind === "rect" ? "BOX" : n.kind === "ellipse" ? "OVAL" : n.kind === "frame" ? "FRAME"
-    : n.kind === "image" ? "IMAGE" : "FILE";
+  const label = n.kind === "sticky" ? "Note" : n.kind === "text" ? "Text"
+    : n.kind === "rect" ? "Box" : n.kind === "ellipse" ? "Oval" : n.kind === "frame" ? "Frame"
+    : n.kind === "image" ? "Image" : "File";
 
   /*
    * Text is not a sticky note with the colour turned off.
@@ -1309,7 +1309,7 @@ function NodeView({
         <header className="bd-n-hd" onPointerDown={(e) => { e.stopPropagation(); onSelect(e.shiftKey || e.metaKey); onDragStart(e); }}>
           {/* A frame's title is its header. A caption floating in the middle
               of an empty region reads as a note someone left there. */}
-          <span>{n.kind === "frame" ? (n.text || "FRAME") : label}</span>
+          <span>{n.kind === "frame" ? (n.text || "Frame") : label}</span>
           <button title="Delete" aria-label="Delete node"
             onPointerDown={(e) => e.stopPropagation()} onClick={onRemove}><X className="size-3" /></button>
         </header>

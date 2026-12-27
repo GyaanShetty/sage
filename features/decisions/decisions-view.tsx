@@ -264,7 +264,7 @@ export function DecisionsView() {
       )}
 
       {decisions && !decisions.length && !adding && (
-        <Standby title="Say it before you find out" actions={<button onClick={() => setAdding(true)} className="act go">Record the first call</button>}>
+        <Standby sight="orbits" title="Say it before you find out" actions={<button onClick={() => setAdding(true)} className="act go">Record the first call</button>}>
           Memory turns a 55% hunch into &ldquo;I knew it&rdquo;. This keeps the 55%, and asks you again on the day.
         </Standby>
       )}

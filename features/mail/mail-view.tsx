@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { PageHead } from "@/components/page";
 import { Standby } from "@/components/standby";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { shareJson } from "@/lib/share";
 import { asArray } from "@/lib/as-array";
 import {
@@ -61,7 +61,7 @@ function Attachments({ messageId, files }: { messageId: string; files: Attachmen
 
   return (
     <div className="ml-atts">
-      <span className="ml-attlbl">{real.length} ATTACHED</span>
+      <span className="ml-attlbl">{real.length} attached</span>
       <div className="ml-attgrid">
         {real.map((f) => (
           <a key={f.attachmentId} href={src(f)} target="_blank" rel="noreferrer" className="ml-att" title={`${f.filename} · ${kb(f.size)}`}>
@@ -93,23 +93,23 @@ interface Summary {
  * one is university. Two tabs is one extra click and no ambiguity.
  */
 const ACCOUNTS = [
-  { key: "gmail", label: "GMAIL" },
-  { key: "outlook", label: "OUTLOOK" },
+  { key: "gmail", label: "Gmail" },
+  { key: "outlook", label: "Outlook" },
 ] as const;
 type Account = (typeof ACCOUNTS)[number]["key"];
 
 const VIEWS = [
-  { key: "unread", label: "UNREAD" },
-  { key: "inbox", label: "INBOX" },
-  { key: "important", label: "IMPORTANT" },
-  { key: "starred", label: "STARRED" },
+  { key: "unread", label: "Unread" },
+  { key: "inbox", label: "Inbox" },
+  { key: "important", label: "Important" },
+  { key: "starred", label: "Starred" },
 ];
 
 const URGENCY: Record<Summary["urgency"], { label: string; cls: string }> = {
-  now: { label: "NEEDS YOU NOW", cls: "u-now" },
-  "this-week": { label: "THIS WEEK", cls: "u-week" },
-  whenever: { label: "WHENEVER", cls: "u-when" },
-  ignore: { label: "IGNORABLE", cls: "u-ignore" },
+  now: { label: "Needs you now", cls: "u-now" },
+  "this-week": { label: "This week", cls: "u-week" },
+  whenever: { label: "Whenever", cls: "u-when" },
+  ignore: { label: "Can be ignored", cls: "u-ignore" },
 };
 
 /** "Priya Sharma <priya@x.com>" → "Priya Sharma" */
@@ -149,7 +149,10 @@ export function MailView() {
     }
     setRows(asArray<Row>(j.data?.messages));
   }, []);
-  useEffect(() => { void load(account, view, q); /* eslint-disable-next-line */ }, [account, view]);
+  // Typing searches on Enter, so a change of `q` alone does not load.
+  const find = useRef(q);
+  find.current = q;
+  useEffect(() => { void load(account, view, find.current); }, [account, view, load]);
 
   const open = async (id?: string) => {
     if (!id) return;
@@ -191,7 +194,7 @@ export function MailView() {
 
   return (
     <div className="pg ml">
-      <PageHead title={!rows ? "Opening the mailbox" : err ? "The mailbox is shut" : unread ? `${unread} unread` : rows.length ? "All read" : "Nothing here"}>
+      <PageHead title={!rows ? "Opening the mailbox" : err ? `${account === "outlook" ? "Outlook" : "Gmail"} did not open` : unread ? `${unread} unread` : rows.length ? "All read" : "Nothing here"}>
         <div className="pick" role="group" aria-label="Account">
           {ACCOUNTS.map((a) => <button key={a.key} aria-pressed={account === a.key} onClick={() => { setQ(""); setView("unread"); setAccount(a.key); }}>{a.label}</button>)}
         </div>
@@ -199,12 +202,12 @@ export function MailView() {
           {VIEWS.map((v) => <button key={v.key} aria-pressed={view === v.key && !q} onClick={() => { setQ(""); setView(v.key); }}>{v.label}</button>)}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); void load(account, view, q); }}>
-          <input className="fld ml-find" type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search mail" placeholder={account === "outlook" ? "Search subject, sender, preview" : "Search, or from:x has:attachment"} />
+          <input className="fld ml-find" type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search mail" placeholder="Search mail" title={account === "outlook" ? "Subject, sender or preview" : "Words, or from:someone, has:attachment, older_than:7d"} />
         </form>
       </PageHead>
 
       {err && (
-        <Standby title={err} actions={<><Link className="act go" href="/settings">Open Settings</Link><button className="act" onClick={() => void load(account, view, q)}>Try again</button></>}>
+        <Standby title={/connect/i.test(err) ? `${account === "outlook" ? "Outlook" : "Gmail"} is not connected` : "The mailbox did not answer"} actions={<><Link className="act go" href="/settings">Open Settings</Link><button className="act" onClick={() => void load(account, view, q)}>Try again</button></>}>
           Mail is read from {account === "outlook" ? "Outlook" : "Gmail"} directly, so it needs a connection that still works.
         </Standby>
       )}

@@ -82,7 +82,7 @@ export function KnowledgeView({ sources }: { sources: SourceItem[] }) {
       <div className="pg-split">
         <div className={sources.length ? "pg-cards" : "pg-stack"}>
           <AnimatePresence initial={false}>
-            {sources.length === 0 && <Standby key="none" title="The shelf is empty">Paste a link, drop a PDF, or find a paper. It is read once and can be quoted from then on.</Standby>}
+            {sources.length === 0 && <Standby sight="plotter" key="none" title="The shelf is empty">Paste a link, drop a PDF, or find a paper. It is read once and can be quoted from then on.</Standby>}
             {sources.map((source) => (
               <motion.div
                 key={source.id}

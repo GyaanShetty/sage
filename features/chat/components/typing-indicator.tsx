@@ -24,28 +24,6 @@ export function TypingIndicator({ phase = "submitted" }: { phase?: "submitted" |
     return () => clearInterval(t);
   }, []);
 
-  const stages = [
-    { key: "dispatch", label: "QUERY DISPATCHED", done: true },
-    { key: "recall", label: "MEMORY RECALL", done: phase === "streaming" || ms > 900 },
-    { key: "synth", label: "SYNTHESIS", done: phase === "streaming", active: phase === "streaming" },
-  ];
-
-  return (
-    <div className="rt-processing" aria-label="Working" aria-live="polite">
-      <div className="rail">
-        <span className="sig">SAGE</span>
-        <span className="k">PROCESSING</span>
-        <span className="sep" />
-        <span className="v">{(ms / 1000).toFixed(1)}s</span>
-      </div>
-      <ul className="rt-stages">
-        {stages.map((s) => (
-          <li key={s.key} className={s.active ? "on" : s.done ? "done" : ""}>
-            <span className={`sig-dot ${s.active ? "on" : s.done ? "" : "idle"}`} />
-            <span>{s.label}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  const at = phase === "streaming" ? "Writing it out" : ms > 900 ? "Going through what it remembers" : "Asking";
+  return <p className="waiting" role="status"><i className="spin-b" /> {at}, {(ms / 1000).toFixed(1)}s</p>;
 }

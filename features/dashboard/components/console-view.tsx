@@ -10,7 +10,7 @@
  * to do about it.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { Aperture, Images, KanbanSquare, PenLine, Tv, type LucideIcon } from "lucide-react";
 import { TileGuard } from "@/components/tile-guard";
 import { Hologram } from "@/features/reactor/hologram";
@@ -49,8 +49,9 @@ const STAGES: { id: Stage; label: string; icon: LucideIcon }[] = [
 ];
 const isStage = (v: string | null): v is Stage => STAGES.some((s) => s.id === v);
 
-export function ConsoleView({ tasks: initialTasks, events, onWall }: { tasks: TaskRow[]; events: EventRow[] | null; onWall: () => void }) {
-  const [tasks, setTasks] = useState(initialTasks);
+export function ConsoleView({ tasks, setTasks, events, onWall }: {
+  tasks: TaskRow[]; setTasks: Dispatch<SetStateAction<TaskRow[]>>; events: EventRow[] | null; onWall: () => void;
+}) {
   // Remembered: what deserves half the screen is different at 7am and 7pm.
   const [stage, setStage] = useState<Stage>("core");
   useEffect(() => {
@@ -65,12 +66,12 @@ export function ConsoleView({ tasks: initialTasks, events, onWall }: { tasks: Ta
     <div className="console">
       <section className="cns-fr cns-left" aria-label="Standing">
         <div className="cns-rail">
-          <TileGuard name="SITREP"><div className="wall-cell"><SitrepBand compact /></div></TileGuard>
+          <TileGuard name="SITREP"><SitrepBand /></TileGuard>
           <TileGuard name="AGENDA"><AgendaPanel events={events} /></TileGuard>
-          <TileGuard name="CALENDAR"><MiniCalendar events={events} /></TileGuard>
-          <TileGuard name="HABITS"><HabitsPane /></TileGuard>
-          <TileGuard name="TRAINING"><TrainingTile events={events} /></TileGuard>
           <TileGuard name="DIRECTIVES"><DirectivesPanel tasks={tasks} setTasks={setTasks} /></TileGuard>
+          <TileGuard name="HABITS"><HabitsPane /></TileGuard>
+          <TileGuard name="CALENDAR"><MiniCalendar events={events} /></TileGuard>
+          <TileGuard name="TRAINING"><TrainingTile events={events} /></TileGuard>
           <TileGuard name="INBOX"><GmailPanel /></TileGuard>
         </div>
       </section>

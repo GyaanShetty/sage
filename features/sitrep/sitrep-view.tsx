@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, RefreshCw } from "lucide-react";
 import { Box, PageHead } from "@/components/page";
 import { Reactor } from "@/components/reactor";
 import { asArray } from "@/lib/as-array";
+import { TZ } from "@/lib/config";
 import { useLive } from "@/lib/live";
 import "./sitrep.css";
 
@@ -73,7 +74,7 @@ export function SitrepView() {
     <div className="pg sr">
       <PageHead
         title={!sitrep ? "Reading the board" : needs ? `${needs} ${needs === 1 ? "thing needs" : "things need"} you` : "All steady"}
-        facts={[sitrep && `${stale ? "Last read" : "Read"} at ${new Date(sitrep.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`, stale && "Not updating"]}
+        facts={[sitrep && `${stale ? "Last read" : "Read"} at ${new Date(sitrep.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ })}`, stale && "Not updating"]}
       >
         <button onClick={() => void load()} className="act" disabled={busy}>{busy ? <i className="spin-b" /> : <RefreshCw aria-hidden />} Read again</button>
       </PageHead>

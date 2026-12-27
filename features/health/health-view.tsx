@@ -1,20 +1,16 @@
 "use client";
 
-import { PageHead } from "@/components/page";
 import { useCallback, useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import {
-  Moon, Flame, HeartPulse, Footprints, Droplets, Dumbbell, Plus, Trash2, Loader2, Send, Sparkles, Target, TrendingUp, Scale,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Plus, RefreshCw, Send, Smartphone, Target, Trash2 } from "lucide-react";
+import { Box, PageHead } from "@/components/page";
+import { Rings, type Lit } from "@/components/rings";
+import { Standby } from "@/components/standby";
+import { TZ } from "@/lib/config";
 import "./health.css";
-import { TrainingPanel } from "./components/training-panel";
-import { StepsAuto } from "./components/steps-auto";
+import { FromPhone } from "./components/from-phone";
 import { ProgressPanel } from "./components/progress-panel";
 import { ReadinessPanel } from "./components/readiness-panel";
-import { TZ } from "@/lib/config";
-import { Acquiring } from "@/components/ui/acquiring";
-import { ShortcutRecipe } from "./components/shortcut-recipe";
+import { TrainingPanel } from "./components/training-panel";
 
 interface Day {
   day: string;
@@ -33,15 +29,21 @@ interface Data {
 }
 
 const WORKOUT_TYPES = ["Run", "Gym", "Walk", "Cycle", "Swim", "Yoga", "Sport", "Other"];
-/** His calendar day, not the browser's UTC offset — the server keys days in IST. */
-const IST_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
-const n0 = (v: number | null | undefined) => (v == null ? "—" : Math.round(v).toLocaleString());
-const n1 = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(1));
+/** The calendar day where they live, which is how the server files them. */
+const LOCAL_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
+const n0 = (v: number | null | undefined) => (v == null ? "–" : Math.round(v).toLocaleString("en-IN"));
+const n1 = (v: number | null | undefined) => (v == null ? "–" : v.toFixed(1));
+
+const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const CELLS = 40;
 
 export function HealthView() {
   const [d, setD] = useState<Data | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [phone, setPhone] = useState(false);
+  const [hot, setHot] = useState<number | null>(null);
   const [wo, setWo] = useState({ type: "Run", minutes: "", intensity: "moderate", kcal: "" });
   const [manual, setManual] = useState({ steps: "", sleepHours: "", activeKcal: "", restingHr: "", weightKg: "" });
   const [editGoals, setEditGoals] = useState(false);
@@ -58,16 +60,18 @@ export function HealthView() {
   useEffect(() => { load(); }, [load]);
 
   const post = async (body: Record<string, unknown>) => {
-    setBusy(true);
-    await fetch("/api/health", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+    setBusy(true); setNote(null);
+    const j = await fetch("/api/health", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => null);
     setBusy(false);
-    load();
+    if (!j?.ok) setNote("That did not save. Try it again.");
+    void load();
+    return Boolean(j?.ok);
   };
 
   const addWorkout = async () => {
     if (!wo.minutes) return;
-    await post({ entry: "workout", type: wo.type, minutes: Number(wo.minutes), intensity: wo.intensity, kcal: wo.kcal ? Number(wo.kcal) : null });
-    setWo({ type: "Run", minutes: "", intensity: "moderate", kcal: "" });
+    const ok = await post({ entry: "workout", type: wo.type, minutes: Number(wo.minutes), intensity: wo.intensity, kcal: wo.kcal ? Number(wo.kcal) : null });
+    if (ok) setWo({ type: "Run", minutes: "", intensity: "moderate", kcal: "" });
   };
   const delWorkout = async (id: string) => {
     setD((p) => (p ? { ...p, workouts: p.workouts.filter((w) => w.id !== id) } : p));
@@ -78,8 +82,7 @@ export function HealthView() {
     const body: Record<string, number> = {};
     for (const [k, v] of Object.entries(manual)) if (v !== "") body[k] = Number(v);
     if (!Object.keys(body).length) return;
-    await post(body);
-    setManual({ steps: "", sleepHours: "", activeKcal: "", restingHr: "", weightKg: "" });
+    if (await post(body)) setManual({ steps: "", sleepHours: "", activeKcal: "", restingHr: "", weightKg: "" });
   };
   const askCoach = async (q?: string) => {
     setCoachBusy(true); setCoachA(null);
@@ -92,180 +95,118 @@ export function HealthView() {
   };
   const saveGoals = async () => {
     if (!goalDraft) return;
-    setEditGoals(false);
-    await post({ entry: "goals", ...goalDraft });
+    if (await post({ entry: "goals", ...goalDraft })) setEditGoals(false);
   };
 
-  const g = d?.goals;
-  const t = d?.today;
-  const ringPct = (v: number | null | undefined, goal: number | undefined) =>
-    v == null || !goal ? 0 : Math.min(100, (v / goal) * 100);
+  const g = d?.goals, t = d?.today;
+  const today = !d ? [] : [
+    { name: "Steps", v: t?.steps ?? null, goal: d.goals.steps, says: n0(t?.steps), of: n0(d.goals.steps) },
+    { name: "Sleep", v: t?.sleepHours ?? null, goal: d.goals.sleepHours, says: t?.sleepHours == null ? "–" : `${n1(t.sleepHours)}h`, of: `${d.goals.sleepHours}h` },
+    { name: "Burned", v: t?.activeKcal ?? null, goal: d.goals.activeKcal, says: n0(t?.activeKcal), of: `${n0(d.goals.activeKcal)} kcal` },
+    { name: "Water", v: t?.waterMl ?? null, goal: d.goals.waterMl, says: n0(t?.waterMl), of: `${n0(d.goals.waterMl)} ml` },
+  ];
+  const met = today.filter((x) => x.v !== null && x.v >= x.goal).length;
 
   return (
-    <div className="pg hl">
-      <PageHead title={!d ? "Health" : t?.steps == null && t?.sleepHours == null ? "Nothing in for today yet" : [t?.steps != null && `${n0(t.steps)} steps`, t?.sleepHours != null && `${n1(t.sleepHours)}h slept`].filter(Boolean).join(", ")} facts={[!!d?.streak && `${d.streak} days running`, d && `${d.workoutsThisWeek} of ${d.goals.workoutsPerWeek} workouts this week`, !!d && d.sleepDebt > 0.5 && `${n1(d.sleepDebt)}h of sleep owed`]}>
-        <button onClick={() => { setGoalDraft(d?.goals ?? null); setEditGoals((x) => !x); }} className="act" aria-expanded={editGoals}><Target aria-hidden /> Goals</button>
+    <div className="pg hlt">
+      <PageHead
+        title={!d ? (loadError ? "Your health data could not be read" : "Reading your body") : t?.steps == null && t?.sleepHours == null ? "Nothing in for today yet" : [t?.steps != null && `${n0(t.steps)} steps`, t?.sleepHours != null && `${n1(t.sleepHours)}h slept`].filter(Boolean).join(", ")}
+        facts={[!!d?.streak && `${d.streak} days running`, d && `${d.workoutsThisWeek} of ${d.goals.workoutsPerWeek} workouts this week`, !!d && d.sleepDebt > 0.5 && `${n1(d.sleepDebt)}h of sleep owed`, note]}
+      >
+        <button onClick={() => setPhone((x) => !x)} className={`act${phone ? " on" : ""}`} aria-expanded={phone}><Smartphone aria-hidden /> Send from iPhone</button>
+        <button onClick={() => { setGoalDraft(d?.goals ?? null); setEditGoals((x) => !x); }} disabled={!d} className={`act${editGoals ? " on" : ""}`} aria-expanded={editGoals}><Target aria-hidden /> Goals</button>
       </PageHead>
 
-      {/* Collapsed by default. It is a reference, not a reading: it should be
-          findable on the page where the gap shows, without displacing the
-          numbers that are the reason to open the page at all. */}
-      <ShortcutRecipe />
-
-      {/* The state of the fetch belongs above the page, not buried under two
-          panels that load separately — a failure used to show two working
-          panels and no hint that the rest of the page was missing. */}
-      {!d && !loadError && <Acquiring label="BIOMETRICS" className="px-4" />}
-      {!d && loadError && (
-        <div className="hl-card">
-          <p className="hl-empty">{loadError}</p>
-          <button onClick={load} className="hl-quickask">Retry →</button>
-        </div>
+      {phone && <FromPhone />}
+      {editGoals && goalDraft && (
+        <Box title="What counts as a good day">
+          <form className="hlt-form" onSubmit={(e) => { e.preventDefault(); void saveGoals(); }}>
+            {([["steps", "Steps a day"], ["sleepHours", "Hours of sleep"], ["activeKcal", "Active kcal"], ["waterMl", "Water, ml"], ["workoutsPerWeek", "Workouts a week"]] as const).map(([k, label]) => (
+              <label key={k}><span>{label}</span><input className="fld" type="number" min={0} step="any" value={goalDraft[k]} onChange={(e) => setGoalDraft({ ...goalDraft, [k]: Number(e.target.value) })} /></label>
+            ))}
+            <button className="act go" disabled={busy}>Save goals</button>
+          </form>
+        </Box>
       )}
 
-      <ReadinessPanel />
-      <div className="pg-half"><TrainingPanel /><ProgressPanel /></div>
+      {!d && <Standby sight="gyro" title={loadError ? "The database did not answer" : "One moment"} actions={loadError && <button className="act go" onClick={() => void load()}><RefreshCw aria-hidden /> Try again</button>}>{loadError ?? "Thirty days of steps, sleep and training."}</Standby>}
 
-      {d && (
+      {d && g && (
         <>
-          {/* goals editor */}
-          {editGoals && goalDraft && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="hl-goals">
-              {([["steps", "Steps/day"], ["sleepHours", "Sleep (h)"], ["activeKcal", "Active kcal"], ["waterMl", "Water (ml)"], ["workoutsPerWeek", "Workouts/wk"]] as const).map(([k, label]) => (
-                <label key={k} className="hl-goalfield">
-                  <span>{label}</span>
-                  <input type="number" value={goalDraft[k]} onChange={(e) => setGoalDraft({ ...goalDraft, [k]: Number(e.target.value) })} />
-                </label>
-              ))}
-              <button onClick={saveGoals} className="act go">Save goals</button>
-            </motion.div>
-          )}
-
-          {/* today's rings */}
-          <div className="hl-rings">
-            <Ring icon={<Footprints className="size-4" />} label="Steps" value={n0(t?.steps)} sub={`/ ${n0(g?.steps)}`} pct={ringPct(t?.steps, g?.steps)} tint="var(--arc)" />
-            <Ring icon={<Moon className="size-4" />} label="Sleep" value={n1(t?.sleepHours)} sub={`/ ${g?.sleepHours}h`} pct={ringPct(t?.sleepHours, g?.sleepHours)} tint="#808080" />
-            <Ring icon={<Flame className="size-4" />} label="Active" value={n0(t?.activeKcal)} sub={`/ ${n0(g?.activeKcal)} kcal`} pct={ringPct(t?.activeKcal, g?.activeKcal)} tint="#b1b1b1" />
-            <Ring icon={<Droplets className="size-4" />} label="Water" value={n0(t?.waterMl)} sub={`/ ${n0(g?.waterMl)} ml`} pct={ringPct(t?.waterMl, g?.waterMl)} tint="#a2a2a2" />
-          </div>
-
-          <div className="hl-quickrow">
-            <button onClick={() => post({ waterMl: 250 })} disabled={busy} className="hl-quick"><Droplets className="size-3.5" /> +250ml</button>
-            <button onClick={() => post({ waterMl: 500 })} disabled={busy} className="hl-quick"><Droplets className="size-3.5" /> +500ml</button>
-            <span className="hl-quickmeta">
-              <HeartPulse className="size-3.5" /> RHR {n0(t?.restingHr)}
-              {d.sleepDebt > 0.5 && <em> · sleep debt {n1(d.sleepDebt)}h this week</em>}
-            </span>
-          </div>
-
-          {/* A single child in a two-column grid is a half-width card with a
-              hole beside it. */}
-          <StepsAuto loggedToday={t?.steps != null} />
-
-          {/* trends */}
-          <div className="hl-grid">
-            <div className="hl-card">
-              <div className="hl-cardhead"><TrendingUp className="size-3.5" /><h3>Steps, 30 days</h3><span className="hl-avg">avg {n0(d.averages.steps)}</span></div>
-              <Bars series={d.series} pick={(x) => x.steps} goal={g?.steps} tint="var(--arc)" />
-            </div>
-            <div className="hl-card">
-              <div className="hl-cardhead"><Moon className="size-3.5" /><h3>Sleep, 30 days</h3><span className="hl-avg">avg {n1(d.averages.sleepHours)}h</span></div>
-              <Bars series={d.series} pick={(x) => x.sleepHours} goal={g?.sleepHours} tint="#808080" />
-            </div>
-          </div>
-
-          {/* insight: does rest track with output? */}
-          {(d.correlations.sleepVsSolved || d.correlations.stepsVsSolved) && (
-            <div className="hl-corr">
-              <span className="lbl !text-[10.5px]">How your body tracks your output</span>
-              <div className="hl-corrrow">
-                {d.correlations.sleepVsSolved && <CorrChip label="Sleep → LeetCode solved" c={d.correlations.sleepVsSolved} />}
-                {d.correlations.stepsVsSolved && <CorrChip label="Steps → LeetCode solved" c={d.correlations.stepsVsSolved} />}
+          <div className="hlt-top">
+            <Box title="Today" n={`${met} of 4 goals met`}>
+              <Rings
+                hot={hot} label={today.map((x) => `${x.name} ${x.says} of ${x.of}`).join(", ")}
+                rings={today.map((x) => { const lit = x.v === null ? 0 : Math.round(Math.min(1, x.v / x.goal) * CELLS); return Array.from({ length: CELLS }, (_, i): Lit => (i < lit ? "on" : "none")); })}
+              >
+                <b>{t?.steps != null ? `${Math.min(999, Math.round((t.steps / g.steps) * 100))}%` : "–"}</b><span>steps</span>
+              </Rings>
+              <ol className="hlt-key">
+                {today.map((x, i) => <li key={x.name} onPointerEnter={() => setHot(i)} onPointerLeave={() => setHot(null)}><span>{x.name}</span><b>{x.says}</b><em>of {x.of}</em></li>)}
+                <li><span>Resting heart</span><b>{n0(t?.restingHr)}</b><em>bpm</em></li>
+              </ol>
+              <div className="hlt-water">
+                <button className="act" onClick={() => void post({ waterMl: 250 })} disabled={busy}><Plus aria-hidden /> 250 ml water</button>
+                <button className="act" onClick={() => void post({ waterMl: 500 })} disabled={busy}><Plus aria-hidden /> 500 ml</button>
               </div>
+            </Box>
+            <div className="pg-stack">
+              <ReadinessPanel />
+              <Box title="Steps, thirty days" n={d.averages.steps == null ? "none in yet" : `${n0(d.averages.steps)} on average`}><Bars series={d.series} pick={(x) => x.steps} goal={g.steps} /></Box>
+              <Box title="Sleep, thirty days" n={d.averages.sleepHours == null ? "none in yet" : `${n1(d.averages.sleepHours)}h on average`}><Bars series={d.series} pick={(x) => x.sleepHours} goal={g.sleepHours} /></Box>
+              <Box title="Log today by hand" n="fill in any of them">
+                <form className="hlt-form" onSubmit={(e) => { e.preventDefault(); void logManual(); }}>
+                  {([["steps", "Steps"], ["sleepHours", "Hours slept"], ["activeKcal", "Active kcal"], ["restingHr", "Resting heart"], ["weightKg", "Weight, kg"]] as const).map(([k, label]) => (
+                    <label key={k}><span>{label}</span><input className="fld" type="number" min={0} step="any" value={manual[k]} onChange={(e) => setManual({ ...manual, [k]: e.target.value })} /></label>
+                  ))}
+                  <button className="act go" disabled={busy || !Object.values(manual).some(Boolean)}><Plus aria-hidden /> Record</button>
+                </form>
+              </Box>
             </div>
-          )}
+            <div className="pg-stack">
+              <Box title="Log a workout" n={`${d.workoutsThisWeek} of ${g.workoutsPerWeek} this week`}>
+                <form className="hlt-form two" onSubmit={(e) => { e.preventDefault(); void addWorkout(); }}>
+                  <label><span>What</span><select className="fld" value={wo.type} onChange={(e) => setWo({ ...wo, type: e.target.value })}>{WORKOUT_TYPES.map((x) => <option key={x}>{x}</option>)}</select></label>
+                  <label><span>Minutes</span><input className="fld" type="number" min={1} value={wo.minutes} onChange={(e) => setWo({ ...wo, minutes: e.target.value })} /></label>
+                  <label><span>How hard</span><select className="fld" value={wo.intensity} onChange={(e) => setWo({ ...wo, intensity: e.target.value })}><option value="easy">Easy</option><option value="moderate">Moderate</option><option value="hard">Hard</option></select></label>
+                  <label><span>Kcal, if you know</span><input className="fld" type="number" min={0} value={wo.kcal} onChange={(e) => setWo({ ...wo, kcal: e.target.value })} /></label>
+                  <button className="act go" disabled={busy || !wo.minutes}><Plus aria-hidden /> Log it</button>
+                </form>
+                {d.workouts.length > 0 ? (
+                  <table className="hlt-tab hlt-wo"><tbody>
+                    {d.workouts.slice(0, 7).map((w) => (
+                      <tr key={w.id}>
+                        <td><i className={w.intensity} title={w.intensity} />{w.type}{w.source === "hevy" && <em>Hevy</em>}</td>
+                        <td className="n">{w.minutes ? `${w.minutes} min` : "–"}</td><td className="n">{DAY.format(new Date(`${w.day}T00:00:00Z`))}</td>
+                        {/* No delete on imported sessions: the next sync would put it straight back. */}
+                        <td className="n">{w.source === "manual" && <button onClick={() => void delWorkout(w.id)} aria-label={`Remove ${w.type} on ${w.day}`} title="Remove"><Trash2 aria-hidden /></button>}</td>
+                      </tr>
+                    ))}
+                  </tbody></table>
+                ) : <p className="hlt-note">Nothing logged yet.</p>}
+              </Box>
+            </div>
+          </div>
+
+          <div className="pg-half"><TrainingPanel /><ProgressPanel /></div>
 
           <div className="pg-half">
-          {/* workouts */}
-          <div className="hl-card">
-            <div className="hl-cardhead">
-              <Dumbbell className="size-3.5" /><h3>Workouts</h3>
-              <span className="hl-avg">{d.workoutsThisWeek} / {g?.workoutsPerWeek} this week</span>
-            </div>
-            <div className="hl-addform">
-              <select value={wo.type} onChange={(e) => setWo({ ...wo, type: e.target.value })}>
-                {WORKOUT_TYPES.map((x) => <option key={x} value={x}>{x}</option>)}
-              </select>
-              <input type="number" placeholder="Minutes" value={wo.minutes} onChange={(e) => setWo({ ...wo, minutes: e.target.value })} onKeyDown={(e) => e.key === "Enter" && addWorkout()} />
-              <select value={wo.intensity} onChange={(e) => setWo({ ...wo, intensity: e.target.value })}>
-                <option value="easy">easy</option><option value="moderate">moderate</option><option value="hard">hard</option>
-              </select>
-              <input type="number" placeholder="kcal (opt)" value={wo.kcal} onChange={(e) => setWo({ ...wo, kcal: e.target.value })} />
-              <button onClick={addWorkout} disabled={busy || !wo.minutes} className="act go"><Plus className="size-3.5" /> Log</button>
-            </div>
-            {d.workouts.length > 0 ? (
-              <div className="hl-wolist">
-                {d.workouts.slice(0, 12).map((w) => (
-                  <div key={w.id} className="hl-worow">
-                    <span className={cn("hl-wodot", w.intensity)} />
-                    <span className="hl-wotype">
-                      {w.type}
-                      {w.source === "hevy" && <em className="hl-wosrc">HEVY</em>}
-                    </span>
-                    <span className="hl-womin">{w.minutes ? `${w.minutes} min` : "—"}</span>
-                    <span className="hl-wokcal">{w.kcal ? `${w.kcal} kcal` : w.note ?? ""}</span>
-                    <span className="hl-woday">{w.day.slice(5)}</span>
-                    {/* No delete on imported sessions: the next sync would file
-                        it straight back, so the button would be a lie. */}
-                    {w.source === "manual" ? (
-                      <button onClick={() => delWorkout(w.id)} className="cc-del" title="Remove"><Trash2 className="size-3.5" /></button>
-                    ) : <span className="hl-wospacer" />}
-                  </div>
-                ))}
-              </div>
-            ) : <p className="hl-empty">No workouts logged yet.</p>}
-          </div>
-
-          {/* manual entry */}
-          <div className="hl-card">
-            <div className="hl-cardhead"><Scale className="size-3.5" /><h3>Log today</h3><span className="hl-avg">or post from an iPhone Shortcut</span></div>
-            <div className="hl-addform">
-              <input type="number" placeholder="Steps" value={manual.steps} onChange={(e) => setManual({ ...manual, steps: e.target.value })} />
-              <input type="number" step="0.1" placeholder="Sleep (h)" value={manual.sleepHours} onChange={(e) => setManual({ ...manual, sleepHours: e.target.value })} />
-              <input type="number" placeholder="Active kcal" value={manual.activeKcal} onChange={(e) => setManual({ ...manual, activeKcal: e.target.value })} />
-              <input type="number" placeholder="Resting HR" value={manual.restingHr} onChange={(e) => setManual({ ...manual, restingHr: e.target.value })} />
-              <input type="number" step="0.1" placeholder="Weight (kg)" value={manual.weightKg} onChange={(e) => setManual({ ...manual, weightKg: e.target.value })} onKeyDown={(e) => e.key === "Enter" && logManual()} />
-              <button onClick={logManual} disabled={busy} className="act go">{busy ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />} Record</button>
-            </div>
-            {/* One set of instructions, not two. The Daily Steps card above
-                carries the copyable URL; repeating a second, different endpoint
-                here only ever raised the question of which one was right. */}
-            <p className="hl-hint">
-              Rather not type it? Set up the Shortcut in <b>Daily Steps</b> above — the same
-              endpoint takes <code>steps</code>, <code>sleepHours</code>, <code>activeKcal</code>,{" "}
-              <code>restingHr</code> and <code>weightKg</code>.
-            </p>
-          </div>
-
-          </div>
-
-          {/* coach */}
-          <div className="hl-card">
-            <div className="hl-cardhead"><Sparkles className="size-3.5" /><h3>Ask the coach</h3></div>
-            <div className="hl-ask">
-              <input
-                value={coachQ} onChange={(e) => setCoachQ(e.target.value)}
-                placeholder="Ask about your body — 'am I sleeping enough?', 'why am I flat this week?'…"
-                onKeyDown={(e) => e.key === "Enter" && coachQ.trim() && askCoach()}
-              />
-              <button onClick={() => askCoach()} disabled={coachBusy || !coachQ.trim()} aria-label="Ask" className="act go icon">
-                {coachBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
-              </button>
-            </div>
-            <button onClick={() => askCoach("Give me my weekly health read and the one thing to fix")} disabled={coachBusy} className="hl-quickask">
-              {coachBusy ? "Thinking…" : "Get my weekly read →"}
-            </button>
-            {coachA && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="hl-answer">{coachA}</motion.div>}
+            <Box title="Ask the coach" n="reads the numbers above">
+              <form className="hlt-ask" onSubmit={(e) => { e.preventDefault(); if (coachQ.trim()) void askCoach(); }}>
+                <input className="fld" value={coachQ} onChange={(e) => setCoachQ(e.target.value)} placeholder="Am I sleeping enough?" aria-label="Ask the coach" />
+                <button className="act go icon" disabled={coachBusy || !coachQ.trim()} aria-label="Ask">{coachBusy ? <i className="spin-b" /> : <Send aria-hidden />}</button>
+                <button type="button" className="act" disabled={coachBusy} onClick={() => void askCoach("Give me my weekly health read and the one thing to fix")}>{coachBusy ? "Thinking" : "Read my week"}</button>
+              </form>
+              {coachA && <p className="hlt-answer">{coachA}</p>}
+            </Box>
+            <Box title="Does it show in your work?" n="against problems solved">
+              {d.correlations.sleepVsSolved || d.correlations.stepsVsSolved ? (
+                <ul className="hlt-corr">
+                  {d.correlations.sleepVsSolved && <Link label="Sleep" c={d.correlations.sleepVsSolved} />}
+                  {d.correlations.stepsVsSolved && <Link label="Steps" c={d.correlations.stepsVsSolved} />}
+                </ul>
+              ) : <p className="hlt-note">It takes a few days that have both a reading and a solved problem before this means anything.</p>}
+            </Box>
           </div>
         </>
       )}
@@ -273,73 +214,31 @@ export function HealthView() {
   );
 }
 
-function Ring({ icon, label, value, sub, pct, tint }: { icon: React.ReactNode; label: string; value: string; sub: string; pct: number; tint: string }) {
-  const r = 26, c = 2 * Math.PI * r;
-  return (
-    <div className="hl-ring">
-      <svg viewBox="0 0 64 64" className="hl-ringsvg">
-        <circle cx="32" cy="32" r={r} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="5" />
-        <circle
-          cx="32" cy="32" r={r} fill="none" stroke={tint} strokeWidth="5" strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)}
-          transform="rotate(-90 32 32)" style={{ transition: "stroke-dashoffset .6s ease" }}
-        />
-      </svg>
-      <div className="hl-ringtext">
-        <span className="hl-ringico" style={{ color: tint }}>{icon}</span>
-        <span className="hl-ringval">{value}</span>
-        <span className="hl-ringlbl">{label}</span>
-        <span className="hl-ringsub">{sub}</span>
-      </div>
-    </div>
-  );
-}
-
 /**
- * Bar strip over a continuous day axis — every one of the last `days` gets a
- * slot whether or not it reported, so gaps read as gaps instead of silently
- * stretching a couple of readings across the whole window.
+ * A slot for every one of the last thirty days whether or not it reported, so
+ * a gap reads as a gap instead of two readings stretched across the month.
  */
-function Bars({ series, pick, goal, tint, days = 30 }: { series: Day[]; pick: (d: Day) => number | null; goal?: number; tint: string; days?: number }) {
-  const byDay = new Map(series.map((d) => [d.day, d]));
-  const axis: { day: string; v: number | null }[] = [];
+function Bars({ series, pick, goal, days = 30 }: { series: Day[]; pick: (d: Day) => number | null; goal: number; days?: number }) {
+  const byDay = new Map(series.map((x) => [x.day, x]));
   const cursor = new Date();
   cursor.setDate(cursor.getDate() - (days - 1));
-  for (let i = 0; i < days; i++) {
-    const key = IST_DAY.format(cursor);
-    const row = byDay.get(key);
-    axis.push({ day: key, v: row ? pick(row) : null });
+  const axis = Array.from({ length: days }, () => {
+    const day = LOCAL_DAY.format(cursor);
+    const row = byDay.get(day);
     cursor.setDate(cursor.getDate() + 1);
-  }
-  const max = Math.max(goal ?? 0, ...axis.map((a) => a.v).filter((v): v is number => v != null), 1);
+    return { day, v: row ? pick(row) : null };
+  });
+  const max = Math.max(goal, ...axis.map((a) => a.v ?? 0), 1);
   return (
-    <div className="hl-bars">
-      {axis.map(({ day, v }) => {
-        const h = v == null ? 3 : Math.max(3, (v / max) * 100);
-        const hit = goal != null && v != null && v >= goal;
-        return (
-          <span
-            key={day}
-            className="hl-bar"
-            title={`${day}: ${v == null ? "no data" : v.toLocaleString()}`}
-            style={{ height: `${h}%`, background: v == null ? "rgba(255,255,255,.06)" : hit ? tint : "rgba(255,255,255,.28)" }}
-          />
-        );
-      })}
+    <div className="hlt-bars" style={{ ["--goal" as string]: `${(goal / max) * 100}%` }}>
+      {axis.map(({ day, v }) => <i key={day} title={`${DAY.format(new Date(`${day}T00:00:00Z`))}: ${v == null ? "nothing in" : v.toLocaleString("en-IN")}`} className={v == null ? "" : v >= goal ? "hit" : "some"} style={{ height: `${v == null ? 3 : Math.max(4, (v / max) * 100)}%` }} />)}
     </div>
   );
 }
 
-/** Correlation strength, phrased honestly — small samples say so. */
-function CorrChip({ label, c }: { label: string; c: { r: number; n: number } }) {
+/** How strong the link is, said plainly. A small sample says that it is one. */
+function Link({ label, c }: { label: string; c: Corr }) {
   const a = Math.abs(c.r);
-  const strength = a < 0.2 ? "no real link" : a < 0.4 ? "weak" : a < 0.6 ? "moderate" : "strong";
-  const dir = c.r >= 0 ? "positive" : "negative";
-  const weak = a < 0.2 || c.n < 10;
-  return (
-    <span className={cn("hl-corrchip", !weak && (c.r >= 0 ? "pos" : "neg"))}>
-      {label}: <b>{strength}{a >= 0.2 ? ` ${dir}` : ""}</b>
-      <i>r={c.r.toFixed(2)} · n={c.n}{c.n < 10 ? " (thin data)" : ""}</i>
-    </span>
-  );
+  const says = a < 0.2 ? "no real link" : `${a < 0.4 ? "a weak" : a < 0.6 ? "a fair" : "a strong"} link, ${c.r > 0 ? "more goes with more" : "more goes with fewer"}`;
+  return <li><b>{label}</b><span>{says}</span><i><u style={{ width: `${Math.round(a * 100)}%` }} /></i><em>{c.n} days{c.n < 10 ? ", too few to trust" : ""}</em></li>;
 }

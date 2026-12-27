@@ -1,39 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AsciiMark } from "@/components/ascii/mark";
-import { AsciiMeter } from "@/components/ascii/motifs";
+import { usePulse } from "@/features/pulse/use-pulse";
+import { OWNER, TZ } from "@/lib/config";
 import { sound } from "@/lib/sound";
+import { Engraving } from "./engraving";
+import { Reactor } from "./reactor";
+import { Scramble } from "./scramble";
+import "./boot.css";
 
-const LINES = [
-  "SAGE OS v0.2 — MISSION CONTROL",
-  "MEMORY CORE ............ ONLINE",
-  "KNOWLEDGE INDEX ........ ONLINE",
-  "MARKET FEEDS ........... LIVE",
-  "VOICE LINK ............. STANDBY",
-  // It has checked nothing yet. /pulse has.
-  "BOOT COMPLETE",
-];
-
-/** How long the finished wordmark holds before the dashboard comes up. */
-const HOLD_MS = 620;
+/** Together at 1.5, said at 1.7, gone by 2.9. */
+const BUILT_S = 1.5, SAID_MS = 1250, GONE_MS = 2900;
 
 /**
- * Cinematic cold-boot: terminal init lines, mark ignition, dissolve to the
- * dashboard. Once per session.
+ * Coming on. Once per session, and any key or click ends it.
  *
- * The screen ends when the wordmark has finished assembling AND the checks
- * have all printed — whichever lands last. It used to end on a timer that
- * knew nothing about either, so the mark was cut off mid-decrypt on a slow
- * frame and idled on a fast one. The animation finishing is the event.
+ * The reactor goes together, then it says hello and how things stand. That
+ * last line is the real reading from Pulse, the one the bar would have asked
+ * for anyway. If it has not come back in time the line is simply not there.
  */
 export function BootSequence() {
   const [show, setShow] = useState(false);
-  const [step, setStep] = useState(0);
-  const [markDone, setMarkDone] = useState(false);
-
-  const onSettled = useCallback(() => setMarkDone(true), []);
 
   useEffect(() => {
     try {
@@ -42,76 +30,42 @@ export function BootSequence() {
     } catch {}
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setShow(true);
-    // Power-up, a relay per check line, a riser, then the chime. On a cold
-    // load the page has not been touched, so this arms itself and fires on
-    // the first gesture instead of playing into a suspended context.
-    sound.intro(LINES.length);
+    // On a cold load the page has not been touched, so this arms itself and
+    // plays on the first gesture instead of into a suspended context.
+    sound.intro(6);
   }, []);
 
-  // The check lines, printing one after another.
-  useEffect(() => {
-    if (!show || step >= LINES.length) return;
-    const t = setTimeout(() => setStep((s) => s + 1), step === 0 ? 260 : 190);
-    return () => clearTimeout(t);
-  }, [show, step]);
+  return <AnimatePresence>{show && <Boot done={() => setShow(false)} />}</AnimatePresence>;
+}
 
-  // The exit, gated on both halves being finished.
-  useEffect(() => {
-    if (!show || !markDone || step < LINES.length) return;
-    const t = setTimeout(() => setShow(false), HOLD_MS);
-    return () => clearTimeout(t);
-  }, [show, markDone, step]);
+function Boot({ done }: { done: () => void }) {
+  const { pulse } = usePulse(0);
+  const [said, setSaid] = useState(false);
+  const now = new Date();
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: TZ }).format(now));
+  const hello = hour < 5 ? `Up late, ${OWNER}` : `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${OWNER}`;
 
-  const linesDone = step >= LINES.length;
+  useEffect(() => {
+    const a = setTimeout(() => setSaid(true), SAID_MS), b = setTimeout(done, GONE_MS);
+    window.addEventListener("keydown", done);
+    return () => { clearTimeout(a); clearTimeout(b); window.removeEventListener("keydown", done); };
+  }, [done]);
 
   return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          className="boot"
-          exit={{ opacity: 0, filter: "blur(6px)", scale: 1.04 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          // Clicking skips, for the tenth cold start of the day.
-          onClick={() => setShow(false)}
-          role="button"
-          tabIndex={0}
-          aria-label="Skip the start-up sequence"
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "Escape") setShow(false); }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {/* The wordmark assembles out of noise while the checks run — the
-                boot screen is the one place a decrypt effect is literally
-                what is happening. */}
-            <AsciiMark className={`boot-mark${markDone ? " is-set" : ""}`} onSettled={onSettled} />
-          </motion.div>
-          <div className="boot-lines">
-            {LINES.slice(0, step).map((l, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: i === step - 1 ? 1 : 0.45, y: 0 }}
-                className={`boot-line${i === LINES.length - 1 ? " ok" : ""}`}
-              >
-                {l}
-              </motion.div>
-            ))}
-          </div>
-          {/* Determinate — it counts real checks — so it gets the filled
-              meter rather than the indeterminate sweep. */}
-          <AsciiMeter
-            value={(step / LINES.length + (markDone ? 1 : 0)) / 2}
-            width={28}
-            className="boot-meter"
-          />
-          <div className={`boot-go${linesDone && markDone ? " on" : ""}`}>
-            {linesDone && markDone ? "OPENING MISSION CONTROL" : "STAND BY"}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <motion.div className="boot" onClick={done} role="status" aria-label="Starting" exit={{ opacity: 0 }} transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}>
+      <motion.div className="boot-far" exit={{ scale: 1.5 }} transition={{ duration: 0.6, ease: [0.4, 0, 1, 1] }}><Engraving wave={said} radius={0.32} narrow={0.47} /></motion.div>
+      <motion.div className="boot-core" exit={{ scale: 3.4 }} transition={{ duration: 0.55, ease: [0.5, 0, 0.9, 0.4] }}>
+        <Reactor build={BUILT_S} level={said ? 0.8 : 0.25} kick={said} />
+      </motion.div>
+      <div className="boot-say">
+        <b><Scramble text={said ? hello : ""} ms={420} /></b>
+        {said && (
+          <>
+            <span>{new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(now)}</span>
+            {pulse && <span className={pulse.lines.some((l) => l.state === "down") ? "bad" : undefined}>{pulse.headline}</span>}
+          </>
+        )}
+      </div>
+    </motion.div>
   );
 }

@@ -122,7 +122,7 @@ export function OutlookCard() {
           <div className="mt-2 space-y-0.5 font-mono text-[10.5px]">
             {probes.map((p) => (
               <p key={p.tenant} className={p.ok ? "text-[var(--up,#b7b7b7)]" : "text-subtle"}>
-                {p.ok ? "PASS" : "FAIL"} · {p.label}
+                {p.ok ? "Works" : "Failed"} · {p.label}
                 {!p.ok && p.code ? ` · ${p.code}` : ""}
               </p>
             ))}

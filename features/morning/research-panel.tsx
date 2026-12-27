@@ -205,7 +205,7 @@ export function ResearchPanel({ seed }: { seed?: string[] }) {
 
           {brief.sources.length > 0 && (
             <div className="mt-3">
-              <span className="lbl !text-[10.5px]">SOURCES</span>
+              <span className="lbl !text-[10.5px]">Sources</span>
               <div className="mt-1 flex flex-col gap-0.5">
                 {brief.sources.map((s) => (
                   <a

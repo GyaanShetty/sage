@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Box } from "@/components/page";
 
 /**
  * Readiness from training load, not from a vibe.
@@ -21,61 +20,42 @@ interface Readiness {
   verdict: string; advice: string;
 }
 
-const BAND_LABEL: Record<Readiness["band"], string> = {
-  "sweet-spot": "IN THE SWEET SPOT",
-  ramping: "RAMPING",
-  danger: "RAMPING HARD",
-  detraining: "BACKING OFF",
-  unknown: "NOT ENOUGH DATA",
+const BAND: Record<Readiness["band"], string> = {
+  "sweet-spot": "In the sweet spot", ramping: "Ramping", danger: "Ramping too hard", detraining: "Backing off", unknown: "Not enough data",
 };
+/** The scale runs from half the usual load to twice it. */
+const at = (ratio: number) => `${Math.max(0, Math.min(1, (ratio - 0.5) / 1.5)) * 100}%`;
 
 export function ReadinessPanel() {
   const [r, setR] = useState<Readiness | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/readiness").then((r) => r.json()).catch(() => null);
+    const j = await fetch("/api/readiness").then((x) => x.json()).catch(() => null);
     if (j?.ok) setR(j.data);
+    setFailed(!j?.ok);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  if (!r) return <div className="hl-card"><p className="hl-empty"><Loader2 className="inline size-3 animate-spin" /> reading your load…</p></div>;
-
-  // The ratio scale runs 0.5–2.0; the sweet spot is 0.8–1.3.
-  const pos = r.ratio === null ? null : Math.max(0, Math.min(1, (r.ratio - 0.5) / 1.5));
+  if (!r) return (
+    <Box title="Readiness" n={failed ? "not read" : undefined}>
+      <p className="hlt-note">{failed ? <>Your training load could not be read. <button className="act" onClick={() => void load()}>Try again</button></> : <><i className="spin-b" /> Reading your load</>}</p>
+    </Box>
+  );
 
   return (
-    <div className="hl-card">
-      <div className="hl-cardhead">
-        <Activity className="size-3.5" /><h3>READINESS</h3>
-        <span className={cn("hl-avg", `rd-${r.band}`)}>{BAND_LABEL[r.band]}</span>
+    <Box title="Readiness" n={BAND[r.band]} className={`rd rd-${r.band}`}>
+      <div className="rd-top">
+        {r.score !== null && <b className="rd-n">{r.score}</b>}
+        <div><p className="rd-say">{r.verdict}</p><p className="hlt-note">{r.advice}</p></div>
       </div>
-
-      {r.score !== null && (
-        <div className="rd-score">
-          <b>{r.score}</b>
-          <span>out of 100 — load and sleep together</span>
+      {r.ratio !== null && (
+        <div className="rd-scale" role="img" aria-label={`This week is ${r.ratio} times your usual load. Between 0.8 and 1.3 is the sweet spot.`}>
+          <i style={{ left: at(0.8), right: `calc(100% - ${at(1.3)})` }} /><u style={{ left: at(r.ratio) }} />
+          <span>half</span><span>usual load</span><span>double</span>
         </div>
       )}
-
-      {pos !== null && (
-        <>
-          <div className="rd-scale">
-            {/* The sweet spot drawn to scale, so the marker is read against it
-                rather than against an invented midpoint. */}
-            <span className="rd-sweet" style={{ left: `${((0.8 - 0.5) / 1.5) * 100}%`, width: `${((1.3 - 0.8) / 1.5) * 100}%` }} />
-            <span className={cn("rd-marker", `rd-${r.band}`)} style={{ left: `${pos * 100}%` }} />
-          </div>
-          <div className="rd-ticks"><span>0.5</span><span>1.0</span><span>1.5</span><span>2.0</span></div>
-        </>
-      )}
-
-      <p className="rd-verdict">{r.verdict}</p>
-      <p className="rd-advice">{r.advice}</p>
-
-      <p className="rd-foot">
-        Acute {r.acute} vs chronic {r.chronic} · {r.nights} night{r.nights === 1 ? "" : "s"} of sleep logged
-        {r.sleepDebt > 0 ? ` · ${r.sleepDebt}h down` : ""}
-      </p>
-    </div>
+      <p className="hlt-note">This week {r.acute}, usually {r.chronic}. {r.nights} night{r.nights === 1 ? "" : "s"} of sleep logged{r.sleepDebt > 0 ? `, ${r.sleepDebt}h short` : ""}.</p>
+    </Box>
   );
 }

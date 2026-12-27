@@ -53,14 +53,14 @@ export function ReviewView() {
       {cards === null && <div className="mb-load"><Loader2 className="size-5 animate-spin" /></div>}
 
       {cards && cards.length === 0 && (
-        <Standby title="All caught up">New cards come from your morning reading and your notes, once a day. Each one returns just before you would have forgotten it.</Standby>
+        <Standby sight="orbits" title="All caught up">New cards come from your morning reading and your notes, once a day. Each one returns just before you would have forgotten it.</Standby>
       )}
 
       {card && !finished && (
         <div className="rv-stage">
           <div className="rv-progress">{i + 1} / {cards.length}</div>
           <motion.button key={card.id} className="rv-card" onClick={() => setFlipped((f) => !f)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <span className="rv-src">{card.source.toUpperCase()}</span>
+            <span className="rv-src">{card.source}</span>
             <AnimatePresence mode="wait">
               {!flipped ? (
                 <motion.div key="f" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rv-face">
@@ -86,7 +86,7 @@ export function ReviewView() {
       )}
 
       {finished && cards.length > 0 && (
-        <Standby title={`${doneCount} card${doneCount === 1 ? "" : "s"} done`} actions={<button onClick={load} className="act">Check for more</button>}>They come back when they are due.</Standby>
+        <Standby sight="orbits" title={`${doneCount} card${doneCount === 1 ? "" : "s"} done`} actions={<button onClick={load} className="act">Check for more</button>}>They come back when they are due.</Standby>
       )}
     </div>
   );

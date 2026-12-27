@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { recoverFromStaleChunk, reportCrash } from "@/lib/crash";
 
 /**
@@ -28,25 +30,12 @@ export default function ShellError({
   }, [error]);
 
   return (
-    <section className="pane" style={{ margin: 12 }}>
-      <header className="pane-hd">
-        <span className="pane-t"><span className="pane-n">!!)</span>Page fault</span>
-        <span className="pane-s live">HELD</span>
-      </header>
-      <div className="pane-body" style={{ display: "grid", gap: 10, padding: 12 }}>
-        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, opacity: 0.75 }}>
-          This screen stopped rendering. The rest of SAGE is still running — the
-          fault was contained to this page.
-        </p>
-        <pre style={{ margin: 0, padding: 8, border: "1px solid var(--rule)", fontSize: 11, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-          {error.message || "No message."}
-          {error.digest ? `\n\ndigest ${error.digest}` : ""}
-        </pre>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className="pfm-go" onClick={reset}>RETRY</button>
-          <button className="pfm-go" onClick={() => window.location.reload()}>RELOAD</button>
-        </div>
-      </div>
-    </section>
+    <div className="pg">
+      <PageHead title="This page stopped" facts={["Only this one. Everything else is still running."]}>
+        <button className="act go" onClick={reset}>Try again</button>
+        <button className="act" onClick={() => window.location.reload()}>Reload SAGE</button>
+      </PageHead>
+      <Standby sight="gyro" title={error.message || "It gave no reason"}>{error.digest ? `Reference ${error.digest}. It has been written to the log.` : "It has been written to the log."}</Standby>
+    </div>
   );
 }

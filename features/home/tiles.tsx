@@ -402,10 +402,10 @@ function Cosmos() {
   const f = useFeed<{ title: string; url: string; explanation: string }>("/api/cosmos", { everyMs: 6 * 60 * 60_000 });
   if (!f.data) return <Blank>{f.loading ? "Asking NASA" : "NASA did not answer."}</Blank>;
   return (
-    <Link href="/cosmos" className="ph">
+    <a href={f.data.url} target="_blank" rel="noreferrer" className="ph">
       {/* eslint-disable-next-line @next/next/no-img-element -- NASA's own image host */}
       <img src={f.data.url} alt={f.data.title} /><span>{f.data.title}</span>
-    </Link>
+    </a>
   );
 }
 

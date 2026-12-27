@@ -129,7 +129,7 @@ export function EducationView() {
               className="h-9 w-40 border border-border-glass bg-transparent px-3 font-mono text-sm outline-none focus:border-border-glass-strong"
             />
             <datalist id="ed-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
-            <span className="hud-label">TARGET</span>
+            <span className="hud-label">Target</span>
             <Ladder level={-1} target={draft.target} onSet={(n) => setDraft((d) => ({ ...d, target: n }))} />
             <button
               onClick={add}
@@ -142,9 +142,9 @@ export function EducationView() {
         </div>
       )}
 
-      {skills === null && <Acquiring label="SKILL TREE" className="mt-8" />}
+      {skills === null && <Acquiring label="your skill tree" className="mt-8" />}
       {skills?.length === 0 && !adding && (
-        <Standby title="Nothing tracked yet" actions={["DSA", "DBMS", "Operating systems", "System design"].map((n) => (
+        <Standby sight="orbits" title="Nothing tracked yet" actions={["DSA", "DBMS", "Operating systems", "System design"].map((n) => (
           <button key={n} className="act" onClick={() => { setDraft({ name: n, category: "Core", target: 3 }); setAdding(true); }}>{n}</button>
         ))}>
           Say how well you know a thing and how well you mean to. SAGE keeps the gap in view, and tells you when one is going rusty.
@@ -196,8 +196,8 @@ export function EducationView() {
                     >
                       <span className="block truncate text-sm">{s.name}</span>
                       <span className="hud-label mt-0.5 block">
-                        {LEVELS[s.level].toUpperCase()}
-                        {s.target > s.level && ` → ${LEVELS[s.target].toUpperCase()}`}
+                        {LEVELS[s.level]}
+                        {s.target > s.level && ` → ${LEVELS[s.target].toLowerCase()}`}
                         {s.lastPractisedAt &&
                           ` · ${Math.floor((Date.now() - new Date(s.lastPractisedAt).getTime()) / 86_400_000)}D AGO`}
                       </span>

@@ -103,7 +103,6 @@ const SLIDE_DEADZONE = 0.004;
  */
 export function GestureNav() {
   const enabled = useShellStore((s) => s.gestureNav);
-  const setGestureNav = useShellStore((s) => s.setGestureNav);
   const router = useRouter();
   const pathname = usePathname();
   const pathRef = useRef(pathname);
@@ -421,7 +420,6 @@ export function GestureNav() {
     // closeWheel, so including it tore the camera down and restarted it on
     // every unrelated re-render. Held in a ref instead — the same fix
     // lib/live.ts already applies to its load function.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
 
   if (!enabled) return null;
@@ -435,10 +433,10 @@ export function GestureNav() {
       <div className={`gn-chip ${track}`}>
         <Hand className="size-3.5" />
         <span>
-          {track === "loading" ? "LOADING VISION MODEL…"
-            : track === "searching" ? "NO HAND IN FRAME"
-            : track === "tracking" ? (pointing ? "POINTING" : "TRACKING")
-            : "FAILED"}
+          {track === "loading" ? "Loading the hand model"
+            : track === "searching" ? "No hand in view"
+            : track === "tracking" ? (pointing ? "Pointing" : "Following")
+            : "Camera failed"}
         </span>
         <button className="gn-help" onClick={() => setLegend((v) => !v)} title="Gesture reference">?</button>
       </div>

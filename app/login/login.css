@@ -1,164 +1,23 @@
-/* The login screen, on the system palette.
-   Every colour here was a literal, written before --signal existed. On the
-   red palette that made this the one screen in the app still lit white — and
-   it is the first screen anyone sees, so it was the one setting the
-   expectation the rest of the app then broke. */
+/* The way in. */
+.lgn { position: relative; min-height: 100dvh; display: grid; place-items: center; overflow: hidden; background: var(--deep, #070708); }
+.lgn-far { position: absolute; inset: 0; }
+.lgn-far canvas { width: 100%; height: 100%; display: block; }
+.lgn-core { grid-area: 1 / 1; display: grid; place-items: center; transition: transform .42s cubic-bezier(.5, 0, .9, .4), opacity .42s; }
+.lgn-core > * { grid-area: 1 / 1; }
+.lgn-core canvas { width: 49vmin; height: 49vmin; display: block; }
+.lgn-core h1 { margin: 0; font: 600 clamp(20px, 4.2vmin, 38px)/1 var(--display, var(--mono)); letter-spacing: .02em; color: var(--ink); }
+.lgn.open .lgn-core { transform: scale(3.4); opacity: 0; }
 
-/* The access gate. Terminal maximalism: everything is type, nothing is an
-   image, and the whole page weighs almost nothing. */
-
-.lg-root {
-  position: relative;
-  min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
-  background:
-    radial-gradient(120% 80% at 50% 0%, var(--signal-faint), transparent 60%),
-    var(--background);
-}
-
-/* Faint horizontal sweep — CRT, not disco. */
-.lg-scan {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--signal-faint) 0px,
-    var(--signal-faint) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  mix-blend-mode: overlay;
-}
-.lg-vignette {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  /* Was 0.75 and swallowed the panel. The vignette is meant to frame the
-     form, not compete with it. */
-  background: radial-gradient(75% 65% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
-}
-
-/* Texture columns. Hidden on narrow screens, where they would crowd the form. */
-.lg-noise {
-  position: absolute; top: 50%; transform: translateY(-50%);
-  z-index: 0; pointer-events: none; user-select: none;
-  font-family: var(--mono); font-size: 11px; line-height: 1.45;
-  color: var(--signal-faint);
-  white-space: pre;
-  animation: lgDrift 14s ease-in-out infinite alternate;
-}
-.lg-noise-l { left: 4vw; }
-.lg-noise-r { right: 4vw; animation-delay: -7s; }
-@media (max-width: 900px) { .lg-noise { display: none; } }
-
-@keyframes lgDrift {
-  from { opacity: 0.5; transform: translateY(-52%); }
-  to   { opacity: 1;   transform: translateY(-48%); }
-}
-
-.lg-panel {
-  position: relative; z-index: 2;
-  animation: lgRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-  width: min(560px, 100%);
-  padding: 30px 26px 22px;
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
-  border: 1px solid var(--border-glass);
-  backdrop-filter: blur(18px);
-}
-
-/* Bracket corners, the same motif the HUD uses elsewhere. */
-.lg-corner { position: absolute; width: 14px; height: 14px; border: 1px solid var(--signal-dim); }
-.lg-corner.tl { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
-.lg-corner.tr { top: -1px; right: -1px; border-left: 0; border-bottom: 0; }
-.lg-corner.bl { bottom: -1px; left: -1px; border-right: 0; border-top: 0; }
-.lg-corner.br { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
-
-
-
-.lg-rule { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
-.lg-rule span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--border-glass-strong), transparent); }
-.lg-rule em {
-  font-style: normal; font-family: var(--mono);
-  font-size: 8.5px; letter-spacing: 3px; text-transform: uppercase;
-  color: var(--subtle); white-space: nowrap;
-}
-
-.lg-boot { margin-top: 18px; display: flex; flex-direction: column; gap: 3px; }
-.lg-bootline {
-  transition: opacity 0.25s ease;
-  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 1.4px;
-  color: var(--subtle);
-}
-.lg-bootline b { font-weight: 400; color: var(--live); opacity: 0.92; }
-
-.lg-field {
-  animation: lgShake 0.36s ease;
-  margin-top: 22px;
-  display: flex; align-items: center; gap: 10px;
-  border: 1px solid var(--border-glass);
-  background: var(--glass);
-  padding: 0 12px;
-  transition: border-color 0.18s ease;
-}
-.lg-field:focus-within { border-color: var(--signal); box-shadow: 0 0 24px var(--signal-faint); }
-.lg-field.err { border-color: var(--danger); }
-
-.lg-prompt { font-family: var(--mono); font-size: 10px; color: var(--live); animation: lgBlink 1.3s steps(1) infinite; }
-@keyframes lgBlink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.15; } }
-
-.lg-input {
-  flex: 1; min-width: 0; height: 46px;
-  background: transparent; border: 0; outline: none;
-  font-family: var(--mono); font-size: 13px; letter-spacing: 3px;
-  color: var(--foreground);
-}
-.lg-input::placeholder { color: var(--subtle); letter-spacing: 2px; }
-
-.lg-go {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 2px;
-  color: var(--background); background: var(--foreground);
-  border: 0; padding: 8px 14px; cursor: pointer;
-  transition: opacity 0.18s ease;
-}
-.lg-go:disabled { opacity: 0.25; cursor: default; }
-
-.lg-err {
-  margin-top: 10px;
-  font-family: var(--mono); font-size: 9.5px; letter-spacing: 1.2px;
-  color: var(--danger);
-}
-
-.lg-foot {
-  margin-top: 20px; padding-top: 12px;
-  border-top: 1px solid var(--border-glass);
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  font-family: var(--mono); font-size: 8px; letter-spacing: 1.6px;
-  color: var(--subtle);
-}
-.lg-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--subtle); opacity: 0.6; }
-
-@keyframes lgShake {
-  0%, 100% { transform: none; }
-  20% { transform: translateX(-9px); }
-  40% { transform: translateX(9px); }
-  70% { transform: translateX(-5px); }
-}
-
-@keyframes lgRise {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lg-noise, .lg-prompt { animation: none; }
-  /* Still ends visible — "no animation" must not mean "no panel". */
-  .lg-panel { animation: none; opacity: 1; transform: none; }
-}
-
-/* Passkey sign-in. Only rendered once one is registered — an unlock button
-   that cannot unlock anything is worse than no button at all. */
-.lg-passkey { display: block; width: 100%; margin-top: 12px; padding: 10px 12px; font-family: var(--mono); font-size: 10px; letter-spacing: 1.6px; color: var(--live); background: transparent; border: 1px solid var(--live-dim); border-radius: 6px; cursor: pointer; transition: background .15s, color .15s; }
-.lg-passkey:hover:not(:disabled) { background: color-mix(in srgb, var(--live) 12%, transparent); }
-.lg-passkey:disabled { opacity: .45; cursor: default; }
+.lgn-in { position: absolute; z-index: 1; bottom: calc(5vh + env(safe-area-inset-bottom, 0px)); left: 50%; translate: -50% 0; width: min(360px, calc(100vw - 32px)); display: grid; gap: 8px; padding: 14px; background: rgb(8 9 11 / .9); border: 1px solid var(--line-2); animation: lgn-up .5s cubic-bezier(.16, 1, .3, 1); transition: opacity .2s; }
+.lgn.open .lgn-in { opacity: 0; }
+.lgn-in label { font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
+.lgn-in > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.lgn-in .fld { height: 40px; font-size: 16px; letter-spacing: .12em; }
+.lgn-in .act { height: 40px; }
+.lgn-in .bad { animation: lgn-no .34s ease; }
+.lgn-in .bad .fld { border-color: var(--down); }
+.lgn-in p { margin: 0; font: 400 12.5px/1.5 var(--mono); color: var(--down); }
+@keyframes lgn-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes lgn-no { 20% { transform: translateX(-8px); } 45% { transform: translateX(7px); } 70% { transform: translateX(-4px); } }
+@media (max-aspect-ratio: 1/1) { .lgn { place-items: start center; } .lgn-far { height: 72dvh; inset: 0 0 auto; } .lgn-core { height: 72dvh; } .lgn-in { bottom: calc(9vh + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .lgn-in, .lgn-in .bad { animation: none; } .lgn-core { transition: none; } }

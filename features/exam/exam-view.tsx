@@ -139,7 +139,7 @@ export function ExamView() {
       <div className="pg-split">
       <div className="pg-stack">
       {!countdown && (
-        <Standby title="Clear ahead">Add a paper and its syllabus. SAGE sets five questions a night from it, marks your answers, and shows where the marks are going.</Standby>
+        <Standby sight="orbits" title="Clear ahead">Add a paper and its syllabus. SAGE sets five questions a night from it, marks your answers, and shows where the marks are going.</Standby>
       )}
       {countdown && (
         <section className={`ex-count ph-${countdown.phase}`}>

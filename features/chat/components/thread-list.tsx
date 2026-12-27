@@ -1,12 +1,11 @@
 "use client";
 
 import "@/components/page.css";
+import "../chat.css";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { ThreadRow } from "@/infrastructure/db/threads";
 
 export function ThreadList({ threads, activeId }: { threads: ThreadRow[]; activeId: string }) {
@@ -26,32 +25,15 @@ export function ThreadList({ threads, activeId }: { threads: ThreadRow[]; active
   };
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-[var(--rule-strong)]">
-      <div className="p-3">
-        <button onClick={newChat} disabled={creating} className="act go w-full">
-          {creating ? <i className="spin-b" /> : <Plus aria-hidden />} New chat
-        </button>
-      </div>
-      <nav className="flex-1 overflow-y-auto px-3 pb-3">
-        {threads.map((thread, i) => (
-          <motion.div
-            key={thread.id}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.02 }}
-          >
-            <Link
-              href={`/chat?t=${thread.id}`}
-              className={cn(
-                "block truncate border-l-2 px-3 py-1.5 text-[13px] transition-colors",
-                thread.id === activeId
-                  ? "border-[var(--signal)] bg-[var(--signal-faint)] text-foreground"
-                  : "border-transparent text-muted hover:border-[var(--rule-strong)] hover:text-foreground",
-              )}
-            >
-              {thread.title ?? "Untitled"}
-            </Link>
-          </motion.div>
+    <aside className="rt-side">
+      <button onClick={newChat} disabled={creating} className="act go">
+        {creating ? <i className="spin-b" /> : <Plus aria-hidden />} New chat
+      </button>
+      <nav aria-label="Past chats">
+        {threads.map((t) => (
+          <Link key={t.id} href={`/chat?t=${t.id}`} aria-current={t.id === activeId ? "page" : undefined} title={t.title ?? undefined}>
+            {t.title ?? "Untitled"}
+          </Link>
         ))}
       </nav>
     </aside>

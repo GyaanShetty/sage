@@ -38,21 +38,18 @@ export default function GlobalError({
       <body style={{ margin: 0, background: "#070708", color: "#e7e7ea", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
         <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24 }}>
           <div style={{ maxWidth: 560, width: "100%", border: "1px solid #26262b", background: "#0b0b0d" }}>
-            <div style={{ borderBottom: "1px solid #26262b", padding: "8px 12px", fontSize: 11, letterSpacing: ".14em", color: "#888888" }}>
-              SAGE · UNHANDLED FAULT
-            </div>
             <div style={{ padding: 16, display: "grid", gap: 12 }}>
-              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "#a2a2a2" }}>
-                SAGE stopped rendering. Nothing was lost — everything on the wall is
-                read from the server on load, so a reload restores it.
+              <h1 style={{ margin: 0, fontSize: 18, fontWeight: 400 }}>SAGE stopped</h1>
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "#a2a2a2" }}>
+                Nothing was lost. Everything is read from the server, so loading it again brings it back.
               </p>
-              <pre style={{ margin: 0, padding: 10, background: "#08080a", border: "1px solid #1c1c20", fontSize: 11, color: "#e7e7ea", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+              <pre style={{ margin: 0, padding: 10, background: "#08080a", border: "1px solid #1c1c20", fontSize: 12, color: "#e7e7ea", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                 {error.message || "No message."}
                 {error.digest ? `\n\ndigest ${error.digest}` : ""}
               </pre>
               <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={reset} style={btn}>RETRY</button>
-                <button onClick={() => window.location.assign("/dashboard")} style={btn}>DASHBOARD</button>
+                <button onClick={reset} style={btn}>Try again</button>
+                <button onClick={() => window.location.assign("/dashboard")} style={btn}>Dashboard</button>
               </div>
             </div>
           </div>
@@ -66,10 +63,9 @@ const btn: React.CSSProperties = {
   flex: 1,
   padding: "8px 12px",
   background: "transparent",
-  border: "1px solid #888888",
-  color: "#888888",
+  border: "1px solid #3a3a40",
+  color: "#e7e7ea",
   fontFamily: "inherit",
-  fontSize: 11,
-  letterSpacing: ".14em",
+  fontSize: 13,
   cursor: "pointer",
 };

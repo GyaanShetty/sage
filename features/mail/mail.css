@@ -2,17 +2,6 @@
    sitting above the raw text rather than replacing it. */
 
 .ml-dim { font-size: 12px; color: var(--subtle); padding: 10px 0; }
-.ml-empty { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--subtle); border: 1px dashed var(--border-glass); padding: 18px; margin-top: 14px; }
-
-.ml-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
-.ml-views { display: flex; border: 1px solid var(--border-glass); }
-.ml-view { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); background: none; border: 0; padding: 7px 11px; cursor: pointer; }
-.ml-view:hover { color: var(--foreground); }
-.ml-view.on { background: var(--glass-strong); color: var(--foreground); }
-
-.ml-search { flex: 1 1 240px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--border-glass); padding: 0 10px; color: var(--subtle); }
-.ml-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--foreground); font-size: 12.5px; padding: 8px 0; }
-.ml-search input::placeholder { color: var(--subtle); }
 
 .ml-list { margin-top: 12px; border-top: 1px solid var(--border-glass); }
 .ml-item { border-bottom: 1px solid var(--border-glass); }
@@ -72,10 +61,6 @@
 .ml-attico { display: flex; align-items: center; justify-content: center; height: 92px; background: var(--glass); color: var(--subtle); }
 .ml-attname { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-attsize { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); }
-
-/* The two mailboxes. Set apart from the view chips so the account you are in
-   is never mistaken for the filter you are in. */
-.ml-accts { margin-right: 10px; padding-right: 10px; border-right: 1px solid var(--rule); }
 
 /* Why you cannot reply, said in the place the reply box would have been. */
 .ml-noreply {

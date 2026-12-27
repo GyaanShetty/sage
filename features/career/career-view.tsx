@@ -35,10 +35,10 @@ interface Opp {
 
 /** Everything the strip needs to say about a mail, in the order it matters. */
 const KIND_META: Record<string, { label: string; color: string }> = {
-  deadline: { label: "DEADLINE", color: "#888888" },
-  interview: { label: "INTERVIEW", color: "#f4f5f7" },
-  form: { label: "FORM", color: "#959595" },
-  internship: { label: "INTERNSHIP", color: "#b4b4b4" },
+  deadline: { label: "Deadline", color: "#888888" },
+  interview: { label: "Interview", color: "#f4f5f7" },
+  form: { label: "Form", color: "#959595" },
+  internship: { label: "Internship", color: "#b4b4b4" },
 };
 
 
@@ -256,7 +256,7 @@ export function CareerView() {
               {STAGE_META[s].label}<span className="cc-count">{counts[si]}</span>
             </div>
             <div className="cc-cards">
-              {apps === null && <Acquiring label="APPLICATIONS" />}
+              {apps === null && <Acquiring label="your applications" />}
               {apps?.filter((a) => a.stage === s).map((a) => (
                 <div key={a.id} className="cc-card">
                   <div className="cc-cardtop" onClick={() => open(a)}>

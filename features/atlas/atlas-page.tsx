@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Anchor, CloudRain, Crosshair, Locate, Minus, Moon, Navigation, Plane, Plus, Route, Satellite, Search, Swords, Sun, TrafficCone, Waves, Wind, X, type LucideIcon,
+  Crosshair, Locate, Minus, Moon, Navigation, Plus, Search, Sun, X,
 } from "lucide-react";
 import { AtlasMap, type AtlasControls, type Ground, type Quake, type Storm } from "./atlas-map";
 import { isNight } from "./night";
@@ -30,18 +30,6 @@ const CITIES = [
   { zone: "Asia/Tokyo", lat: 35.6762, lon: 139.6503, label: "Tokyo" },
 ];
 
-const LAYERS: Record<string, { name: string; icon: LucideIcon }> = {
-  seismic: { name: "Earthquakes", icon: Waves },
-  storms: { name: "Cyclones", icon: Wind },
-  flights: { name: "Aircraft", icon: Plane },
-  sats: { name: "Satellites", icon: Satellite },
-  night: { name: "Night line", icon: Moon },
-  rain: { name: "Rain radar", icon: CloudRain },
-  air: { name: "Air routes", icon: Route },
-  trade: { name: "Trade lanes", icon: Anchor },
-  conflict: { name: "Conflicts", icon: Swords },
-  traffic: { name: "Traffic", icon: TrafficCone },
-};
 const GROUNDS: { key: Ground; name: string }[] = [
   { key: "streets", name: "Map" }, { key: "lights", name: "City lights" }, { key: "today", name: "From orbit" },
 ];
@@ -177,16 +165,12 @@ function Hud({ c, world, lost, now }: { c: AtlasControls; world: World | null; l
             ))}
           </div>
           <div className="wm-layers">
-            {Object.entries(LAYERS).map(([key, l]) => {
-              const on = c.layers.find((x) => x.key === key);
-              if (!on) return null;
-              return (
-                <button key={key} aria-pressed={on.on} onClick={() => c.toggle(key)}>
-                  <l.icon aria-hidden /><span>{l.name}</span>
-                  <em>{on.on && counts[key] != null ? counts[key]!.toLocaleString("en-IN") : on.on ? "on" : "off"}</em>
-                </button>
-              );
-            })}
+            {c.layers.map((l) => (
+              <button key={l.key} aria-pressed={l.on} onClick={() => c.toggle(l.key)}>
+                <l.icon aria-hidden /><span>{l.label}</span>
+                <em>{l.on && counts[l.key] != null ? counts[l.key]!.toLocaleString("en-IN") : l.on ? "on" : "off"}</em>
+              </button>
+            ))}
           </div>
         </section>
 

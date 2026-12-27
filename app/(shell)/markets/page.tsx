@@ -3,7 +3,7 @@ import { MarketsView } from "@/features/markets/components/markets-view";
 
 export const metadata: Metadata = {
   title: "Markets",
-  description: "Indices, holdings, crypto, FX and sector heat, on one Bloomberg-style wall.",
+  description: "Indices, holdings, crypto, FX and sector heat.",
 };
 
 export default function MarketsPage() {

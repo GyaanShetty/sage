@@ -1,10 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Dumbbell, Loader2, Upload } from "lucide-react";
-import { cn } from "@/lib/utils";
-import "@/features/dashboard/command.css";
-import { Acquiring } from "@/components/ui/acquiring";
+import { Upload } from "lucide-react";
 
 interface Summary {
   workouts: number;
@@ -22,7 +19,7 @@ const WINDOWS = [30, 90, 180];
 function volume(kg: number): string {
   if (kg >= 100_000) return `${(kg / 1000).toFixed(0)}t`;
   if (kg >= 10_000) return `${(kg / 1000).toFixed(1)}t`;
-  return `${kg.toLocaleString()}kg`;
+  return `${kg.toLocaleString("en-IN")}kg`;
 }
 
 export function TrainingPanel() {
@@ -49,7 +46,7 @@ export function TrainingPanel() {
     setBusy(false);
     setNote(
       j?.ok
-        ? `${j.data.parsed} workouts read — ${j.data.added} new, ${j.data.updated} updated.`
+        ? `${j.data.parsed} workouts read, ${j.data.added} new, ${j.data.updated} updated.`
         : j?.error ?? "That import failed.",
     );
     await load(days);
@@ -59,113 +56,44 @@ export function TrainingPanel() {
     setBusy(true); setNote(null);
     const j = await fetch("/api/health/hevy", { method: "POST" }).then((r) => r.json()).catch(() => null);
     setBusy(false);
-    setNote(j?.ok ? `Synced — ${j.data.added} new, ${j.data.updated} updated.` : j?.error ?? "Sync failed.");
+    setNote(j?.ok ? `Synced, ${j.data.added} new, ${j.data.updated} updated.` : j?.error ?? "Sync failed.");
     await load(days);
   };
 
+  const since = data?.lastAt ? Math.floor((Date.now() - new Date(data.lastAt).getTime()) / 86_400_000) : null;
   return (
-    <div className="mono-grid mt-4 grid-cols-1">
-      <div className="p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="hud-label flex items-center gap-2"><Dumbbell className="size-3.5" /> TRAINING</p>
-          <div className="ml-auto flex items-center gap-1 border border-border-glass">
-            {WINDOWS.map((w) => (
-              <button
-                key={w}
-                onClick={() => setDays(w)}
-                className={cn("hud-label px-2.5 py-1 transition-colors", days === w ? "bg-glass-strong !text-foreground" : "hover:!text-foreground")}
-              >
-                {w}D
-              </button>
-            ))}
-          </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".csv,text/csv"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";     // same file twice must still fire
-              if (f) void upload(f);
-            }}
-          />
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={busy}
-            title="Import a Hevy CSV export"
-            className="hud-label flex items-center gap-1.5 border border-border-glass px-2.5 py-1 transition-colors hover:border-border-glass-strong hover:!text-foreground disabled:opacity-40"
-          >
-            {busy ? <Loader2 className="size-3 animate-spin" /> : <Upload className="size-3" />} CSV
-          </button>
-          <button
-            onClick={sync}
-            disabled={busy}
-            title="Pull from the Hevy API (needs HEVY_API_KEY)"
-            className="hud-label border border-border-glass px-2.5 py-1 transition-colors hover:border-border-glass-strong hover:!text-foreground disabled:opacity-40"
-          >
-            SYNC
-          </button>
-        </div>
-
-        {note && <p className="mt-2 text-xs text-muted">{note}</p>}
-
-        {/* "Loading…" that never resolves is worse than an error: it looks
-            like the panel is still working. */}
-        {!data && !failed && <Acquiring label="TRAINING" className="mt-2" />}
-        {!data && failed && (
-          <p className="mt-3 text-sm text-subtle">
-            Couldn&apos;t read your training.{" "}
-            <button onClick={() => void load(days)} className="text-[var(--live)] underline-offset-2 hover:underline">Retry →</button>
-          </p>
-        )}
-        {data && data.workouts === 0 && (
-          <p className="mt-3 text-sm text-subtle">
-            No sessions in this window. Import a Hevy export (Hevy → Settings → Export Data)
-            or set HEVY_API_KEY to sync automatically.
-          </p>
-        )}
-
-        {data && data.workouts > 0 && (
-          <>
-            <div className="rp-stats mt-3">
-              <div className="rp-stat">
-                <div className="rp-stat-v num">{data.workouts}</div>
-                <div className="rp-stat-k">Sessions</div>
-                <div className="rp-stat-s">{data.perWeek}/week</div>
-              </div>
-              <div className="rp-stat">
-                <div className="rp-stat-v num">{volume(data.totalVolumeKg)}</div>
-                <div className="rp-stat-k">Volume moved</div>
-                <div className="rp-stat-s">weight × reps</div>
-              </div>
-              <div className="rp-stat">
-                <div className="rp-stat-v num">{Math.round(data.totalMinutes / 60)}h</div>
-                <div className="rp-stat-k">Under the bar</div>
-              </div>
-              <div className="rp-stat">
-                <div className="rp-stat-v num">
-                  {data.lastAt ? `${Math.floor((Date.now() - new Date(data.lastAt).getTime()) / 86_400_000)}d` : "—"}
-                </div>
-                <div className="rp-stat-k">Since last</div>
-              </div>
-            </div>
-
-            <p className="hud-label mt-4">MOST TRAINED · BEST SET</p>
-            <div className="mt-2 flex flex-col gap-1">
-              {data.topExercises.map((e) => (
-                <div key={e.name} className="flex items-baseline gap-3 text-[12px]">
-                  <span className="min-w-0 flex-1 truncate text-muted">{e.name}</span>
-                  <span className="font-mono text-[10.5px] tracking-wide text-subtle">{e.sets}×</span>
-                  <span className="font-mono text-[10.5px] text-[var(--live)]">
-                    {e.bestKg != null ? `${e.bestKg}kg` : "bw"}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
+    <section className="pg-box">
+      <div className="hlt-bar-h">
+        <h2>Training</h2>
+        <div className="pick">{WINDOWS.map((w) => <button key={w} aria-pressed={days === w} onClick={() => setDays(w)}>{w} days</button>)}</div>
+        <input
+          ref={fileRef} type="file" accept=".csv,text/csv" className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";     // same file twice must still fire
+            if (f) void upload(f);
+          }}
+        />
+        <button className="act" onClick={() => fileRef.current?.click()} disabled={busy} title="Hevy, Settings, Export data">{busy ? <i className="spin-b" /> : <Upload aria-hidden />} Hevy file</button>
+        <button className="act" onClick={sync} disabled={busy} title="Needs HEVY_API_KEY">Sync</button>
       </div>
-    </div>
+      {note && <p className="hlt-note" role="status">{note}</p>}
+      {!data && <p className="hlt-note">{failed ? <>Your training could not be read. <button className="act" onClick={() => void load(days)}>Try again</button></> : <><i className="spin-b" /> Reading your sessions</>}</p>}
+      {data?.workouts === 0 && <p className="hlt-note">No lifting in this window. Export your data from Hevy and add the file here, or set HEVY_API_KEY and it syncs by itself.</p>}
+      {data && data.workouts > 0 && (
+        <>
+          <dl className="hlt-figs">
+            <div><dd>{data.workouts}</dd><dt>sessions, {data.perWeek} a week</dt></div>
+            <div><dd>{volume(data.totalVolumeKg)}</dd><dt>moved</dt></div>
+            <div><dd>{Math.round(data.totalMinutes / 60)}h</dd><dt>training</dt></div>
+            <div><dd>{since === null ? "–" : since === 0 ? "today" : `${since}d`}</dd><dt>{since ? "since the last one" : "last one"}</dt></div>
+          </dl>
+          <table className="hlt-tab">
+            <thead><tr><th>Most trained</th><th className="n">Sets</th><th className="n">Best</th></tr></thead>
+            <tbody>{data.topExercises.map((e) => <tr key={e.name}><td>{e.name}</td><td className="n">{e.sets}</td><td className="n hi">{e.bestKg != null ? `${e.bestKg} kg` : "bodyweight"}</td></tr>)}</tbody>
+          </table>
+        </>
+      )}
+    </section>
   );
 }

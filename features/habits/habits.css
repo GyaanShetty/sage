@@ -1,49 +1,53 @@
-.hbt { padding: 28px clamp(16px, 3vw, 44px) 80px; max-width: 1360px; }
-.hbt-head { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; }
-.hbt-head h1 { margin: 0; font-size: clamp(30px, 4vw, 48px); font-weight: 500; letter-spacing: -0.025em; line-height: 1.05; }
-.hbt-head form { display: flex; gap: 8px; flex: 0 1 520px; }
-.hbt-head :is(input, select, button) { height: 42px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 400 14px/1 var(--mono); padding: 0 13px; }
-.hbt-head input { flex: 1; min-width: 0; }
-.hbt-head button { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: var(--deep); font-weight: 600; border-color: transparent; cursor: pointer; }
-.hbt-head button:disabled { opacity: 0.4; cursor: default; }
+.hbt-add { display: flex; gap: 8px; }
+.hbt-add input { width: 240px; }
+.hbt-err { margin: 0; font: 400 13px/1.5 var(--mono); color: var(--down); }
+.hbt-page { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: 14px; flex: 1; }
+.hbt-page .pg-stack { grid-template-rows: auto minmax(180px, 1fr); }
+.hbt-page .pg-stack > :last-child { display: grid; grid-template-rows: auto 1fr; }
+
+.hbt-key { list-style: none; margin: 12px 0 0; padding: 0; }
+.hbt-key li { display: grid; grid-template-columns: minmax(0, 1fr) 96px 40px; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font: 400 12px/1.4 var(--mono); color: var(--ink-2); }
+.hbt-key li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbt-key li i { height: 5px; background: repeating-linear-gradient(90deg, var(--line-2) 0 3px, transparent 3px 5px); }
+.hbt-key li u { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--arc) 0 3px, transparent 3px 5px); transition: width .5s cubic-bezier(.16, 1, .3, 1); }
+.hbt-key li b { font-weight: 400; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+
 .hbt-list { list-style: none; margin: 0; padding: 0; }
-.hbt-list li { display: grid; grid-template-columns: auto minmax(120px, 1fr) 92px 62px auto auto; gap: 20px; align-items: center; padding: 18px 0; border-top: 1px solid var(--line); }
-.hbt-tick { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--line-2); background: none; color: transparent; display: grid; place-items: center; cursor: pointer; transition: background-color 0.15s, transform 0.15s; }
-.hbt-tick svg { width: 20px; }
-.hbt-tick:hover { border-color: var(--ink); color: var(--ink-4); }
-.hbt-tick:active { transform: scale(0.92); }
-.hbt-tick.on { background: var(--ink); border-color: var(--ink); color: var(--deep); }
-.hbt-what b { display: block; font-size: 17px; font-weight: 600; }
-.hbt-what span, .hbt-run span { font-size: 13px; color: var(--ink-3); }
-.hbt-run b { display: block; font-size: 30px; font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
-.hbt-run.dim b { color: var(--ink-4); }
-.hbt-year { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; }
-.hbt-year button { padding: 0; border: 0; border-radius: 2px; background: var(--panel-hi); cursor: pointer; }
+.hbt-list li { display: grid; grid-template-columns: auto minmax(130px, 1fr) 104px 46px auto auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.hbt-list li:first-child { border-top: 0; padding-top: 2px; }
+.hbt-tick { width: 34px; height: 34px; border: 1px solid var(--line-2); background: none; color: transparent; display: grid; place-items: center; cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
+.hbt-tick svg { width: 17px; height: 17px; }
+.hbt-tick:hover { border-color: var(--arc); color: var(--arc-2); }
+.hbt-tick:active { transform: scale(.9); }
+.hbt-tick.on { background: var(--arc); border-color: var(--arc); color: var(--deep); }
+.hbt-tick:focus-visible, .hbt-year button:focus-visible, .hbt-x:focus-visible { outline: 1px solid var(--arc); outline-offset: 2px; }
+.hbt-what b { display: block; font: 400 14px/1.4 var(--mono); color: var(--ink); }
+.hbt-what span, .hbt-run span { font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.hbt-run b { display: block; font: 300 24px/1.1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.hbt-run.dim b { color: var(--muted); }
+.hbt-year { display: grid; grid-template-rows: repeat(7, 9px); grid-auto-flow: column; grid-auto-columns: 9px; gap: 2px; }
+.hbt-year button { padding: 0; border: 0; background: rgb(255 255 255 / .08); cursor: pointer; }
 .hbt-year button:hover:not(:disabled) { outline: 1px solid var(--ink-3); }
-.hbt-year button.on { background: var(--signal); }
-.hbt-year button:disabled { opacity: 0.3; cursor: default; }
-.hbt-x { border: 0; background: none; color: var(--ink-4); padding: 10px; cursor: pointer; border-radius: 8px; }
-.hbt-x:hover { color: var(--ink); background: var(--panel); }
-.hbt-note { color: var(--ink-3); max-width: 60ch; }
-.hbt-err { color: var(--down); }
-@media (max-width: 960px) {
-  .hbt-list li { grid-template-columns: auto 1fr auto auto; gap: 14px; }
+.hbt-year button.on { background: rgb(var(--arc-rgb) / .78); }
+.hbt-year button:disabled { opacity: .3; cursor: default; }
+.hbt-x { border: 0; background: none; color: var(--muted); padding: 8px; cursor: pointer; }
+.hbt-x svg { width: 15px; height: 15px; }
+.hbt-x:hover { color: var(--ink); }
+
+.hbt-wd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.hbt-wd div { display: grid; grid-template-rows: auto minmax(84px, 1fr) auto; align-items: end; gap: 6px; text-align: center; font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.hbt-wd b { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hbt-wd i { min-height: 2px; background: repeating-linear-gradient(0deg, rgb(var(--arc-rgb) / .34) 0 3px, transparent 3px 5px); }
+.hbt-wd i.top { background: repeating-linear-gradient(0deg, var(--arc) 0 3px, transparent 3px 5px); }
+
+html[data-look="field"] .hbt-tick { border-radius: 50%; }
+@media (max-width: 1180px) { .hbt-page { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .hbt-list li { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; }
   .hbt-run.dim { display: none; }
   .hbt-year { grid-column: 1 / -1; grid-row: 2; overflow: hidden; justify-content: end; }
-  .hbt-head form { flex: 1 1 100%; flex-wrap: wrap; }
-  .hbt-head input { flex: 1 1 100%; }
-  .hbt-head select { flex: 1; }
-}
-
-/* ── in the terminal ────────────────────────────────────────────────────────── */
-html[data-look="terminal"] .hbt { padding: 14px 16px 40px; max-width: none; font-variant-numeric: tabular-nums; }
-html[data-look="terminal"] .hbt-head { align-items: center; margin-bottom: 10px; } html[data-look="terminal"] .hbt-head h1 { font: 400 20px/1.2 var(--mono); letter-spacing: 0; }
-html[data-look="terminal"] .hbt-head :is(input, select, button) { height: 32px; border-radius: 0; font-size: 12px; } html[data-look="terminal"] .hbt-head button { background: none; color: var(--ink); border-color: var(--line-2); font-weight: 400; }
-html[data-look="terminal"] .hbt-list li { grid-template-columns: auto minmax(120px, 1fr) 100px 54px auto auto; gap: 14px; padding: 8px 0; }
-html[data-look="terminal"] .hbt-tick { width: 26px; height: 26px; border-width: 1px; border-radius: 0; } html[data-look="terminal"] .hbt-tick svg { width: 14px; }
-html[data-look="terminal"] .hbt-what b { font-size: 13px; font-weight: 400; } html[data-look="terminal"] :is(.hbt-what, .hbt-run) span { font: 400 10.5px/1.4 var(--mono); }
-html[data-look="terminal"] .hbt-run b { font: 300 20px/1.1 var(--mono); letter-spacing: 0; }
-html[data-look="terminal"] .hbt-year { grid-template-rows: repeat(7, 8px); grid-auto-columns: 8px; gap: 2px; } html[data-look="terminal"] .hbt-year button { border-radius: 0; } html[data-look="terminal"] .hbt-year button.on { background: var(--ink-2); }
-@media (max-width: 960px) {
-  html[data-look="terminal"] .hbt-list li { grid-template-columns: auto 1fr auto auto; } html[data-look="terminal"] .hbt-tick { width: 40px; height: 40px; }
+  .hbt-tick { width: 42px; height: 42px; }
+  .hbt-add { flex-wrap: wrap; width: 100%; }
+  .hbt-add input { flex: 1 1 100%; width: auto; }
+  .hbt-add select { flex: 1; }
 }

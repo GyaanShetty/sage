@@ -10,10 +10,9 @@
 /* Two columns, and the second drops under the first when there is no room. */
 .pg-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 14px; align-items: start; }
 .pg-half { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-.pg-stack { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.pg-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; align-content: start; }
 .pg [hidden] { display: none !important; }
 .pg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; align-items: stretch; }
-.pg-fill { flex: 1; display: grid; min-height: 0; }
 
 .pg-box { min-width: 0; border: 1px solid var(--line); background: var(--panel); padding: 12px 14px 14px; }
 .pg-box-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
@@ -50,12 +49,18 @@ textarea.fld { height: auto; padding: 9px 11px; resize: vertical; line-height: 1
 
 /* ── nothing here yet ────────────────────────────────────────────────────── */
 
-.stby { position: relative; flex: 1; min-height: 320px; display: grid; place-items: center; overflow: hidden; }
+.stby { font-family: var(--mono); position: relative; flex: 1; min-height: 320px; display: grid; place-items: center; overflow: hidden; }
 .stby canvas { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: radial-gradient(farthest-side, #000 60%, transparent); mask-image: radial-gradient(farthest-side, #000 60%, transparent); }
 .stby-in { position: relative; display: grid; justify-items: center; gap: 12px; max-width: 420px; padding: 24px; text-align: center; }
 .stby-in h2 { margin: 0; font: 400 17px/1.35 var(--mono); color: var(--ink); }
 .stby-in p { margin: 0; font: 400 12.5px/1.65 var(--mono); color: var(--muted); }
-.stby-do { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.stby-do { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; }
+.stby-do .act { max-width: 100%; height: auto; min-height: 32px; padding-block: 6px; white-space: normal; line-height: 1.4; }
+
+/* A page with little on it still uses the whole screen. */
+.pg > :is(.pg-split, .pg-half):has(.stby) { flex: 1; align-items: stretch; }
+.pg-stack:has(> .stby) { display: flex; flex-direction: column; }
+.waiting { margin: 0; display: flex; align-items: center; gap: 9px; padding: 8px 0; font: 400 12.5px/1.5 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1000px) { .pg-split, .pg-half { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
@@ -70,10 +75,6 @@ html[data-look="field"] :is(.pg-box, .act, .pick, .fld) { border-radius: 9px; }
 html[data-look="field"] .pick { overflow: hidden; }
 
 /* ── the older headings and buttons, drawn the same way ──────────────────── */
-main .sectitle { display: flex; align-items: baseline; gap: 12px; }
-main .sectitle :is(.sn, .line) { display: none; }
-main .sectitle h2 { flex: 1; margin: 0; font: 500 13px/1.4 var(--mono) !important; letter-spacing: 0; text-transform: none; color: var(--ink); }
-main .sectitle .tag { border: 0; padding: 0; background: none; font: 400 12px/1.4 var(--mono); letter-spacing: 0; color: var(--muted); }
 main .cc-btn {
   display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border: 1px solid var(--line-2); background: transparent;
   color: var(--ink-2); font: 400 12px/1 var(--mono); letter-spacing: 0; text-transform: none; cursor: pointer; transition: color .14s, border-color .14s, background .14s;
@@ -87,37 +88,44 @@ html:not([data-look="field"]) main.hud-grid :not(svg, svg *) { font-family: var(
 
 /* Pages that draw their own cards: flat, square, and in ordinary case. */
 main .pg :is(h1, h2, h3, h4, span, b, i, label, button, legend, div, text, th) { text-transform: none; }
+main .pg :is(.hud-label, .lbl) { font: 400 12px/1.4 var(--mono) !important; letter-spacing: 0; }
 html:not([data-look="field"]) main .pg :is(
-  .cal-day, .cp-panel, .cp-text, .cp-btn, .dj-card, .ex-panel, .ex-input, .ex-btn, .fy-panel, .fy-input, .fy-text, .hl-card, .hl-quick,
-  .hl-addform select, .hl-addform input, .hl-ask input, .hl-hint code, .dr-card, .mb-step, .mb-next, .pu-card, .pu-field select, .pu-field input,
+  .cal-day, .cp-panel, .cp-text, .cp-btn, .dj-card, .ex-panel, .ex-input, .ex-btn, .fy-panel, .fy-input, .fy-text,
+  .dr-card, .pu-card, .pu-field select, .pu-field input,
   .pu-btn, .pu-row input, .pu-code, .rs-main, .rs-attach, .rs-ask textarea, .rs-ask button, .pane
 ) { border-radius: 0; }
-main .pg :is(.cp-btn, .ex-btn, .pu-btn, .mb-next, .rs-attach, .hl-quick, .fy-btn) {
+main .pg :is(.cp-btn, .ex-btn, .pu-btn, .rs-attach) {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 0 13px; border: 1px solid var(--line-2); background: transparent; box-shadow: none;
   color: var(--ink-2); font: 400 12px/1.2 var(--mono); letter-spacing: 0; cursor: pointer; transition: color .14s, border-color .14s, background .14s;
 }
-main .pg :is(.cp-btn, .ex-btn, .pu-btn, .mb-next, .rs-attach, .hl-quick, .fy-btn):hover:not(:disabled) { color: var(--ink); border-color: var(--arc-2); background: var(--arc-4); }
-main .pg :is(.mb-next, .cp-btn.primary, .ex-btn.primary, .pu-btn.primary) { color: var(--arc); border-color: var(--arc-2); background: var(--arc-4); }
+main .pg :is(.cp-btn, .ex-btn, .pu-btn, .rs-attach):hover:not(:disabled) { color: var(--ink); border-color: var(--arc-2); background: var(--arc-4); }
+main .pg :is( .cp-btn.primary, .ex-btn.primary, .pu-btn.primary) { color: var(--arc); border-color: var(--arc-2); background: var(--arc-4); }
 
-/* A pane on a page is the same block as everything else on it. */
-main .pg .pane, main .pg .pane:has(.pane-s.live) { border: 1px solid var(--line); background: var(--panel); clip-path: none; box-shadow: none; }
-main .pg .pane-s.live { text-shadow: none; }
-main .pg .pane::before, main .pg .pane::after, main .pg .pane-chamfer, main .pg .pane-n { display: none; }
-main .pg .pane-hd { padding: 11px 14px 6px; background: none; border: 0; }
-main .pg .pane-t { font-size: 13px; line-height: 1.4; letter-spacing: 0; color: var(--ink); font-weight: 500; }
-main .pg .pane-s, main .pg .pane-s.live { margin-left: auto; font-size: 12px; line-height: 1.4; letter-spacing: 0; color: var(--muted); }
-main .pg .pane-s::before { display: none; }
-main .pg .pane-body { padding: 0 6px 10px; }
-main .pg .pane :is(.tstat-k, .ir-k, .ir-v, .ir-s, .dnt-l, .inst-stack-key span, .trow-k, .trow-v) { font-size: 12px; letter-spacing: 0; }
-main .pg .pane .ir-k { color: var(--ink-3); }
-main .pg .pane .tstat-v { font-size: 25px; }
+/* A pane on a page, or on the wall, is the same block as everything else on it. */
+main :is(.pg, .wall) .pane, main :is(.pg, .wall) .pane:has(.pane-s.live) { border: 1px solid var(--line); background: var(--panel); clip-path: none; box-shadow: none; }
+main :is(.pg, .wall) .pane-s.live { text-shadow: none; }
+main :is(.pg, .wall) .pane::before, main :is(.pg, .wall) .pane::after, main :is(.pg, .wall) .pane-chamfer, main :is(.pg, .wall) .pane-n { display: none; }
+main :is(.pg, .wall) .pane-hd { padding: 11px 14px 6px; background: none; border: 0; }
+main :is(.pg, .wall) .pane-t { font-size: 13px; line-height: 1.4; letter-spacing: 0; color: var(--ink); font-weight: 500; }
+main :is(.pg, .wall) .pane-s, main :is(.pg, .wall) .pane-s.live { margin-left: auto; font-size: 12px; line-height: 1.4; letter-spacing: 0; color: var(--muted); }
+main :is(.pg, .wall) .pane-s::before { display: none; }
+main :is(.pg, .wall) .pane-body { padding: 0 6px 10px; }
+main :is(.pg, .wall) .pane :is(.tstat-k, .ir-k, .ir-v, .ir-s, .dnt-l, .inst-stack-key span, .trow-k, .trow-v) { font-size: 12px; letter-spacing: 0; }
+main :is(.pg, .wall) .pane .ir-k { color: var(--ink-3); }
+main :is(.pg, .wall) .pane .tstat-v { font-size: 25px; }
 
 /* The magnify button took a gap in the title row that was only filled on
    hover. It sits over the row now, and the status steps aside for it. */
-main .pg .pane-hd { position: relative; }
-main .pg .pane-zoom { position: absolute; right: 8px; top: 50%; translate: 0 -40%; padding: 4px 6px; font-size: 13px; }
-main .pg .pane-zoom.pane-add { right: 32px; }
-main .pg .pane-zoom:focus-visible { opacity: 1; outline: 1px solid var(--arc); }
-main .pg .pane-s { transition: translate .16s var(--ease); }
-main .pg .pane:hover .pane-s, main .pg .pane:focus-within .pane-s { translate: -20px 0; }
-main .pg .pane:has(.pane-add):hover .pane-s { translate: -46px 0; }
+main :is(.pg, .wall) .pane-hd { position: relative; }
+main :is(.pg, .wall) .pane-zoom { position: absolute; right: 8px; top: 50%; translate: 0 -40%; padding: 4px 6px; font-size: 13px; }
+main :is(.pg, .wall) .pane-zoom.pane-add { right: 32px; }
+main :is(.pg, .wall) .pane-zoom:focus-visible { opacity: 1; outline: 1px solid var(--arc); }
+main :is(.pg, .wall) .pane-s { transition: translate .16s var(--ease); }
+main :is(.pg, .wall) .pane:hover .pane-s, main :is(.pg, .wall) .pane:focus-within .pane-s { translate: -20px 0; }
+main :is(.pg, .wall) .pane:has(.pane-add):hover .pane-s { translate: -46px 0; }
+
+.rings { position: relative; display: grid; place-items: center; width: 100%; max-width: 340px; aspect-ratio: 1; margin-inline: auto; }
+.rings canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rings-in { position: relative; display: grid; justify-items: center; gap: 2px; text-align: center; pointer-events: none; }
+.rings-in b { font: 300 34px/1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.rings-in span { font: 400 12px/1.4 var(--mono); color: var(--muted); }

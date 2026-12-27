@@ -132,7 +132,7 @@ export function AgentView() {
           <button className="act go" disabled={running || !task.trim()}>{running ? <i className="spin-b" /> : <Play aria-hidden />} {running ? "Working" : "Start"}</button>
         </form>
         {!trace.length && !running && !report && (
-          <Standby title="Ready" actions={SUGGEST.map((q) => <button key={q} className="act" onClick={() => { setTask(q); void run(q); }}>{q}</button>)}>
+          <Standby sight="gyro" title="Ready" actions={SUGGEST.map((q) => <button key={q} className="act" onClick={() => { setTask(q); void run(q); }}>{q}</button>)}>
             Ask a question that takes more than one search. Or try one of these.
           </Standby>
         )}
@@ -141,7 +141,7 @@ export function AgentView() {
         {(running || trace.length > 0) && (
           <div className="agent-trace">
             {running && shown === 0 && trace.length === 0 && (
-              <div className="atrace-step"><span className="ats-ic"><Loader2 className="size-3.5 animate-spin" /></span><span className="ats-tx">Thinking through the task…</span></div>
+              <div className="atrace-step"><span className="ats-ic"><Loader2 className="size-3.5 animate-spin" /></span><span className="ats-tx">Thinking it through</span></div>
             )}
             {trace.slice(0, shown).map((s, i) => (
               <div className={`atrace-step ${s.kind}`} key={i}>
@@ -159,10 +159,10 @@ export function AgentView() {
         {report && shown >= trace.length && (
           <div className="agent-report">
             <div className="ar-head">
-              REPORT
+              Report
               <button onClick={save} disabled={saved !== "idle"} className="ar-save">
                 {saved === "saved" ? <><Check className="size-3.5" /> Saved to workspace</>
-                  : saved === "saving" ? <><Loader2 className="size-3.5 animate-spin" /> Saving…</>
+                  : saved === "saving" ? <><Loader2 className="size-3.5 animate-spin" /> Saving</>
                   : saved === "error" ? <><Save className="size-3.5" /> Retry save</>
                   : <><Save className="size-3.5" /> Save as note</>}
               </button>
@@ -180,7 +180,7 @@ export function AgentView() {
                 {new Date(r.startedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
               </span>
               <span className="arun-goal">{r.goal}</span>
-              <span className={`arun-st${r.status === "done" ? " ok" : ""}`}>{r.status.toUpperCase()}</span>
+              <span className={`arun-st${r.status === "done" ? " ok" : ""}`}>{r.status === "done" ? "Done" : r.status === "failed" ? "Failed" : "Running"}</span>
             </button>
           ))}
         </Box>

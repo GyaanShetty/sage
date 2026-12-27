@@ -81,29 +81,6 @@ export function BarRows({ rows }: { rows: BarRow[] }) {
   );
 }
 
-/* ── ring gauge ───────────────────────────────────────────────────────────
-   A fraction of something bounded. Never used for an unbounded number, where
-   a ring implies a ceiling that does not exist. */
-export function Ring({
-  pct, label, value, tone = SIGNAL, size = 26,
-}: { pct: number; label: string; value: string; tone?: string; size?: number }) {
-  const r = 10, c = 2 * Math.PI * r;
-  const clamped = Math.max(0, Math.min(pct, 1));
-  return (
-    <div className="inst-ring">
-      <svg width={size} height={size} viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r={r} fill="none" stroke={GRID} strokeWidth="2.4" />
-        <circle
-          cx="12" cy="12" r={r} fill="none" stroke={tone} strokeWidth="2.4"
-          strokeDasharray={`${c * clamped} ${c}`} strokeLinecap="butt"
-          transform="rotate(-90 12 12)"
-        />
-      </svg>
-      <span className="ir-txt"><b>{value}</b><span>{label}</span></span>
-    </div>
-  );
-}
-
 /* ── waveform ─────────────────────────────────────────────────────────────
    A continuous trace. Used for signals that are genuinely continuous — a
    heart rate, a latency series — and not as a decorative squiggle. */
@@ -121,42 +98,6 @@ export function Wave({ data, height = 30, tone = DOWN }: { data: number[]; heigh
   );
 }
 
-/* ── segmented load bar ───────────────────────────────────────────────────
-   Discrete buckets, each one a period. Reads left-to-right as time. */
-export function Segments({
-  data, trail,
-}: { data: { v: number; state?: "ok" | "warm" | "hot" | "idle" }[]; trail?: string }) {
-  if (!data.length) return <Empty />;
-  const max = Math.max(...data.map((d) => d.v), 1);
-  const colour = { idle: GRID, ok: MARK, warm: SIGNAL, hot: DOWN } as const;
-  return (
-    <div className="inst-seg">
-      {data.map((d, i) => (
-        <i key={i} style={{ flex: Math.max(d.v / max, 0.12), background: colour[d.state ?? "ok"] }} />
-      ))}
-      {trail && <span className="seg-trail">{trail}</span>}
-    </div>
-  );
-}
-
-/* ── contribution matrix ──────────────────────────────────────────────────
-   Days as cells, intensity as luminance. Levels come from the source's own
-   thresholds where it has them — shading relative to a personal maximum makes
-   a quiet week look identical to a busy one. */
-export function Matrix({
-  cells, cols = 26,
-}: { cells: { level: number; title?: string }[]; cols?: number }) {
-  if (!cells.length) return <Empty />;
-  const shade = ["var(--rule)", "rgba(244,245,247,.18)", "rgba(244,245,247,.34)", "rgba(244,245,247,.58)", "var(--foreground)"];
-  return (
-    <div className="inst-matrix" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-      {cells.map((c, i) => (
-        <i key={i} title={c.title} style={{ background: shade[Math.max(0, Math.min(c.level, 4))] }} />
-      ))}
-    </div>
-  );
-}
-
 /* ── progress bar ─────────────────────────────────────────────────────────
    One bounded fraction with its ends labelled. */
 export function Progress({ pct, left, right }: { pct: number; left?: string; right?: string }) {
@@ -167,39 +108,6 @@ export function Progress({ pct, left, right }: { pct: number; left?: string; rig
         <span className="ip-ends"><span>{left}</span><span>{right}</span></span>
       )}
     </div>
-  );
-}
-
-/* ── node field ───────────────────────────────────────────────────────────
-   Nodes and the edges between them. Positions must come from real structure —
-   a random scatter is a screensaver, and one fake instrument discredits every
-   real one on the screen. */
-export function Nodes({
-  nodes, edges, height = 150,
-}: { nodes: { x: number; y: number; w?: number }[]; edges: [number, number][]; height?: number }) {
-  if (!nodes.length) return <Empty label="NO GRAPH" />;
-  return (
-    <svg className="inst inst-nodes" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ height }}>
-      {edges.map(([a, b], i) => {
-        const p = nodes[a], q = nodes[b];
-        if (!p || !q) return null;
-        return <line key={i} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={GRID} strokeWidth="0.3" vectorEffect="non-scaling-stroke" />;
-      })}
-      {nodes.map((n, i) => (
-        <circle key={i} cx={n.x} cy={n.y} r={Math.max(n.w ?? 0.6, 0.4)} fill={MARK} />
-      ))}
-    </svg>
-  );
-}
-
-/** Signed delta, coloured AND signed — the arrow does the work for anyone who
- *  cannot separate the two hues. */
-export function Delta({ pct }: { pct: number }) {
-  const up = pct >= 0;
-  return (
-    <span className={up ? "delta up" : "delta down"}>
-      {up ? "▲" : "▽"}{Math.abs(pct).toFixed(2)}%
-    </span>
   );
 }
 
@@ -424,7 +332,7 @@ export function Radial({
   const step = 360 / data.length;
 
   return (
-    <svg className="inst inst-radial" viewBox={`0 0 ${size} ${size}`} preserveAspectRatio="xMidYMid meet">
+    <svg className="inst inst-radial" viewBox={labels ? `${-size * 0.42} 0 ${size * 1.84} ${size}` : `0 0 ${size} ${size}`} preserveAspectRatio="xMidYMid meet">
       {/* Two rings for scale, so a long spoke can be read as a proportion
           rather than only compared with its neighbours. */}
       {[0.55, 1].map((f) => (
@@ -451,10 +359,11 @@ export function Radial({
       })}
 
       {labels?.map((l, i) => {
-        const p = polar(cx, cy, rMax + 6, spokeAngle(i, labels.length) + step / 2);
+        const p = polar(cx, cy, rMax + 5, spokeAngle(i, labels.length) + step / 2);
+        const side = p.x - cx;
         return (
-          <text key={i} x={p.x} y={p.y} fontSize={5.5} fill="var(--subtle)"
-            textAnchor="middle" dominantBaseline="middle">{l}</text>
+          <text key={i} x={p.x} y={p.y} fontSize={9.5} fill="var(--muted)"
+            textAnchor={Math.abs(side) < 8 ? "middle" : side > 0 ? "start" : "end"} dominantBaseline="middle">{l}</text>
         );
       })}
     </svg>

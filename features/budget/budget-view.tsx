@@ -310,13 +310,13 @@ export function BudgetView() {
       {err && <p className="bg-err" role="status">{err}</p>}
 
       {loaded && !reachable && (
-        <Standby title="The budget did not answer" actions={<button className="act" onClick={() => { setLoaded(false); void load(); }}><RefreshCw aria-hidden /> Try again</button>}>
+        <Standby sight="plotter" title="The budget did not answer" actions={<button className="act" onClick={() => { setLoaded(false); void load(); }}><RefreshCw aria-hidden /> Try again</button>}>
           The database took longer than twelve seconds. Your month is fine; it just could not be read.
         </Standby>
       )}
 
       {loaded && reachable && !plan && (
-        <Standby title="Start from your income" actions={
+        <Standby sight="plotter" title="Start from your income" actions={
           <form className="bg-start" onSubmit={(e) => { e.preventDefault(); void act("seed", { action: "seed", income: digits(income) }); }}>
             <input className="fld" inputMode="numeric" placeholder="Monthly income in rupees" value={income} onChange={(e) => setIncome(e.target.value)} aria-label="Monthly income" />
             <button className="act go" disabled={busy !== null || !digits(income)}>{busy === "seed" ? <i className="spin-b" /> : <Wand2 aria-hidden />} Make a plan</button>

@@ -1,10 +1,6 @@
 /* Exam mode — countdown and practice. Shares the command.css shell tokens. */
-
-.ex-wrap { max-width: 860px; margin: 0 auto; padding: 18px 16px 60px; display: flex; flex-direction: column; gap: 14px; }
-.ex-head h1 { font-size: 20px; font-weight: 300; letter-spacing: .5px; margin: 0 0 6px; }
-.ex-intro { font-size: 12.5px; line-height: 1.65; color: var(--muted); max-width: 64ch; margin: 0; }
 .ex-empty { font-size: 12.5px; color: var(--subtle); line-height: 1.7; margin: 0; }
-.ex-hint { font-size: 11px; color: var(--subtle); line-height: 1.6; margin: 0; }
+.ex-hint { font-size: 12px; color: var(--subtle); line-height: 1.6; margin: 0; }
 .ex-error { font-size: 12px; color: #9b9b9b; line-height: 1.6; margin: 0; }
 
 /* ── countdown ──────────────────────────────────────────────── */
@@ -13,29 +9,26 @@
 .ex-count.ph-test { border-left-color: #b1b1b1; }
 .ex-count.ph-build { border-left-color: var(--live); }
 .ex-count.ph-far, .ex-count.ph-past { border-left-color: var(--border-glass-strong); }
-.ex-num { display: flex; align-items: baseline; gap: 9px; }
-.ex-num b { font-size: 44px; font-weight: 200; line-height: 1; font-variant-numeric: tabular-nums; }
-.ex-num span { font-size: 13px; color: var(--muted); }
 .ex-headline { font-size: 13.5px; color: var(--foreground); margin: 2px 0 0; line-height: 1.5; }
 .ex-focus { font-size: 12.5px; line-height: 1.7; color: var(--muted); margin: 0; max-width: 64ch; }
-.ex-when { font-family: var(--mono); font-size: 10.5px; letter-spacing: .8px; color: var(--subtle); margin: 3px 0 0; }
+.ex-when { font-family: var(--mono); font-size: 12px; letter-spacing: .8px; color: var(--subtle); margin: 3px 0 0; }
 
 /* ── panels ─────────────────────────────────────────────────── */
 .ex-panel { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--border-glass); border-radius: 10px; background: var(--panel); padding: 13px; overflow: hidden; }
 .ex-panelhead { display: flex; align-items: center; gap: 9px; color: var(--muted); }
-.ex-panelhead h3 { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; font-weight: 500; color: var(--muted); margin: 0; }
-.ex-count-lbl { margin-left: auto; font-family: var(--mono); font-size: 10.5px; letter-spacing: .8px; color: var(--subtle); }
+.ex-panelhead h3 { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; font-weight: 500; color: var(--muted); margin: 0; }
+.ex-count-lbl { margin-left: auto; font-family: var(--mono); font-size: 12px; letter-spacing: .8px; color: var(--subtle); }
 
 /* ── questions ──────────────────────────────────────────────── */
 .ex-qlist { display: flex; flex-direction: column; gap: 8px; }
 .ex-q { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--border-glass); border-radius: 8px; background: var(--glass); padding: 12px; }
 .ex-q.done { opacity: .72; }
 .ex-qhead { display: flex; align-items: center; gap: 9px; }
-.ex-topic { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--subtle); }
-.ex-marks { margin-left: auto; font-family: var(--mono); font-size: 10.5px; letter-spacing: .8px; color: var(--subtle); border: 1px solid var(--border-glass); border-radius: 4px; padding: 2px 6px; }
+.ex-topic { font-family: var(--mono); font-size: 12px; color: var(--subtle); }
+.ex-marks { margin-left: auto; font-family: var(--mono); font-size: 12px; letter-spacing: .8px; color: var(--subtle); border: 1px solid var(--border-glass); border-radius: 4px; padding: 2px 6px; }
 .ex-qtext { font-size: 13.5px; line-height: 1.65; color: var(--foreground); margin: 0; }
 .ex-answer { font-size: 12.5px; line-height: 1.7; color: var(--muted); border-left: 2px solid var(--live-dim); padding-left: 11px; white-space: pre-wrap; }
-.ex-answer b { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; font-weight: 500; color: var(--subtle); margin-bottom: 4px; }
+.ex-answer b { display: block; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--subtle); margin-bottom: 4px; }
 
 /* ── papers ─────────────────────────────────────────────────── */
 .ex-list { display: flex; flex-direction: column; gap: 1px; }
@@ -43,7 +36,7 @@
 .ex-row:last-child { border-bottom: 0; }
 .ex-row.done { opacity: .45; text-decoration: line-through; }
 .ex-row b { font-weight: 500; }
-.ex-row span { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); }
+.ex-row span { font-family: var(--mono); font-size: 12px; color: var(--subtle); }
 .ex-row button { display: grid; place-items: center; background: none; border: 0; color: var(--muted); cursor: pointer; }
 .ex-row button:hover { color: var(--live); }
 .ex-row button:last-child:hover { color: #9b9b9b; }
@@ -55,7 +48,7 @@
 .ex-input::placeholder { color: var(--subtle); }
 
 .ex-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ex-btn { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); background: var(--glass); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: 6px; cursor: pointer; align-self: flex-start; }
+.ex-btn { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; color: var(--muted); background: var(--glass); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: 6px; cursor: pointer; align-self: flex-start; }
 .ex-btn:hover:not(:disabled) { color: var(--foreground); border-color: var(--live-dim); }
 .ex-btn:disabled { opacity: .45; cursor: default; }
 .ex-btn.go { color: var(--live); border-color: var(--live-dim); }
@@ -70,7 +63,7 @@
 .ex-awarded.good { color: var(--live); }
 .ex-awarded.ok { color: #b1b1b1; }
 .ex-awarded.bad { color: #9b9b9b; }
-.ex-block b { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; font-weight: 500; color: var(--subtle); margin-bottom: 5px; }
+.ex-block b { display: block; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--subtle); margin-bottom: 5px; }
 .ex-block ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
 .ex-block li { font-size: 12.5px; line-height: 1.6; color: var(--muted); }
 .ex-block.bad li { color: #bcbcbc; }
@@ -85,6 +78,6 @@
 .ex-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--live); }
 .ex-track i.ok { background: #b1b1b1; }
 .ex-track i.bad { background: #9b9b9b; }
-.ex-topic-row b { font-family: var(--mono); font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
-.ex-topic-row > i { font-style: normal; font-family: var(--mono); font-size: 10.5px; letter-spacing: .6px; color: var(--subtle); }
+.ex-topic-row b { font-family: var(--mono); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
+.ex-topic-row > i { font-style: normal; font-family: var(--mono); font-size: 12px; letter-spacing: .6px; color: var(--subtle); }
 @media (max-width: 560px) { .ex-topic-row { grid-template-columns: 1fr 60px; } .ex-track, .ex-topic-row > i { display: none; } }

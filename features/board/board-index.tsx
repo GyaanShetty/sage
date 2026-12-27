@@ -57,7 +57,7 @@ export function BoardIndex({ initial }: { initial: BoardSummary[] }) {
       {note && <p role="alert" style={{ color: "var(--down)", fontSize: 13 }}>{note}</p>}
 
       {!boards.length && (
-        <Standby title="An endless sheet of paper" actions={<button className="act go" onClick={() => void create()} disabled={busy}>Open the first one</button>}>
+        <Standby sight="plotter" title="An endless sheet of paper" actions={<button className="act go" onClick={() => void create()} disabled={busy}>Open the first one</button>}>
           It keeps everything you put down, and it never runs out of room.
         </Standby>
       )}

@@ -117,7 +117,7 @@ export function PortfolioView() {
       {adding && <AddHolding onAdd={add} />}
 
       {none && !adding && (
-        <Standby title="Add what you own" actions={doing}>
+        <Standby sight="plotter" title="Add what you own" actions={doing}>
           Shares and coins, with what you paid. From then on it is priced every minute, measured against the index, and the news about it is pulled out for you.
         </Standby>
       )}

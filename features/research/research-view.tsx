@@ -306,7 +306,7 @@ export function ResearchView() {
 
         <div className="rs-log">
           {messages.length === 0 && !streaming && (
-            <Standby title="Drop a folder of slides, a photo of a whiteboard, a paper" actions={<button className="act go" onClick={() => fileRef.current?.click()}>Choose files</button>}>
+            <Standby sight="plotter" title="Drop a folder of slides, a photo of a whiteboard, a paper" actions={<button className="act go" onClick={() => fileRef.current?.click()}>Choose files</button>}>
               Then ask across all of it. Big files are fine, and anything that can be stored but not read says so.
             </Standby>
           )}

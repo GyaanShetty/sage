@@ -1,5 +1,6 @@
 "use client";
 
+import { Pane } from "@/components/pane";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Play, RotateCcw } from "lucide-react";
 import { fmt } from "@/lib/config";
@@ -61,19 +62,13 @@ export function BriefBlock() {
   const rest = items ?? [];
 
   return (
-    <div className="cell brief-cell">
-      <div className="bh">
-        <span className="t">Debrief</span>
-        <span className="i">BRF</span>
-        <span className="r">{items ? String(items.length).padStart(2, "0") : "··"}</span>
-      </div>
-
+    <Pane title="Past briefs" status={items ? String(items.length) : "reading"} className="brief-cell">
       <button onClick={playToday} disabled={busy} className="brief-go">
         {busy ? <Loader2 className="size-3 animate-spin" /> : <Play className="size-3" />}
-        {busy ? "READING…" : "PLAY TODAY'S BRIEF"}
+        {busy ? "Reading" : "Play today's brief"}
       </button>
 
-      {items === null && <Acquiring label="BRIEF" />}
+      {items === null && <Acquiring label="the brief" />}
       {items?.length === 0 && <p className="brief-dim">No briefings recorded yet. The first one lands tomorrow morning.</p>}
 
       {/* Today's, with its date on it. Saying "nothing yet" is the honest
@@ -89,7 +84,7 @@ export function BriefBlock() {
         </>
       )}
       {today === null && items && items.length > 0 && (
-        <p className="brief-dim">Nothing recorded today yet — the morning brief lands at 07:00. Recent ones below.</p>
+        <p className="brief-dim">Nothing recorded today yet. The morning brief lands at 07:00.</p>
       )}
 
       {rest.length > 0 && (
@@ -111,6 +106,6 @@ export function BriefBlock() {
           })}
         </div>
       )}
-    </div>
+    </Pane>
   );
 }

@@ -298,7 +298,7 @@ export function MorningBlock() {
                   if (!list.length) return null;
                   return (
                     <div key={band} className="mb-mailsec">
-                      <span className={cn("mb-mailhead", band === "important" && "imp")}>{band === "important" ? "★ IMPORTANT" : "EVERYTHING ELSE"} · {list.length}</span>
+                      <span className={cn("mb-mailhead", band === "important" && "imp")}>{band === "important" ? "★ IMPORTANT" : "Everything else"} · {list.length}</span>
                       <div className="mb-list">
                         {list.map((e, i) => (
                           <a key={i} href={e.id ? `https://mail.google.com/mail/u/0/#inbox/${e.id}` : "https://mail.google.com/mail/u/0/#inbox"} target="_blank" rel="noreferrer" className="mb-item">
@@ -317,7 +317,7 @@ export function MorningBlock() {
 
           {!loading && step.kind === "feed" && (digest || digestLoading) && (
             <div className="mb-digest">
-              <span className="lbl !text-[10.5px]"><Newspaper className="inline size-3" /> WHAT {step.label.toUpperCase()} IS LEADING WITH</span>
+              <span className="lbl !text-[10.5px]"><Newspaper className="inline size-3" /> What {step.label} is leading with</span>
               {digestLoading && !digest && <p className="mb-digestwait">Reading the front page…</p>}
               {digest && (
                 <>
@@ -351,7 +351,7 @@ export function MorningBlock() {
                         <div className="mb-itemtext">
                           <div className="mb-title">{h.title}</div>
                           <div className="mb-snip">
-                            {h.published > 0 && new Date(h.published).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                            {h.published > 0 && new Date(h.published).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ })}
                             <span className="mb-artcue"> · {open ? "hide" : "AI summary"}</span>
                           </div>
                         </div>
@@ -374,7 +374,7 @@ export function MorningBlock() {
             <div className="mb-lc">
               {lc?.daily ? (
                 <a href={lc.daily.link} target="_blank" rel="noreferrer" className="mb-lccard">
-                  <span className="lbl !text-[10.5px]">DAILY CHALLENGE</span>
+                  <span className="lbl !text-[10.5px]">Daily challenge</span>
                   <div className="mb-lctitle">{lc.daily.title}</div>
                   <span className={`mb-diff ${lc.daily.difficulty.toLowerCase()}`}>{lc.daily.difficulty}</span>
                   <span className="mb-go">Open on LeetCode <ExternalLink className="size-3" /></span>
@@ -470,7 +470,7 @@ export function MorningBlock() {
 
                 {syn.actions.length > 0 && (
                   <div className="mb-synsec">
-                    <span className="lbl !text-[10.5px]">WHAT TO DO NEXT · ADD AS TASK OR AUTOMATE IT</span>
+                    <span className="lbl !text-[10.5px]">What to do next</span>
                     <div className="mb-synacts">
                       {syn.actions.map((a, i) => {
                         const auto = autos[a];

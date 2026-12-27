@@ -1,0 +1,10 @@
+.boot { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; background: var(--deep, #070708); cursor: pointer; }
+.boot > * { grid-area: 1 / 1; }
+.boot-far, .boot-far canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.boot-core, .boot-core canvas { width: min(56vmin, 560px); height: min(56vmin, 560px); display: block; }
+.boot-say { position: relative; display: grid; justify-items: center; gap: 6px; max-width: min(32vmin, 320px); text-align: center; font: 400 12px/1.5 var(--mono); color: var(--ink-3); }
+.boot-say b { font: 400 clamp(15px, 2.4vmin, 20px)/1.35 var(--mono); color: var(--ink); text-wrap: balance; }
+.boot-say .bad { color: var(--down); }
+.boot-say span { animation: boot-in .4s ease both; }
+@keyframes boot-in { from { opacity: 0; } }
+@media (max-width: 640px) { .boot-core, .boot-core canvas { width: 82vw; height: 82vw; } .boot-say { max-width: 46vw; } }

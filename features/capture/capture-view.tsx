@@ -240,7 +240,7 @@ export function CaptureView() {
   return (
     <div className="pg">
       <PageHead title={items ? `${items.length} thing${items.length === 1 ? "" : "s"} in there` : filed ? "Filed" : "Say it however it comes out"} facts={["Nothing is written until you have read the list."]} />
-      <div className="pg-half">
+      <div className="pg-half cp-both">
       {/* ── the input ─────────────────────────────────────────────── */}
       <section className="cp-panel">
         <textarea
@@ -249,7 +249,7 @@ export function CaptureView() {
           aria-label="What to capture"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Buy protein on the way back, remind me to call mum at eight, spent 340 at Blue Tokai, and I keep noticing I focus better before noon…"
+          placeholder="Buy protein on the way back, remind me to call mum at eight, spent 340 at Blue Tokai, and I keep noticing I focus better before noon"
         />
 
         {images.length > 0 && (
@@ -279,7 +279,7 @@ export function CaptureView() {
               </button>
             )
           ) : (
-            <span className="cp-nomic">No speech recognition in this browser — type it.</span>
+            <span className="cp-nomic">This browser cannot listen, so type it.</span>
           )}
 
           <label className="cp-btn">

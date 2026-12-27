@@ -37,6 +37,5 @@
 .hbp div { display: flex; gap: 1px; } .hbp i { width: 4px; height: 9px; background: var(--line); } .hbp i.on { background: var(--ink-2); }
 .hbp span { text-align: right; color: var(--ink-3); } .hbp .risk { color: var(--down); }
 .hbp-err { margin: 6px 0 0; color: var(--down); }
-@media (max-width: 1250px) { .cns-more { display: none; } }
 .wall :is(.nse, .hbp) { padding: 8px 12px; } .wall .hbp-err { padding: 0 12px; }
 @media (max-width: 899px) { .hbp li { min-height: 36px; } }

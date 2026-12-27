@@ -31,9 +31,9 @@ export default async function ChatPage({
     loadThreadMessages(thread.id),
   ]);
   return (
-    <div className="flex h-full">
+    <div className="rt-page">
       <ThreadList threads={threads} activeId={thread.id} />
-      <div className="min-w-0 flex-1">
+      <div className="rt-main">
         <ChatView
           key={thread.id}
           threadId={thread.id}

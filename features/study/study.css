@@ -205,10 +205,6 @@
 .sv-tr .up { color: var(--up); }
 .sv-tr .down { color: var(--down); }
 
-.st-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
-.st-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.st-legend i { width: 7px; height: 7px; display: inline-block; }
-
 @media (max-width: 900px) {
   .sv-th, .sv-tr { grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr)); }
   .sv-th span:nth-child(n + 6), .sv-tr span:nth-child(n + 6) { display: none; }

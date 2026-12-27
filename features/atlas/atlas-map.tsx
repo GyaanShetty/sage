@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Anchor, CloudRain, LocateFixed, Moon, Plane, Route, Satellite, Search, Swords, TrafficCone, Waves, Wind, X, type LucideIcon,
+} from "lucide-react";
 import { shareJson } from "@/lib/share";
 import "leaflet/dist/leaflet.css";
 import { AIR_CORRIDORS, CONFLICT_ZONES, TRADE_ROUTES, SAT_GROUPS, greatCircle } from "./data";
@@ -14,7 +17,7 @@ type L = typeof import("leaflet");
 type LMap = import("leaflet").Map;
 type LLayer = import("leaflet").LayerGroup;
 
-interface LayerDef { key: string; label: string; icon: string; on: boolean; live?: boolean }
+interface LayerDef { key: string; label: string; icon: LucideIcon; on: boolean }
 
 /** How far in the map will go. OpenStreetMap's standard raster serves to 19 —
  *  building level. The old cap of 12 was roughly "a city fits on screen", which
@@ -24,16 +27,16 @@ const MAX_ZOOM = 19;
 const HAS_TRAFFIC = !!process.env.NEXT_PUBLIC_TOMTOM_KEY;
 
 const INITIAL: LayerDef[] = [
-  { key: "flights", label: "FLIGHTS", icon: "✈", on: true, live: true },
-  { key: "air", label: "AIR ROUTES", icon: "✦", on: true },
-  { key: "sats", label: "SATELLITES", icon: "🛰", on: true, live: true },
-  { key: "rain", label: "RAIN RADAR", icon: "🌧", on: false, live: true },
-  { key: "trade", label: "TRADE LANES", icon: "⚓", on: true },
-  { key: "conflict", label: "CONFLICTS", icon: "⚔", on: true, live: true },
-  { key: "seismic", label: "SEISMIC", icon: "◈", on: false, live: true },
-  { key: "storms", label: "CYCLONES", icon: "◉", on: false, live: true },
-  { key: "night", label: "NIGHT", icon: "◐", on: false, live: true },
-  ...(HAS_TRAFFIC ? [{ key: "traffic", label: "TRAFFIC", icon: "🚦", on: false, live: true }] : []),
+  { key: "seismic", label: "Earthquakes", icon: Waves, on: false },
+  { key: "storms", label: "Cyclones", icon: Wind, on: false },
+  { key: "flights", label: "Aircraft", icon: Plane, on: true },
+  { key: "sats", label: "Satellites", icon: Satellite, on: true },
+  { key: "night", label: "Night line", icon: Moon, on: false },
+  { key: "rain", label: "Rain radar", icon: CloudRain, on: false },
+  { key: "air", label: "Air routes", icon: Route, on: true },
+  { key: "trade", label: "Trade lanes", icon: Anchor, on: true },
+  { key: "conflict", label: "Conflicts", icon: Swords, on: true },
+  ...(HAS_TRAFFIC ? [{ key: "traffic", label: "Traffic", icon: TrafficCone, on: false }] : []),
 ];
 
 /* The track colour. It was cyan; the name outlived the hue. */
@@ -83,27 +86,20 @@ export interface AtlasControls {
   news: { title: string; source: string; url: string }[];
   planes: number | null;
   sats: number | null;
-  failed: string | null;
+  failed: boolean;
 }
 
 /**
- * `compact` is the wall variant.
+ * The map, with two sets of controls.
  *
- * On its own page the toolbar is a stacked band above the map and that is
- * right — there is room, and the labels help. Inside a dashboard pane roughly
- * two hundred pixels tall the same band takes three quarters of the height
- * and the map becomes a strip: the controls end up covering the thing they
- * control, which is the exact failure the band was introduced to fix.
- *
- * So compact keeps every control and changes only how much room each takes:
- * layer chips lose their labels to `title`, the find field hides behind a
- * button and expands over the map only while it is being used, and the status
- * readouts move to the Pane header, which was already there saying "LIVE".
+ * Its own page passes `hud` and draws everything over a full-screen map. A pane
+ * on the wall is about two hundred pixels tall, so there the controls are one
+ * row of icons and the rest opens over the map only while it is being used.
  */
 export function AtlasMap({
-  lat = 20, lon = 40, onZoomOut, center, compact = false, zoom = 5, start, quakes, storms, hud,
+  lat = 20, lon = 40, onZoomOut, center, zoom = 5, start, quakes, storms, hud,
 }: {
-  lat?: number; lon?: number; onZoomOut?: () => void; center?: [number, number]; compact?: boolean; zoom?: number;
+  lat?: number; lon?: number; onZoomOut?: () => void; center?: [number, number]; zoom?: number;
   /** Layers on at the start, by key. Everything else starts off. */
   start?: string[];
   quakes?: Quake[]; storms?: Storm[];
@@ -128,7 +124,8 @@ export function AtlasMap({
   const [view, setView] = useState<AtlasControls["view"]>(null);
   const [counts, setCounts] = useState<{ planes: number | null; sats: number | null }>({ planes: null, sats: null });
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState("BOOTING ATLAS…");
+  const [broken, setBroken] = useState(false);
+  const [status, setStatus] = useState("Starting the map");
   const [conflictNews, setConflictNews] = useState<{ title: string; source: string; url: string }[]>([]);
   const [ticker, setTicker] = useState(0);
 
@@ -197,22 +194,22 @@ export function AtlasMap({
        * Everything below runs inside a promise nobody awaits, so any failure —
        * a bad import, a container with no size, Leaflet objecting to being
        * initialised twice — became an unhandled rejection and the status text
-       * simply sat on "BOOTING ATLAS…" forever. A map that fails silently is
+       * simply sat on its first message forever. A map that fails silently is
        * indistinguishable from a map that is merely slow, which is the worst
        * possible thing to debug.
        */
       try {
-      // Progressive boot states. "BOOTING ATLAS…" for ten seconds tells you
+      // Progressive boot states. its first message for ten seconds tells you
       // nothing about which of these steps is the slow or broken one.
-      setStatus("LOADING LEAFLET…");
+      setStatus("Loading the map");
       const mod = await import("leaflet");
-      setStatus("BUILDING MAP…");
+      setStatus("Drawing the map");
       // Leaflet's ESM build exposes the API on `default` in some bundlers and
       // at the top level in others; taking one and hoping is how this ends up
       // throwing "L.map is not a function" with no clue why.
       const L = ((mod as unknown as { default?: unknown }).default ?? mod) as unknown as L;
       if (disposed) return;
-      if (!elRef.current) { setStatus("MAP CONTAINER MISSING"); return; }
+      if (!elRef.current) { setBroken(true); return; }
       LRef.current = L;
       /*
        * scrollWheelZoom is off until the map is clicked.
@@ -305,9 +302,9 @@ export function AtlasMap({
       for (const d of first.current) if (d.on) groups.current[d.key].addTo(map);
 
       setReady(true);
-      setStatus("ATLAS ONLINE");
+      setStatus("");
       } catch (err) {
-        if (!disposed) setStatus(`MAP FAILED — ${(err as Error)?.message ?? "unknown"}`.slice(0, 80));
+        if (!disposed) { setBroken(true); setStatus("The map did not load"); console.warn("[atlas]", err); }
       }
     })();
 
@@ -702,139 +699,54 @@ export function AtlasMap({
           layers, toggle, ground, setGround, view, fly, zoom: (by) => mapRef.current?.setZoom(mapRef.current.getZoom() + by),
           query, setQuery, hits, seeking, pick, pending, placeName, setPlaceName, savePending: () => void savePending(), dropPending,
           places, pinned, setPinned, route, geo: geoState, accuracy: position?.accuracy ?? null, centreOnMe: position ? centreOnMe : null,
-          news: conflictNews, planes: counts.planes, sats: counts.sats, failed: ready ? null : status.startsWith("MAP ") ? status : null,
+          news: conflictNews, planes: counts.planes, sats: counts.sats, failed: broken,
         })}
       </div>
     );
   }
 
+  // On the wall: one row of controls over the map, and everything else on call.
   return (
-    <div className={`atlas${compact ? " is-compact" : ""}`}>
-      <div className="atlas-map" ref={elRef} />
-      {/**
-        * The toolbar sits ABOVE the map, not on it.
-        *
-        * It used to be `position: absolute` over the tiles, inset far enough
-        * to clear the side rails — which meant the controls covered the thing
-        * they control, and the map had to be tall enough to have room to
-        * spare. Out of the way, the map gets all its space back.
-        */}
-      <div className="atlas-toolbar">
-        <div className="rail atlas-id">
-          <span className="sig-dot on" />
-          <span className="sig">ATLAS</span>
-          <span className="k">{status}</span>
-          <span className="sep" />
-          {/* Leaflet's own attribution control is off, and the OSM tile policy
-              requires credit — so it lives in the chrome instead. */}
-          <a className="atlas-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OSM</a>
-          <span className="sep" />
-          {/* Position state, said plainly — "denied" is actionable, a missing
-              dot is not. */}
-          <span className="k">POS</span>
-          <span className={geoState === "live" ? "sig" : "v"}>
-            {geoState === "live" && position ? `±${Math.round(position.accuracy)}M` :
-             geoState === "denied" ? "BLOCKED" :
-             geoState === "locating" ? "ACQUIRING" : "OFF"}
-          </span>
-          {position && (
-            <button className="atlas-chip" onClick={centreOnMe} title="Centre on my position">◎ ME</button>
-          )}
-        </div>
-
-        {/* Find a place. Right-click adds where you already are; this is the
-            other half — getting somewhere you have not found yet. */}
-        {!pending && (compact ? findOpen : true) && (
-          <div className="rail atlas-find">
-            <span className="k">FIND</span>
-            <input
-              className="atlas-name"
-              value={query}
-              placeholder="SEARCH A PLACE, ADDRESS OR LANDMARK"
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Escape") { setQuery(""); setHits([]); } }}
-            />
-            {seeking && <span className="k">…</span>}
-            {query && <button className="atlas-chip" onClick={() => { setQuery(""); setHits([]); }}>CLEAR</button>}
-            {!query && <span className="atlas-hint">OR RIGHT-CLICK THE MAP TO SAVE A SPOT</span>}
-            {compact && <button className="atlas-chip" onClick={() => { setFindOpen(false); setQuery(""); setHits([]); }}>✕</button>}
-          </div>
-        )}
-
-        {hits.length > 0 && (
-          <div className="atlas-hits">
-            {hits.map((h, i) => (
-              <button
-                key={i}
-                className="atlas-hit"
-                onClick={() => pick(h)}
-              >
-                <span className="ah-n">{String(i + 1).padStart(2, "0")}</span>
-                <span className="ah-t">{h.name}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="atlas-layers">
-          {compact && !findOpen && (
-            <button className="atlas-chip" onClick={() => setFindOpen(true)} title="Find a place">
-              <span className="ac-ic">⌕</span><span className="ac-lb">FIND</span>
-            </button>
-          )}
-          {layers.map((l) => (
-            <button
-              key={l.key}
-              className={`atlas-chip${l.on ? " on" : ""}`}
-              onClick={() => toggle(l.key)}
-              title={l.label}
-            >
-              <span className="ac-ic">{l.icon}</span><span className="ac-lb">{l.label}</span>{l.live && <span className="ac-live" />}
-            </button>
-          ))}
-        </div>
-
-        {/* Naming a spot happens in the toolbar, not in a modal over the map —
-            he needs to see where he clicked while he names it. */}
-        {pending && (
-          <div className="rail">
-            <span className="sig">NEW PLACE</span>
-            <span className="v">{pending.lat.toFixed(4)}, {pending.lon.toFixed(4)}</span>
-            <input
-              className="atlas-name"
-              autoFocus
-              value={placeName}
-              placeholder="NAME IT — GYM, HOME, OFFICE"
-              onChange={(e) => setPlaceName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void savePending();
-                if (e.key === "Escape") dropPending();
-              }}
-            />
-            <button className="atlas-chip on" onClick={() => void savePending()} disabled={!placeName.trim()}>SAVE</button>
-            <button className="atlas-chip" onClick={dropPending}>CANCEL</button>
-          </div>
-        )}
-
-        {route && (
-          <div className="rail">
-            <span className="sig">ROUTE</span>
-            <span className="v">{route.name.toUpperCase()}</span>
-            <span className="sep" />
-            <span className="v">{(route.meters / 1000).toFixed(1)} KM</span>
-            <span className="v">{Math.round(route.seconds / 60)} MIN</span>
-            {/* Say which kind of route this is. A schedule-driven one appears
-                on its own and should not look like something he asked for. */}
-            <span className="k">{pinned ? "REQUESTED" : "SCHEDULED"}</span>
-            {pinned && <button className="atlas-chip" onClick={() => setPinned(null)}>CLEAR</button>}
-          </div>
-        )}
+    <div className="atlas atlas-wall">
+      <div className="atlas-bar">
+        <button onClick={() => { setFindOpen((v) => !v); setQuery(""); setHits([]); }} aria-expanded={findOpen} title="Find a place"><Search aria-hidden /> Find</button>
+        {position && <button onClick={centreOnMe} title={`Go to where you are, within ${Math.round(position.accuracy)} m`} aria-label="Go to where you are"><LocateFixed aria-hidden /></button>}
+        {layers.map((l) => <button key={l.key} aria-pressed={l.on} onClick={() => toggle(l.key)} title={l.label} aria-label={l.label}><l.icon aria-hidden /></button>)}
+        <span role="status">{ready ? "" : status}</span>
+        {/* Leaflet's own credit line is off, and the tiles are free on the condition that this is here. */}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
       </div>
+      <div className="atlas-map" ref={elRef} />
+      {(findOpen || pending || route) && (
+        <div className="atlas-over">
+          {findOpen && !pending && (
+            <div>
+              <input autoFocus value={query} placeholder="A place, address or landmark" aria-label="Find a place" onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Escape") { setFindOpen(false); setQuery(""); setHits([]); } }} />
+              {seeking && <i className="spin-b" aria-hidden />}
+              <button onClick={() => { setFindOpen(false); setQuery(""); setHits([]); }} aria-label="Close"><X aria-hidden /></button>
+            </div>
+          )}
+          {hits.map((h, i) => <button key={i} className="hit" onClick={() => { pick(h); setFindOpen(false); }}>{h.name}</button>)}
+          {/* Named here and not in a dialog: he needs to see where he clicked while he names it. */}
+          {pending && (
+            <div>
+              <input autoFocus value={placeName} placeholder="Name it: gym, home, office" aria-label="Name this place" onChange={(e) => setPlaceName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") void savePending(); if (e.key === "Escape") dropPending(); }} />
+              <button onClick={() => void savePending()} disabled={!placeName.trim()}>Save</button>
+              <button onClick={dropPending}>Cancel</button>
+            </div>
+          )}
+          {route && (
+            <div>
+              <p>{route.name}, {(route.meters / 1000).toFixed(1)} km, {Math.round(route.seconds / 60)} min{pinned ? "" : ", from your timetable"}</p>
+              {pinned && <button onClick={() => setPinned(null)}>Clear</button>}
+            </div>
+          )}
+        </div>
+      )}
       {isOn("conflict") && conflictNews.length > 0 && (
-        <a className="atlas-ticker" href={conflictNews[ticker]?.url ?? "#"} target="_blank" rel="noreferrer">
-          <span className="at-tag">⚔ LIVE</span>
-          <span className="at-txt" key={ticker}>{conflictNews[ticker]?.title}</span>
-        </a>
+        <a className="atlas-news" key={ticker} href={conflictNews[ticker]?.url ?? "#"} target="_blank" rel="noreferrer">{conflictNews[ticker]?.title}</a>
       )}
     </div>
   );

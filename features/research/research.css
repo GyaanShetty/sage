@@ -27,7 +27,7 @@
 .rs-files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border-glass); }
 .rs-attach {
   display: inline-flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase;
+  font-family: var(--mono); font-size: 12px;
   color: var(--muted); background: none; border: 1px solid var(--border-glass);
   border-radius: 5px; padding: 5px 9px; cursor: pointer;
 }
@@ -43,22 +43,20 @@
 .rs-file.seen { border-color: #808080; }
 .rs-file.uploading { color: var(--subtle); }
 .rs-filename { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rs-file i { font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--subtle); }
+.rs-file i { font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--subtle); }
 .rs-file button { color: var(--subtle); background: none; border: 0; cursor: pointer; display: flex; }
 .rs-file button:hover { color: #9b9b9b; }
 .rs-thumb { width: 22px; height: 22px; object-fit: cover; border-radius: 3px; flex: 0 0 22px; }
 
 .rs-notes { padding: 8px 12px; border-bottom: 1px solid var(--border-glass); }
-.rs-notes p { font-size: 11px; line-height: 1.5; color: #b1b1b1; }
+.rs-notes p { font-size: 12px; line-height: 1.5; color: #b1b1b1; }
 .rs-notes b { color: var(--foreground); font-weight: 500; }
 
 /* ── log ────────────────────────────────────────────────────────────── */
 .rs-log { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 18px; }
-.rs-blank { display: flex; flex-direction: column; gap: 8px; margin: auto 0; max-width: 52ch; }
-.rs-blank p { font-size: 13.5px; line-height: 1.65; color: var(--muted); }
 
 .rs-msg { display: flex; flex-direction: column; gap: 5px; }
-.rs-who { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); }
+.rs-who { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; color: var(--subtle); }
 .rs-msg.assistant .rs-who { color: var(--live); }
 .rs-body { font-size: 14px; line-height: 1.7; color: var(--foreground); white-space: pre-wrap; }
 .rs-msg.user .rs-body { color: var(--muted); border-left: 2px solid var(--border-glass); padding-left: 12px; }
@@ -89,7 +87,7 @@
   background: color-mix(in srgb, var(--background) 70%, transparent);
   backdrop-filter: blur(4px);
 }
-.rs-dropzone span { font-family: var(--mono); font-size: 11px; letter-spacing: .4px; color: var(--live); }
+.rs-dropzone span { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; color: var(--live); }
 
 @media (max-width: 760px) {
   .rd { height: auto; }

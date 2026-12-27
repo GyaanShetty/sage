@@ -1,6 +1,6 @@
 import {
-  AlarmClock, CheckSquare, Flame, Hand, Keyboard, Layers, LogOut, Mic, Moon, NotebookPen, Palette, Radar, Receipt,
-  Sparkles, Sunrise, Volume2, type LucideIcon,
+  Activity, AlarmClock, CalendarRange, CheckSquare, Crosshair, Feather, Flame, Hand, IdCard, Keyboard, Layers, LogOut, Mic, Moon, MoonStar, NotebookPen, Palette, Radar, Receipt,
+  Sparkles, Split, Sunrise, Volume2, type LucideIcon,
 } from "lucide-react";
 import { nextSuit, SUITS } from "@/lib/suit";
 import { readLook, setLook } from "@/lib/look";
@@ -14,7 +14,18 @@ export const VERBS: { word: string; label: string; example: string; icon: Lucide
   { word: "note ", label: "Note", example: "note the thing you just thought of", icon: NotebookPen },
   { word: "spent ", label: "Spent", example: "spent 250 on coffee", icon: Receipt },
   { word: "done ", label: "Done", example: "done gym", icon: Flame },
-  { word: "ask ", label: "Ask", example: "ask what should I do first", icon: Sparkles },
+  { word: "ask ", label: "Ask", example: "ask what the plan is for monday", icon: Sparkles },
+  { word: "about ", label: "About", example: "about priya, or a company, or an exam", icon: IdCard },
+  { word: "what if ", label: "What if", example: "what if I take the internship in june", icon: Split },
+  { word: "journal ", label: "Journal", example: "journal slept badly, good session though", icon: Feather },
+];
+
+/** Questions with nothing to add, offered before anything is typed. */
+export const READS: { line: string; label: string; hint: string; words: string; icon: LucideIcon }[] = [
+  { line: "what next", label: "What to do next", hint: "one thing", words: "next now plan start task", icon: Crosshair },
+  { line: "what's off", label: "What is unusual", hint: "against your normal", words: "anomaly odd off different trend", icon: Activity },
+  { line: "my week", label: "How the week went", hint: "life report", words: "report week weekly summary", icon: CalendarRange },
+  { line: "last night", label: "What it did overnight", hint: "night shift", words: "night overnight shift", icon: MoonStar },
 ];
 
 export interface Act {

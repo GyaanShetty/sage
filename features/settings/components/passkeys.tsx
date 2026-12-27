@@ -115,7 +115,7 @@ export function Passkeys() {
           className="mt-4 inline-flex items-center gap-2 rounded-md border border-live-dim px-3 py-2 font-mono text-[10.5px] text-live disabled:opacity-45"
         >
           {busy ? <Loader2 className="size-3 animate-spin" /> : <Fingerprint className="size-3" />}
-          {keys && keys.length ? "ADD ANOTHER DEVICE" : "REGISTER THIS DEVICE"}
+          {keys && keys.length ? "Add another device" : "Add this device"}
         </button>
       )}
 

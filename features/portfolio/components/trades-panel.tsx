@@ -169,7 +169,7 @@ export function TradesPanel({ onChange }: { onChange?: () => void }) {
           </div>
           <p className="pp-dim">
             Matched first in, first out. Long term is over 12 months for shares and over 36 for the rest. Trades in
-            dollars use today's rate, not the rate on the day. A rule of thumb, not tax advice, and it cannot see trades you have not logged.
+            dollars use today&apos;s rate, not the rate on the day. A rule of thumb, not tax advice, and it cannot see trades you have not logged.
           </p>
         </>
       )}

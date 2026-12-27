@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKey } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowUpRight, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, CornerDownLeft, Dumbbell, Equal, FileText,
+  ArrowUpRight, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, CornerDownLeft, Dumbbell, Equal, Feather, FileText,
   GraduationCap, Microscope, Mic, Paperclip, Receipt, ScanSearch, Sparkles, TriangleAlert, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { Gauge } from "@/components/gauge";
@@ -12,13 +12,14 @@ import { Scramble } from "@/components/scramble";
 import { ALIASES, PAGES, pageAt } from "@/features/shell/components/pages";
 import { findHabit } from "@/core/habits";
 import { asArray } from "@/lib/as-array";
-import { pageScore, readCommand, type Command } from "@/lib/command";
+import { pageScore, readCommand, type Command, type Reading } from "@/lib/command";
 import { fmt, TZ, tzDay } from "@/lib/config";
 import { notifyDataChanged } from "@/lib/live";
 import { shareJson } from "@/lib/share";
 import { sound } from "@/lib/sound";
-import { ACTS, VERBS } from "./actions";
+import { ACTS, READS, VERBS } from "./actions";
 import { Dial, slotAt, SLOTS, turnTo } from "./dial";
+import { DOING, workOut, type Readout } from "./readouts";
 import { recentPages } from "./recent";
 import { useTelemetry } from "./use-telemetry";
 import "./core.css";
@@ -39,6 +40,7 @@ const post = async (url: string, body: unknown): Promise<{ ok: boolean; result?:
 
 const when = (iso: string) => fmt(new Date(iso), { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const CLOSE_MS = 170;
+const READING: Record<Reading, string> = { about: "Everything on ", if: "Play out: ", split: "Break down: ", next: "What to do next", off: "What is unusual", week: "How the week went", night: "What it did overnight" };
 
 /**
  * The Core.
@@ -70,6 +72,8 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [answer, setAnswer] = useState<Readout | null>(null);
+  const [doing, setDoing] = useState("");
   const tel = useTelemetry(true);
   const chosen = slotAt(turn);
   const line = q.trim();
@@ -173,6 +177,14 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       setSaid({ ok: true, text: `${c.value.toLocaleString("en-IN", { maximumFractionDigits: 6 })} copied` });
       return;
     }
+    if (c.kind === "read") {
+      setBusy(true); setSaid(null); setAnswer(null); setDoing(DOING[c.what]);
+      const got = await workOut(c.what, c.text).catch((e: Error) => e);
+      setBusy(false); setDoing("");
+      if (got instanceof Error) { setSaid({ ok: false, text: got.message }); sound.error(); return; }
+      setAnswer(got); setPulse((n) => n + 1); sound.success();
+      return;
+    }
     setBusy(true); setSaid(null);
     let out: Said;
     if (c.kind === "habit") {
@@ -187,10 +199,14 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       const r = await post("/api/expenses", { amount: c.amount, merchant: c.merchant, category: c.category });
       out = r.ok ? { ok: true, text: `₹${c.amount.toLocaleString("en-IN")} at ${c.merchant}, filed`, href: "/budget" } : { ok: false, text: r.error ?? "Not saved" };
       if (r.ok) notifyDataChanged("expenses");
+    } else if (c.kind === "journal") {
+      const r = await post("/api/journal", { text: c.text });
+      out = r.ok ? { ok: true, text: "In today's journal", href: "/workspace?tab=journal" } : { ok: false, text: r.error ?? "Not saved" };
+      if (r.ok) notifyDataChanged("notes");
     } else {
       const [name, args, href] = c.kind === "task" ? ["create_task", { title: c.title, dueAt: c.at }, "/workspace"] as const
         : c.kind === "remind" ? ["create_reminder", { text: c.text, remindAt: c.at }, "/calendar"] as const
-          : ["create_note", { text: c.text }, "/workspace"] as const;
+          : ["create_note", { text: c.text }, "/workspace?tab=notes"] as const;
       const r = await post("/api/voice/tool", { name, args });
       out = r.ok ? { ok: true, text: r.result ?? "Done", href } : { ok: false, text: r.error ?? "Not saved" };
       if (r.ok) notifyDataChanged(c.kind === "note" ? "notes" : "tasks");
@@ -207,10 +223,21 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     if (text) setSaid({ ok: true, text });
   }, [close]);
 
+  /** Do what an answer offers to do next. */
+  const follow = useCallback(async (then: NonNullable<Readout["then"]>) => {
+    setBusy(true); setSaid(null);
+    const out = await then.run().catch((e: Error): Said => ({ ok: false, text: e.message }));
+    setBusy(false); setSaid(out);
+    if (out.ok) { setAnswer(null); setQ(""); setPulse((n) => n + 1); sound.success(); notifyDataChanged("tasks"); } else sound.error();
+  }, []);
+
+  const look = useCallback((words: string) => { setQ(words); const c = readCommand(words, TZ); if (c) void obey(c); }, [obey]);
+
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
     if (!line) {
       for (const n of tel.needs.slice(0, 7)) out.push({ id: n.id, group: "Needs you", icon: TriangleAlert, label: n.text, detail: n.detail, late: n.late, run: () => go(n.href) });
+      for (const x of READS) out.push({ id: x.line, group: "Ask it", icon: x.icon, label: x.label, detail: x.hint, run: () => look(x.line) });
       for (const href of recentPages().filter((h) => h !== path).slice(0, 4)) {
         const p = PAGES.find((x) => x.href === href);
         if (p) out.push({ id: `r-${href}`, group: "Lately", icon: p.icon, label: p.label, detail: tel.readings[href]?.value ?? p.hint, late: tel.readings[href]?.late, run: () => go(href) });
@@ -227,7 +254,9 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
               : command.kind === "spend" ? [Receipt, `File ₹${command.amount.toLocaleString("en-IN")} at ${command.merchant}`, command.category]
                 : command.kind === "habit" ? [CheckSquare, `Tick off ${findHabit(tel.habits, command.name)?.name ?? command.name}`, "today"]
                   : command.kind === "sum" ? [Equal, command.value.toLocaleString("en-IN", { maximumFractionDigits: 6 }), "copy"]
-                    : command.kind === "ask" ? [Sparkles, `Ask: ${command.text}`, undefined] : [ArrowUpRight, line, undefined];
+                    : command.kind === "ask" ? [Sparkles, `Ask: ${command.text}`, undefined]
+                      : command.kind === "journal" ? [Feather, `Write in the journal: ${command.text}`, "today"]
+                        : command.kind === "read" ? [ScanSearch, READING[command.what] + command.text, "here"] : [ArrowUpRight, line, undefined];
       out.push({ id: "command", group: "Do", icon, label, detail, run: () => void obey(command) });
     }
     const word = line.toLowerCase();
@@ -237,17 +266,18 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     }
     for (const s of names.slice(0, 4)) out.push({ id: `s-${s.symbol}`, group: "Prices", icon: ScanSearch, label: s.symbol, detail: s.close === null ? "NSE" : `₹${s.close.toLocaleString("en-IN")}`, run: () => go(`/crowler?s=${encodeURIComponent(s.symbol)}`) });
     for (const h of hits.slice(0, 9)) out.push({ id: `h-${h.kind}-${h.id}`, group: "Yours", icon: KIND[h.kind] ?? FileText, label: h.title, detail: h.subtitle ?? h.kind, run: () => go(h.href) });
+    if (command?.kind !== "read") for (const x of READS.filter((x) => `${x.label} ${x.words}`.toLowerCase().includes(word))) out.push({ id: x.line, group: "Ask it", icon: x.icon, label: x.label, detail: x.hint, run: () => look(x.line) });
     for (const a of ACTS.filter((a) => `${a.label} ${a.words}`.toLowerCase().includes(word))) out.push({ id: a.id, group: "Controls", icon: a.icon, label: a.label, detail: a.hint, run: () => act(a) });
     if (command?.kind !== "ask") out.push({ id: "ask", group: "Ask", icon: Sparkles, label: `Ask SAGE: ${line}`, run: () => go(`/chat?ask=${encodeURIComponent(line)}`) });
     return out;
-  }, [line, tel, path, command, ranked, coins, names, hits, go, act, obey]);
+  }, [line, tel, path, command, ranked, coins, names, hits, go, act, obey, look]);
 
   const sel = line ? Math.min(Math.max(cursor, 0), rows.length - 1) : Math.min(cursor, rows.length - 1);
   useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || answer) return;
     if (sel >= 0) rows[sel]?.run(); else go(PAGES[chosen].href);
   };
   const keys = (e: ReactKey) => {
@@ -275,14 +305,14 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
   return (
     <dialog
       ref={box} className="core" data-closing={closing || undefined} tabIndex={-1} aria-label="Core"
-      onCancel={(e) => { e.preventDefault(); if (line) { setQ(""); setCursor(-1); } else close(); }}
+      onCancel={(e) => { e.preventDefault(); if (answer || line) { setAnswer(null); setQ(""); setCursor(-1); } else close(); }}
       onKeyDown={keys}
     >
       <div className="core-in">
         <form className="core-line" onSubmit={submit} role="search">
           <span className="core-caret" aria-hidden>{busy ? <i className="spin-b" /> : "›"}</span>
           <input
-            ref={input} value={q} onChange={(e) => { setQ(e.target.value); setCursor(line ? sel : 0); setSaid(null); }}
+            ref={input} value={q} onChange={(e) => { setQ(e.target.value); setCursor(line ? sel : 0); setSaid(null); setAnswer(null); }}
             placeholder="Go anywhere, find anything, or say what to do" aria-label="Command"
             role="combobox" aria-expanded="true" aria-controls="core-rows" aria-activedescendant={sel >= 0 ? `core-${sel}` : undefined}
             autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"
@@ -293,7 +323,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
 
         <div className="core-ring" onWheel={onWheel}>
           <div className="core-disc" data-held={held || undefined}>
-            <Reactor className="core-reactor" level={line ? 0.35 : 0.08} kick={`${pulse}:${q.length}`} />
+            <Reactor className="core-reactor" level={doing ? 1 : line ? 0.35 : 0.08} kick={`${pulse}:${q.length}`} />
             <Dial
               turn={turn} chosen={chosen} matches={matches} readings={tel.readings} here={pageAt(path)?.href ?? ""}
               onPeek={setPeek} onOpen={(i) => go(PAGES[i].href)}
@@ -317,15 +347,15 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
         <div className="core-side">
           <div className="core-verbs">
             {VERBS.map((v) => (
-              <button key={v.word} type="button" title={v.example} onClick={() => { setQ(v.word); setSaid(null); sound.key(); input.current?.focus(); }}>
+              <button key={v.word} type="button" title={v.example} onClick={() => { setQ(v.word); setSaid(null); setAnswer(null); sound.key(); input.current?.focus(); }}>
                 <v.icon size={14} aria-hidden />{v.label}
               </button>
             ))}
           </div>
-          <p className={`core-said${said ? "" : " idle"}${said && !said.ok ? " bad" : ""}`} role="status">
-            {said ? <>{said.text}{said.href && <button type="button" onClick={() => go(said.href!)}>Open</button>}</> : VERBS.find((v) => line && v.word.startsWith(line.toLowerCase()))?.example ?? "Try: task call mum friday 6pm"}
+          <p className={`core-said${said || doing ? "" : " idle"}${said && !said.ok ? " bad" : ""}`} role="status">
+            {doing ? doing : said ? <>{said.text}{said.href && <button type="button" onClick={() => go(said.href!)}>Open</button>}</> : VERBS.find((v) => line && v.word.startsWith(line.toLowerCase()))?.example ?? "Try: task call mum friday 6pm"}
           </p>
-          <div className="core-rows" id="core-rows" role="listbox" aria-label="Results" ref={list}>
+          {answer ? <Answer a={answer} busy={busy} go={go} follow={follow} /> : <div className="core-rows" id="core-rows" role="listbox" aria-label="Results" ref={list}>
             {rows.map((r, i) => (
               <div key={r.id} role="presentation">
                 {r.group !== rows[i - 1]?.group && <p className="core-h" role="presentation">{r.group}</p>}
@@ -340,9 +370,36 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
               </div>
             ))}
             {seeking && <p className="core-h"><i className="spin-b" aria-hidden /> Looking through your things</p>}
-          </div>
+          </div>}
         </div>
       </div>
     </dialog>
+  );
+}
+
+/** What came back, in the space the list was in. */
+function Answer({ a, busy, go, follow }: { a: Readout; busy: boolean; go: (href: string) => void; follow: (then: NonNullable<Readout["then"]>) => void }) {
+  let i = 0;
+  return (
+    <section className="core-ans" aria-live="polite">
+      <h2>{a.title}</h2>
+      {a.from && <p className="core-from">{a.from}</p>}
+      {a.parts.filter((p) => p.lines.length).map((p, n) => (
+        <div key={p.h ?? n}>
+          {p.h && <h3>{p.h}</h3>}
+          <ul>
+            {p.lines.map((l, k) => {
+              const inside = <>{l.tag && <i>{l.tag}</i>}<span>{l.text}{l.detail && <em>{l.detail}</em>}</span></>;
+              return (
+                <li key={k} className={l.down ? "down" : undefined} style={{ "--i": Math.min(i++, 20) } as React.CSSProperties}>
+                  {l.href ? <button type="button" onClick={() => go(l.href!)}>{inside}</button> : <div>{inside}</div>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      {a.then && <button type="button" className="core-then" disabled={busy} onClick={() => follow(a.then!)}>{busy ? <i className="spin-b" /> : null}{a.then.label}</button>}
+    </section>
   );
 }

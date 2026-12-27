@@ -1,11 +1,13 @@
 "use client";
 
-import { Box, PageHead } from "@/components/page";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Check, ChevronDown, FileText, History, Loader2, Pencil, Play, Plus, Trash2, X, Zap } from "lucide-react";
 import Link from "next/link";
+import { ArrowUpRight, Check, History, Pencil, Play, Plus, Trash2, X } from "lucide-react";
+import { Box, PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
+import { TZ } from "@/lib/config";
+import { fromUtc, toUtc } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 import "../automations.css";
 
@@ -39,48 +41,46 @@ interface Run {
   artifacts?: { kind: "note" | "task" | "reminder"; id?: string; label: string; href: string }[];
 }
 
-const WHEN_LABEL: Record<WhenKind, string> = {
-  task_overdue: "A TASK GOES OVERDUE",
-  aqi_above: "AQI RISES ABOVE",
-  crypto_move: "CRYPTO MOVES OVER",
-  low_steps: "STEPS FALL BELOW",
-  unread_email: "NEW EMAIL ARRIVES",
+type When = "daily" | WhenKind;
+const WHEN: Record<When, { ask: string; says: (n?: number) => string; unit?: string }> = {
+  daily: { ask: "Every day at", says: () => "Every day" },
+  task_overdue: { ask: "A task goes overdue", says: () => "When a task goes overdue" },
+  aqi_above: { ask: "Air quality index rises above", says: (n) => `When the air quality index passes ${n}`, unit: "AQI" },
+  crypto_move: { ask: "A coin moves more than", says: (n) => `When a coin moves more than ${n}%`, unit: "%" },
+  low_steps: { ask: "My steps fall below", says: (n) => `When my steps fall below ${n?.toLocaleString("en-IN")}`, unit: "steps" },
+  unread_email: { ask: "A new email arrives", says: () => "When a new email arrives" },
 };
-const THRESHOLD_KINDS: WhenKind[] = ["aqi_above", "crypto_move", "low_steps"];
+const DEFAULT_TIME = "08:30";
 
-/** Condition automations have no time, so the old unconditional "DAILY — UTC"
- *  described every one of them wrongly. */
+/** Stored in UTC, which is what the runner compares against. Shown in the time where they live. */
 function triggerLabel(t: Trigger): string {
-  if (t.type === "condition" && t.when) {
-    const base = WHEN_LABEL[t.when] ?? t.when.toUpperCase();
-    return THRESHOLD_KINDS.includes(t.when) && t.threshold != null
-      ? `WHEN ${base} ${t.threshold}${t.when === "crypto_move" ? "%" : ""}`
-      : `WHEN ${base}`;
-  }
-  return `DAILY ${t.time ?? "—"} UTC`;
+  if (t.type === "condition" && t.when) return WHEN[t.when]?.says(t.threshold) ?? t.when;
+  return t.time ? `Every day at ${fromUtc(t.time, TZ)}` : "Every day";
 }
 
 const stamp = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).toUpperCase();
+  new Date(iso).toLocaleString("en-GB", { timeZone: TZ, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
-const PRESETS = [
+const PRESETS: { name: string; when: When; time?: string; threshold?: number; directive: string }[] = [
   {
-    name: "Morning briefing note",
-    time: "03:00",
+    name: "Morning briefing note", when: "daily", time: DEFAULT_TIME,
     directive:
       "Review my open tasks, pending reminders, calendar and unread email. Write a short 'Daily Briefing' note in my workspace summarizing what matters today and any suggested priorities.",
   },
   {
-    name: "Inbox triage",
-    time: "03:00",
+    name: "Inbox triage", when: "daily", time: DEFAULT_TIME,
     directive:
       "Check my unread emails. For any that clearly require an action from me, create a task with a sensible title. Report what you created.",
   },
   {
-    name: "Weekly learning digest",
-    time: "03:00",
+    name: "Daily tech digest", when: "daily", time: DEFAULT_TIME,
     directive:
       "Search the web for the most significant AI and software engineering news from the past day. Save a short digest note titled with today's date.",
+  },
+  {
+    name: "Overdue rescue", when: "task_overdue",
+    directive:
+      "Look at the task that just went overdue. If it is still worth doing, move it to a realistic day this week. If it is not, say why in one sentence. Report what you did.",
   },
 ];
 
@@ -88,13 +88,23 @@ export function AutomationsView({ automations, health }: { automations: Automati
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
-  const [time, setTime] = useState("03:00");
+  const [time, setTime] = useState(DEFAULT_TIME);
   const [directive, setDirective] = useState("");
-  const [when, setWhen] = useState<"daily" | "task_overdue" | "aqi_above" | "crypto_move" | "low_steps" | "unread_email">("daily");
+  const [when, setWhen] = useState<When>("daily");
   const [threshold, setThreshold] = useState(150);
   const [busy, setBusy] = useState(false);
   const [runningId, setRunningId] = useState<string | null>(null);
   const [reports, setReports] = useState<Record<string, string>>({});
+
+  const [note, setNote] = useState<string | null>(null);
+
+  const send = async (url: string, method: string, body?: unknown): Promise<boolean> => {
+    setNote(null);
+    const j = await fetch(url, { method, headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then((r) => r.json()).catch(() => null);
+    if (!j?.ok) setNote(j?.error ?? "That did not save. Try it again.");
+    router.refresh();
+    return Boolean(j?.ok);
+  };
 
   // Run history, fetched only when a trail is opened — twenty runs per
   // automation is a lot to load for a page you may only be glancing at.
@@ -103,7 +113,7 @@ export function AutomationsView({ automations, health }: { automations: Automati
 
   // Inline edit of an existing directive.
   const [editId, setEditId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<{ name: string; directive: string; time: string }>({ name: "", directive: "", time: "03:00" });
+  const [draft, setDraft] = useState<{ name: string; directive: string; time: string }>({ name: "", directive: "", time: DEFAULT_TIME });
   const [saving, setSaving] = useState(false);
 
   const showRuns = async (id: string) => {
@@ -117,7 +127,7 @@ export function AutomationsView({ automations, health }: { automations: Automati
 
   const startEdit = (a: AutomationItem) => {
     setEditId(a.id);
-    setDraft({ name: a.name, directive: a.workflow.directive, time: a.trigger.time ?? "03:00" });
+    setDraft({ name: a.name, directive: a.workflow.directive, time: a.trigger.time ? fromUtc(a.trigger.time, TZ) : DEFAULT_TIME });
   };
 
   const saveEdit = async (a: AutomationItem) => {
@@ -126,360 +136,139 @@ export function AutomationsView({ automations, health }: { automations: Automati
     // Only the time is editable for a daily trigger; changing the *kind* of
     // trigger is a different automation, so that stays a create.
     const body: Record<string, unknown> = { name: draft.name.trim(), directive: draft.directive.trim() };
-    if (a.trigger.type !== "condition") body.trigger = { type: "daily", time: draft.time };
-    await fetch(`/api/automation/${a.id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    if (a.trigger.type !== "condition") body.trigger = { type: "daily", time: toUtc(draft.time, TZ) };
+    const ok = await send(`/api/automation/${a.id}`, "PATCH", body);
     setSaving(false);
-    setEditId(null);
-    router.refresh();
+    if (ok) setEditId(null);
   };
 
   const create = async () => {
     if (!name.trim() || !directive.trim() || busy) return;
     setBusy(true);
     const trigger = when === "daily"
-      ? { type: "daily" as const, time }
-      : { type: "condition" as const, when, ...(["aqi_above", "crypto_move", "low_steps"].includes(when) ? { threshold } : {}) };
-    await fetch("/api/automation", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: name.trim(), directive: directive.trim(), trigger }),
-    });
+      ? { type: "daily" as const, time: toUtc(time, TZ) }
+      : { type: "condition" as const, when, ...(WHEN[when].unit ? { threshold } : {}) };
+    const ok = await send("/api/automation", "POST", { name: name.trim(), directive: directive.trim(), trigger });
     setBusy(false);
-    setShowForm(false);
-    setName("");
-    setDirective("");
-    router.refresh();
+    if (ok) { setShowForm(false); setName(""); setDirective(""); }
   };
 
-  const toggle = async (automation: AutomationItem) => {
-    await fetch(`/api/automation/${automation.id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ enabled: !automation.enabled }),
-    });
-    router.refresh();
-  };
-
-  const remove = async (id: string) => {
-    await fetch(`/api/automation/${id}`, { method: "DELETE" });
-    router.refresh();
+  const toggle = (a: AutomationItem) => void send(`/api/automation/${a.id}`, "PATCH", { enabled: !a.enabled });
+  const remove = (a: AutomationItem) => {
+    if (!window.confirm(`Delete "${a.name}"? Its run history goes with it.`)) return;
+    void send(`/api/automation/${a.id}`, "DELETE");
   };
 
   const runNow = async (id: string) => {
     setRunningId(id);
-    try {
-      const res = await fetch(`/api/automation/${id}`, { method: "POST" });
-      const json = await res.json();
-      setReports((r) => ({ ...r, [id]: json.ok ? json.data.report : `FAILED: ${json.error}` }));
-    } finally {
-      setRunningId(null);
-      router.refresh();
-    }
+    const j = await fetch(`/api/automation/${id}`, { method: "POST" }).then((r) => r.json()).catch(() => null);
+    setReports((r) => ({ ...r, [id]: j?.ok ? j.data.report : `It failed: ${j?.error ?? "no answer from the server"}` }));
+    setRunningId(null);
+    router.refresh();
   };
 
+  const start = (p: (typeof PRESETS)[number]) => {
+    setName(p.name); setWhen(p.when); setTime(p.time ?? DEFAULT_TIME); if (p.threshold) setThreshold(p.threshold);
+    setDirective(p.directive); setShowForm(true);
+  };
+  const spare = PRESETS.filter((p) => !automations.some((a) => a.name === p.name));
+
   return (
-    <div className="pg">
+    <div className="pg au">
       <PageHead
         title={!health.total ? "Nothing runs by itself yet" : health.failed24h ? `${health.failed24h} failed in the last day` : `${health.enabled} of ${health.total} switched on`}
         facts={health.total ? [`${health.runs24h} run${health.runs24h === 1 ? "" : "s"} today`, health.failed24h > 0 && `${health.enabled} of ${health.total} switched on`] : ["Tell SAGE what to do and when, once."]}
       >
-        <button onClick={() => setShowForm((v) => !v)} className={`act${showForm ? "" : " go"}`} aria-expanded={showForm}>
-          <Plus aria-hidden /> New automation
-        </button>
+        <button onClick={() => setShowForm((v) => !v)} className={`act${showForm ? "" : " go"}`} aria-expanded={showForm}>{showForm ? <X aria-hidden /> : <Plus aria-hidden />} {showForm ? "Close" : "New automation"}</button>
       </PageHead>
+      {note && <p className="au-err" role="alert">{note}</p>}
 
-        <AnimatePresence>
-          {showForm && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="mono-grid grid-cols-1">
-                <div className="space-y-4 p-5">
-                  <div className="flex flex-wrap gap-2">
-                    {PRESETS.map((preset) => (
-                      <button
-                        key={preset.name}
-                        onClick={() => {
-                          setName(preset.name);
-                          setTime(preset.time);
-                          setDirective(preset.directive);
-                        }}
-                        className="hud-label border border-border-glass px-3 py-1.5 transition-colors hover:border-border-glass-strong hover:!text-foreground"
-                      >
-                        {preset.name.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="DIRECTIVE NAME"
-                    className="h-10 w-full border border-border-glass bg-transparent px-3 font-mono text-sm outline-none placeholder:text-subtle focus:border-border-glass-strong"
-                  />
-                  {/* WHEN → visual trigger */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="hud-label !text-live">WHEN</span>
-                    <select
-                      value={when}
-                      onChange={(e) => setWhen(e.target.value as typeof when)}
-                      className="h-9 border border-border-glass bg-background px-2 font-mono text-xs outline-none focus:border-border-glass-strong"
-                    >
-                      <option value="daily">every day at…</option>
-                      <option value="task_overdue">a task goes overdue</option>
-                      <option value="aqi_above">AQI rises above…</option>
-                      <option value="crypto_move">crypto moves more than…</option>
-                      <option value="low_steps">my steps fall below…</option>
-                      <option value="unread_email">a new email arrives</option>
-                    </select>
-                    {when === "daily" && (
-                      <div className="flex items-center gap-2 border border-border-glass px-3 h-9"><span className="hud-label">UTC</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="bg-transparent font-mono text-sm outline-none" /></div>
-                    )}
-                    {["aqi_above", "crypto_move", "low_steps"].includes(when) && (
-                      <div className="flex items-center gap-2 border border-border-glass px-3 h-9">
-                        <input type="number" value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} className="w-16 bg-transparent font-mono text-sm outline-none" />
-                        <span className="hud-label">{when === "crypto_move" ? "%" : when === "low_steps" ? "STEPS" : "AQI"}</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2"><span className="hud-label !text-live">THEN SAGE</span><span className="hud-label">·  FULL TOOL ACCESS</span></div>
-                  <textarea
-                    value={directive}
-                    onChange={(e) => setDirective(e.target.value)}
-                    placeholder="…checks my unread email and drafts replies to anything urgent."
-                    rows={3}
-                    className="w-full resize-none border border-border-glass bg-transparent p-3 font-mono text-sm outline-none placeholder:text-subtle focus:border-border-glass-strong"
-                  />
-                  <button
-                    onClick={create}
-                    disabled={busy || !name.trim() || !directive.trim()}
-                    className="hud-label flex items-center gap-2 bg-foreground px-5 py-2.5 !text-background transition-opacity disabled:opacity-30"
-                  >
-                    {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Zap className="size-3.5" />}
-                    DEPLOY DIRECTIVE
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+      {showForm && (
+        <Box title="A new automation">
+          <form className="au-form" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+            <label><span>Name</span><input className="fld" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={80} /></label>
+            <label><span>When</span>
+              <span className="au-when">
+                <select className="fld" value={when} onChange={(e) => setWhen(e.target.value as When)}>{(Object.keys(WHEN) as When[]).map((w) => <option key={w} value={w}>{WHEN[w].ask}</option>)}</select>
+                {when === "daily" && <input className="fld" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Time" />}
+                {WHEN[when].unit && <><input className="fld" type="number" value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} aria-label={WHEN[when].ask} /><em>{WHEN[when].unit}</em></>}
+              </span>
+            </label>
+            <label className="wide"><span>What SAGE does. It can use every tool it has.</span><textarea className="fld" rows={3} value={directive} onChange={(e) => setDirective(e.target.value)} placeholder="Check my unread email and draft replies to anything urgent." /></label>
+            <button className="act go" disabled={busy || !name.trim() || !directive.trim()}>{busy ? <i className="spin-b" /> : <Check aria-hidden />} Switch it on</button>
+          </form>
+        </Box>
+      )}
 
-        <div className="mono-grid grid-cols-1" hidden={!automations.length}>
-          {automations.map((automation) => (
-            <div key={automation.id} className="group p-5">
-              <div className="flex items-center gap-4">
-                <button
-                  onClick={() => toggle(automation)}
-                  title={automation.enabled ? "Disable" : "Enable"}
-                  className={cn(
-                    "relative h-5 w-9 border transition-colors",
-                    automation.enabled ? "border-foreground bg-foreground" : "border-border-glass",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "absolute top-0.5 size-3.5 transition-all",
-                      automation.enabled ? "left-[18px] bg-background" : "left-0.5 bg-subtle",
-                    )}
-                  />
-                </button>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 font-mono text-sm font-medium">
-                    {automation.name}
-                    {automation.lastStatus === "failed" && (
-                      <span className="hud-label flex items-center gap-1 border border-neutral-500/40 px-1.5 py-0.5 !text-neutral-400">
-                        <AlertTriangle className="size-2.5" /> FAILING
-                      </span>
-                    )}
-                  </p>
-                  <p className="hud-label mt-0.5">
-                    {triggerLabel(automation.trigger)} ·{" "}
-                    {automation.lastRunAt ? `LAST RUN ${stamp(automation.lastRunAt)}` : "NEVER RUN"}
-                  </p>
+      <div className="au-list" hidden={!automations.length}>
+        {automations.map((a) => {
+          const trail = runs[a.id], open = openRuns === a.id, editing = editId === a.id;
+          const report = reports[a.id] ?? a.lastReport;
+          return (
+            <section key={a.id} className={cn("pg-box au-item", !a.enabled && "off", a.lastStatus === "failed" && "bad")}>
+              <header>
+                <button className="au-sw" role="switch" aria-checked={a.enabled} onClick={() => toggle(a)} aria-label={`${a.name}, ${a.enabled ? "on" : "off"}`}><i /></button>
+                <div>
+                  <h2>{a.name}</h2>
+                  <p>{triggerLabel(a.trigger)}. {a.lastStatus === "failed" ? "The last run failed" : a.lastRunAt ? "Last ran" : "Never run"}{a.lastRunAt ? ` ${stamp(a.lastRunAt)}` : ""}.</p>
                 </div>
-                <button
-                  onClick={() => runNow(automation.id)}
-                  disabled={runningId === automation.id}
-                  title="Run now"
-                  className="hud-label flex items-center gap-1.5 border border-border-glass px-3 py-1.5 transition-colors hover:border-border-glass-strong hover:!text-foreground"
-                >
-                  {runningId === automation.id ? (
-                    <Loader2 className="size-3 animate-spin" />
-                  ) : (
-                    <Play className="size-3" />
-                  )}
-                  RUN
-                </button>
-                <button
-                  onClick={() => showRuns(automation.id)}
-                  title="Run history"
-                  className={cn(
-                    "hud-label flex items-center gap-1.5 border border-border-glass px-3 py-1.5 transition-colors hover:border-border-glass-strong hover:!text-foreground",
-                    openRuns === automation.id && "border-border-glass-strong !text-foreground",
-                  )}
-                >
-                  <History className="size-3" />
-                  <ChevronDown className={cn("size-3 transition-transform", openRuns === automation.id && "rotate-180")} />
-                </button>
-                <button
-                  onClick={() => (editId === automation.id ? setEditId(null) : startEdit(automation))}
-                  title="Edit directive"
-                  className="p-1.5 text-subtle transition-colors hover:text-foreground"
-                >
-                  {editId === automation.id ? <X className="size-4" /> : <Pencil className="size-4" />}
-                </button>
-                <button
-                  onClick={() => remove(automation.id)}
-                  title="Delete"
-                  className="p-1.5 text-subtle opacity-0 transition-all hover:text-neutral-400 group-hover:opacity-100"
-                >
-                  <Trash2 className="size-4" />
-                </button>
-              </div>
-              {editId === automation.id ? (
-                <div className="mt-3 space-y-2 border-l border-border-glass pl-4">
-                  <input
-                    value={draft.name}
-                    onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-                    className="h-9 w-full border border-border-glass bg-transparent px-3 font-mono text-sm outline-none focus:border-border-glass-strong"
-                  />
-                  <textarea
-                    value={draft.directive}
-                    onChange={(e) => setDraft((d) => ({ ...d, directive: e.target.value }))}
-                    rows={3}
-                    className="w-full resize-none border border-border-glass bg-transparent p-3 font-mono text-sm outline-none focus:border-border-glass-strong"
-                  />
-                  <div className="flex items-center gap-2">
-                    {automation.trigger.type !== "condition" && (
-                      <div className="flex h-9 items-center gap-2 border border-border-glass px-3">
-                        <span className="hud-label">UTC</span>
-                        <input
-                          type="time"
-                          value={draft.time}
-                          onChange={(e) => setDraft((d) => ({ ...d, time: e.target.value }))}
-                          className="bg-transparent font-mono text-sm outline-none"
-                        />
-                      </div>
-                    )}
-                    <button
-                      onClick={() => saveEdit(automation)}
-                      disabled={saving || !draft.name.trim() || !draft.directive.trim()}
-                      className="hud-label flex items-center gap-2 bg-foreground px-4 py-2 !text-background transition-opacity disabled:opacity-30"
-                    >
-                      {saving ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />} SAVE
-                    </button>
-                    <button onClick={() => setEditId(null)} className="hud-label px-3 py-2 hover:!text-foreground">
-                      CANCEL
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <p className="mt-3 border-l border-border-glass pl-4 text-sm text-muted">
-                  {automation.workflow.directive}
-                </p>
-              )}
+                <button className="act" onClick={() => void runNow(a.id)} disabled={runningId === a.id}>{runningId === a.id ? <i className="spin-b" /> : <Play aria-hidden />} {runningId === a.id ? "Running" : "Run"}</button>
+                <button className={`act icon${open ? " on" : ""}`} onClick={() => void showRuns(a.id)} aria-expanded={open} aria-label="Past runs" title="Past runs"><History aria-hidden /></button>
+                <button className={`act icon${editing ? " on" : ""}`} onClick={() => (editing ? setEditId(null) : startEdit(a))} aria-label={editing ? "Stop editing" : "Edit"} title="Edit">{editing ? <X aria-hidden /> : <Pencil aria-hidden />}</button>
+                <button className="act icon" onClick={() => remove(a)} aria-label={`Delete ${a.name}`} title="Delete"><Trash2 aria-hidden /></button>
+              </header>
 
-              {openRuns === automation.id && (
-                <div className="mt-3 border border-border-glass">
-                  {runs[automation.id] === "loading" && (
-                    <p className="flex items-center gap-2 p-3 text-sm text-subtle">
-                      <Loader2 className="size-3 animate-spin" /> Loading history…
-                    </p>
-                  )}
-                  {Array.isArray(runs[automation.id]) && (runs[automation.id] as Run[]).length === 0 && (
-                    <p className="p-3 text-sm text-subtle">No runs recorded yet.</p>
-                  )}
-                  {Array.isArray(runs[automation.id]) &&
-                    (runs[automation.id] as Run[]).map((r) => (
-                      <div key={r.id} className="border-b border-border-glass p-3 last:border-b-0">
-                        <p className="hud-label flex items-center gap-2">
-                          <span
-                            className={cn(
-                              "size-1.5 rounded-full",
-                              r.status === "failed" ? "bg-neutral-400" : r.status === "running" ? "bg-subtle" : "bg-[var(--live)]",
-                            )}
-                          />
-                          <span className={cn(r.status === "failed" && "!text-neutral-400")}>{r.status.toUpperCase()}</span>
-                          <span>·</span>
-                          <span>{stamp(r.startedAt)}</span>
-                        </p>
-                        {(r.report ?? r.error) && (
-                          <p className={cn("mt-1.5 text-sm", r.error ? "text-neutral-300" : "text-muted")}>
-                            {r.error ?? r.report}
-                          </p>
-                        )}
-                        <Artifacts items={r.artifacts} />
-                      </div>
-                    ))}
-                </div>
-              )}
-              {/* The trail already leads with this run, so showing it twice is
-                  just noise while the history is open. */}
-              {openRuns !== automation.id && (reports[automation.id] ?? automation.lastReport) && (
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="mt-3 border border-border-glass bg-glass p-3 text-sm"
-                >
-                  <span className="hud-label block">LAST REPORT</span>
-                  <span className="mt-1 block text-muted">
-                    {reports[automation.id] ?? automation.lastReport}
-                  </span>
-                  <Artifacts items={automation.lastArtifacts} />
-                </motion.p>
-              )}
-            </div>
-          ))}
+              {editing ? (
+                <form className="au-form" onSubmit={(e) => { e.preventDefault(); void saveEdit(a); }}>
+                  <label><span>Name</span><input className="fld" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} /></label>
+                  {a.trigger.type !== "condition" && <label><span>Every day at</span><input className="fld" type="time" value={draft.time} onChange={(e) => setDraft((d) => ({ ...d, time: e.target.value }))} /></label>}
+                  <label className="wide"><span>What SAGE does</span><textarea className="fld" rows={3} value={draft.directive} onChange={(e) => setDraft((d) => ({ ...d, directive: e.target.value }))} /></label>
+                  <button className="act go" disabled={saving || !draft.name.trim() || !draft.directive.trim()}>{saving ? <i className="spin-b" /> : <Check aria-hidden />} Save</button>
+                </form>
+              ) : <p className="au-does">{a.workflow.directive}</p>}
+
+              {open ? (
+                <ol className="au-runs">
+                  {trail === "loading" && <li><i className="spin-b" /> Reading the past runs</li>}
+                  {Array.isArray(trail) && !trail.length && <li>It has not run yet.</li>}
+                  {Array.isArray(trail) && trail.map((r) => (
+                    <li key={r.id} className={r.status}>
+                      <time>{stamp(r.startedAt)}</time>
+                      <div><p>{r.error ?? r.report ?? (r.status === "running" ? "Still going" : "Nothing to report")}</p><Artifacts items={r.artifacts} /></div>
+                    </li>
+                  ))}
+                </ol>
+              ) : report ? (
+                <ol className="au-runs"><li className={a.lastStatus ?? "done"}><time>Last report</time><div><p>{report}</p><Artifacts items={a.lastArtifacts} /></div></li></ol>
+              ) : null}
+            </section>
+          );
+        })}
       </div>
 
-      {!showForm && (
-        <Box title={automations.length ? "Ready to switch on" : "Start with one of these"} n={`${PRESETS.length} written already`}>
-          <div className="pg-cards">
-            {PRESETS.map((p) => (
-              <button key={p.name} className="au-preset lock" onClick={() => { setName(p.name); setTime(p.time); setWhen("daily"); setDirective(p.directive); setShowForm(true); }}>
-                <b>{p.name}</b>
-                <span>{p.directive}</span>
-                <i>Daily, {p.time} UTC</i>
+      {!showForm && spare.length > 0 && (
+        <Box title={automations.length ? "Ready to switch on" : "Start with one of these"} n={`${spare.length} written already`}>
+          <div className="au-ready">
+            {spare.map((p) => (
+              <button key={p.name} className="au-preset lock" onClick={() => start(p)}>
+                <b>{p.name}</b><span>{p.directive}</span>
+                <i>{p.when === "daily" ? `Every day at ${p.time}` : WHEN[p.when].says(p.threshold)}</i>
               </button>
             ))}
           </div>
         </Box>
       )}
+      {!showForm && !automations.length && (
+        <Standby sight="gyro" title="Nothing of yours yet" actions={<Link className="act" href="/pulse#jobs">See SAGE&apos;s own jobs</Link>}>
+          Pick one above, change what it says and when, and it runs from then on.
+        </Standby>
+      )}
     </div>
   );
 }
 
-/**
- * What the run left behind.
- *
- * A run that says "I created a note summarizing this for Gyaan" and then
- * offers no way to reach that note has told you about work rather than
- * delivered it. These are the links to the actual output.
- */
+/** What a run left behind: the note or the task itself, not a sentence about it. */
 function Artifacts({ items }: { items?: { kind: string; label: string; href: string }[] }) {
   if (!items?.length) return null;
-  return (
-    <span className="mt-2 block">
-      <span className="hud-label block">PRODUCED</span>
-      <span className="mt-1 flex flex-col gap-1">
-        {items.map((a, i) => (
-          <Link
-            key={`${a.href}-${i}`}
-            href={a.href}
-            className="flex items-center gap-1.5 text-[12px] text-subtle transition-colors hover:text-foreground"
-          >
-            <FileText className="size-3 shrink-0" />
-            <span className="truncate">{a.label}</span>
-            <span className="shrink-0 font-mono text-[10.5px] uppercase opacity-60">{a.kind}</span>
-          </Link>
-        ))}
-      </span>
-    </span>
-  );
+  return <div className="au-made">{items.map((a, i) => <Link key={`${a.href}-${i}`} href={a.href}><ArrowUpRight aria-hidden /> {a.label} <em>{a.kind}</em></Link>)}</div>;
 }

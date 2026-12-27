@@ -5,7 +5,7 @@
 .mem > p { flex: 1; margin: 0; font: 400 13px/1.55 var(--mono); color: var(--ink); overflow-wrap: anywhere; }
 .mem footer { display: flex; align-items: center; gap: 4px 10px; min-height: 28px; font: 400 11px/1.4 var(--mono); color: var(--muted); }
 .mem footer b { font-weight: 400; color: var(--ink-2); }
-.mem footer b::first-letter { text-transform: uppercase; }
+.mem footer b::first-letter { }
 .mem footer > span:last-child { margin-left: auto; display: flex; opacity: 0; transition: opacity .14s; }
 .mem:hover footer > span:last-child, .mem:focus-within footer > span:last-child, .mem.pinned footer > span:last-child { opacity: 1; }
 .mem footer button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; }

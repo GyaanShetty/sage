@@ -41,13 +41,17 @@ export function useEnergy(level = 0, kick?: unknown) {
  * lit by what SAGE is doing: quiet at rest, brighter while it listens, full
  * while it talks.
  */
-export function Reactor({ className, level = 0, kick }: { className?: string; level?: number; kick?: unknown }) {
+export function Reactor({ className, level = 0, kick, build = 0 }: {
+  className?: string; level?: number; kick?: unknown;
+  /** Seconds to put itself together when it first appears. */
+  build?: number;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const step = useEnergy(level, kick);
 
   useCanvas(ref, ({ ctx, w, h, t, dt }) => {
     const { now, rgb } = step(dt);
-    reactor(ctx, w / 2, h / 2, Math.min(w, h) / 2, t, now, rgb);
+    reactor(ctx, w / 2, h / 2, Math.min(w, h) / 2, t, now, rgb, build ? Math.min(1, t / build) : 1);
   }, { redraw: level });
 
   return <canvas ref={ref} className={className} aria-hidden />;

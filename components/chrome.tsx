@@ -53,56 +53,6 @@ export function Crosshair({ size = 9 }: { size?: number }) {
   );
 }
 
-/* ── RETICLE ──────────────────────────────────────────────────────────────
-   The targeting ring: a circle broken at the axes, with tick marks. Marks a
-   point of interest on the map — where he is, or what he asked about. */
-export function Reticle({ size = 26, tone = "signal" }: { size?: number; tone?: "signal" | "live" }) {
-  return (
-    <svg className={`ret ret-${tone}`} width={size} height={size} viewBox="0 0 40 40" aria-hidden>
-      {/* four arcs, gapped at the axes so the mark never hides its own centre */}
-      {[0, 90, 180, 270].map((a) => (
-        <path
-          key={a}
-          d="M20 4 A16 16 0 0 1 31.3 8.7"
-          transform={`rotate(${a} 20 20)`}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1"
-        />
-      ))}
-      <circle cx="20" cy="20" r="2" fill="currentColor" />
-      <path d="M20 0v5M20 35v5M0 20h5M35 20h5" stroke="currentColor" strokeWidth="1" />
-    </svg>
-  );
-}
-
-/* ── ARC ──────────────────────────────────────────────────────────────────
-   A ring that reads a real fraction — progress, bearing, load. The reference
-   is full of spinning rings that measure nothing; this one takes a value, so
-   the sweep means the same thing every time you look at it. */
-export function Arc({
-  pct,
-  size = 44,
-  label,
-  tone = "signal",
-}: { pct: number; size?: number; label?: string; tone?: "signal" | "live" | "danger" }) {
-  const p = Math.max(0, Math.min(1, Number.isFinite(pct) ? pct : 0));
-  const R = 17;
-  const C = 2 * Math.PI * R;
-  return (
-    <div className={`arcw arc-${tone}`} style={{ width: size, height: size }}>
-      <svg viewBox="0 0 40 40" aria-hidden>
-        <circle className="arc-bg" cx="20" cy="20" r={R} fill="none" strokeWidth="2" />
-        <circle
-          className="arc-fg" cx="20" cy="20" r={R} fill="none" strokeWidth="2"
-          strokeDasharray={`${C * p} ${C}`} transform="rotate(-90 20 20)" strokeLinecap="butt"
-        />
-      </svg>
-      {label && <span className="arc-l">{label}</span>}
-    </div>
-  );
-}
-
 /* ── SERIAL ───────────────────────────────────────────────────────────────
    The registration strip: monospaced field/value pairs and a barcode rendered
    deterministically *from* the string beside it, so the bars are a function of

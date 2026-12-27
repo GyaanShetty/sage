@@ -132,7 +132,7 @@ export function StudyView() {
       )}
 
       {subjects?.length === 0 && (
-        <Standby title="Add your first subject" actions={form}>
+        <Standby sight="orbits" title="Add your first subject" actions={form}>
           Each one gets its syllabus, its timetable and the hours that went in, so what is finished and what was only sat through stay two different numbers.
         </Standby>
       )}
@@ -186,7 +186,7 @@ function Overview({
         </Pane></TileGuard></div>
 
         <div className="t-3x2"><TileGuard name="COMPLETION"><Pane n={3} title="Syllabus done" status="weighted">
-          <Radial data={per.map((p) => p.done)} labels={per.map((p) => p.subject.name.slice(0, 8))} />
+          <Radial data={per.map((p) => p.done)} labels={per.map((p) => p.subject.name.split(" ")[0])} />
         </Pane></TileGuard></div>
 
         <div className="t-3x2"><TileGuard name="PACE"><Pane n={4} title="Ahead or behind" status="against the clock"

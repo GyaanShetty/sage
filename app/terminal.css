@@ -39,16 +39,6 @@
   padding-bottom: calc(10px + var(--sab));
   overflow: hidden;
 }
-.rail-mark {
-  display: grid; place-items: center; height: 58px; flex: none;
-  border-bottom: 1px solid var(--edge); margin-bottom: 10px;
-}
-.rail-ring {
-  width: 30px; height: 30px; border-radius: 50%;
-  border: 1px solid var(--edge-hi);
-  background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / .22), transparent 62%);
-  box-shadow: 0 0 18px -6px rgb(255 255 255 / .35);
-}
 .rail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .rail-list::-webkit-scrollbar { display: none; }
 
@@ -67,68 +57,6 @@
 .rail-ico { width: 19px; height: 19px; }
 .rail-lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; }
 
-.rail-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; border-top: 1px solid var(--edge); padding-top: 10px; }
-.rail-ver { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--faint); text-align: center; line-height: 1.5; }
-
-/* ── the masthead ─────────────────────────────────────────────────────────── */
-
-.topbar {
-  flex: none; display: flex; align-items: center; gap: 22px;
-  padding: 0 20px; height: 62px;
-  padding-top: var(--sat);
-  border-bottom: 1px solid var(--edge);
-  background: var(--surface);
-}
-
-.tb-brand { display: flex; flex-direction: column; gap: 2px; text-decoration: none; flex: none; }
-.tb-name {
-  font-family: var(--brand); font-weight: 700; font-size: 19px; letter-spacing: .04em;
-  color: var(--foreground); line-height: 1;
-}
-.tb-motto { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
-
-.tb-search {
-  flex: 1; max-width: 620px; display: flex; align-items: center; gap: 10px;
-  height: 36px; padding: 0 12px; cursor: pointer;
-  background: var(--deep); border: 1px solid var(--edge);
-  color: var(--subtle); text-align: left;
-  transition: border-color .16s var(--ease), color .16s var(--ease);
-}
-.tb-search:hover { border-color: var(--edge-hi); color: var(--muted); }
-.tb-search-t { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-search kbd {
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; color: var(--muted);
-  border: 1px solid var(--edge); padding: 2px 6px; flex: none;
-}
-
-.tb-clock { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
-.tb-date { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
-.tb-time {
-  font-family: var(--mono); font-size: 22px; font-weight: 300; line-height: 1;
-  color: var(--foreground); font-variant-numeric: tabular-nums; letter-spacing: -.01em;
-}
-.tb-tz { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
-.tb-sec { color: var(--subtle); }
-
-.tb-verbs {
-  flex: none; list-style: none; margin: 0; padding: 0 20px;
-  border-left: 1px solid var(--edge); border-right: 1px solid var(--edge);
-  display: grid; grid-template-columns: 1fr; gap: 1px;
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle);
-}
-
-.tb-place { flex: none; display: flex; align-items: center; gap: 11px; }
-.tb-moon {
-  width: 34px; height: 34px; border-radius: 50%; flex: none;
-  background:
-    radial-gradient(circle at 32% 30%, rgb(255 255 255 / .9), rgb(255 255 255 / .12) 46%, transparent 60%),
-    linear-gradient(120deg, #2d2d2d, #101216);
-  box-shadow: inset -6px -3px 12px rgb(0 0 0 / .8);
-}
-.tb-place-t { display: flex; flex-direction: column; gap: 1px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
-.tb-place-t b { font-size: 10.5px; letter-spacing: .04em; color: var(--foreground); font-weight: 400; }
-.tb-temp { color: var(--muted); }
-
 /* ── the category strip ───────────────────────────────────────────────────── */
 
 .cats {
@@ -137,8 +65,6 @@
   border-bottom: 1px solid var(--edge);
   background: var(--deep);
 }
-.cats-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.cats-list::-webkit-scrollbar { display: none; }
 .cat {
   background: none; border: 0; cursor: pointer; white-space: nowrap;
   padding: 7px 13px; color: var(--subtle);
@@ -149,26 +75,11 @@
 .cat:hover { color: var(--muted); }
 .cat.on { color: var(--foreground); border-bottom-color: var(--accent-2); background: rgb(255 255 255 / .03); }
 
-.cats-state {
-  flex: none; display: inline-flex; align-items: center; gap: 7px;
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle);
-}
-.cats-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--subtle); }
-.cats-state.open { color: var(--up); }
-.cats-state.open i { background: var(--up); box-shadow: 0 0 10px -1px var(--up); }
-
 /* ── narrow ───────────────────────────────────────────────────────────────── */
 
 @media (max-width: 900px) {
   .rail { flex-basis: 56px; }
   .rail-lbl { display: none; }
-  .tb-verbs, .tb-place-t { display: none; }
-  .topbar { gap: 12px; padding: 0 12px; }
-  .tb-search-t { font-size: 11px; }
-}
-@media (max-width: 620px) {
-  .tb-search kbd, .tb-clock .tb-date, .tb-tz { display: none; }
-  .tb-time { font-size: 16px; }
 }
 
 /* ── phone: the rail becomes a bottom bar ───────────────────────────────────
@@ -213,7 +124,6 @@
     border-right: 0; border-top: 1px solid var(--edge);
     padding: 0 0 var(--sab);
   }
-  .rail-mark, .rail-ver { display: none; }
   .rail-list {
     flex-direction: row; flex: 1; gap: 0;
     overflow-x: auto; overflow-y: hidden;
@@ -223,25 +133,9 @@
   .rail-list > li { flex: 1 0 auto; scroll-snap-align: center; }
   .rail-stop { height: 52px; padding: 0 14px; gap: 3px; }
   .rail-stop.on { box-shadow: inset 0 2px 0 var(--up); }
-  .rail-foot { flex-direction: row; border-top: 0; border-left: 1px solid var(--edge); padding: 0; }
-  .rail-foot .rail-stop { height: 52px; }
   /* The mic and the toasts both anchor to the bottom right; the bar now
      occupies it, so they clear its height. */
   .toaster { top: calc(52px + var(--sat)); }
-}
-
-/* ── phone: the clock must not be cut in half ───────────────────────────────
- *
- * "21:04" rendered as "21" because the search field took the width first and
- * the clock, being last, was the one that lost. It is a fixed-width readout;
- * nothing is gained by letting it shrink and a truncated time is worse than
- * no time. So the clock holds its intrinsic width and the search field — the
- * one element that can usefully be any size — absorbs the difference.
- */
-@media (max-width: 520px) {
-  .tb-clock { flex: none; white-space: nowrap; }
-  .tb-sec, .tb-place { display: none; }
-  .tb-search { min-width: 0; }
 }
 
 /* ── PANEL CHROME ───────────────────────────────────────────────────────────
@@ -267,78 +161,8 @@
 }
 
 /* Market direction. The only place green and red appear. */
-.up, .trow-v.up, .delta-up { color: var(--up); }
-.down, .trow-v.down, .delta-down { color: var(--down); }
-
-/* ── MARKETS, AS A LIST ─────────────────────────────────────────────────────
-   Badge, symbol, sparkline, price, move. The column of percentages down the
-   right edge is the thing you scan; everything else is there to tell you
-   which row it belongs to. */
-
-.mkl { display: flex; flex-direction: column; }
-.mkl-row {
-  display: grid;
-  grid-template-columns: 18px 46px 1fr auto 62px;
-  align-items: center; gap: 9px;
-  padding: 5px 4px;
-  border-bottom: 1px solid var(--edge);
-}
-.mkl-row:last-child { border-bottom: 0; }
-.mkl-badge {
-  width: 18px; height: 18px; display: grid; place-items: center;
-  font-family: var(--mono); font-size: 10.5px; color: var(--muted);
-  background: var(--surface-hi); border: 1px solid var(--edge);
-}
-.mkl-sym { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--foreground); }
-.mkl-spark { min-width: 0; height: 18px; display: flex; align-items: center; }
-.mkl-spark svg { width: 100%; height: 18px; display: block; }
-.mkl-price {
-  font-family: var(--mono); font-size: 11px; color: var(--foreground);
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-.mkl-pct {
-  font-family: var(--mono); font-size: 10.5px; text-align: right;
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-.mkl-pct.up { color: var(--up); }
-.mkl-pct.down { color: var(--down); }
-
-@media (max-width: 1100px) {
-  .mkl-row { grid-template-columns: 18px 44px 1fr 56px; }
-  .mkl-spark { display: none; }
-}
-
-/* ── AI CONSOLE ─────────────────────────────────────────────────────────── */
-
-.aic { display: flex; flex-direction: column; height: 100%; min-height: 0; gap: 11px; padding: 4px 2px 2px; }
-.aic-q { margin: 0; font-size: 14px; color: var(--foreground); letter-spacing: .01em; }
-
-.aic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.aic-grid button {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
-  padding: 9px 10px; cursor: pointer; text-align: left;
-  background: var(--surface-hi); border: 1px solid var(--edge); color: var(--muted);
-  font-size: 11px;
-  transition: border-color .14s var(--ease), color .14s var(--ease), background .14s var(--ease);
-}
-.aic-grid button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aic-grid button:hover { color: var(--foreground); border-color: var(--edge-hi); background: var(--panel-hi); }
-.aic-grid svg { flex: none; color: var(--signal); }
-
-/* The input sits on the floor of the panel, where a message box belongs. */
-.aic-in { margin-top: auto; display: flex; align-items: center; gap: 8px; border: 1px solid var(--edge); background: var(--deep); padding: 0 4px 0 11px; }
-.aic-in input {
-  flex: 1; min-width: 0; background: none; border: 0; outline: none;
-  color: var(--foreground); font-size: 12px; padding: 11px 0;
-}
-.aic-in input::placeholder { color: var(--subtle); }
-.aic-in button {
-  flex: none; background: none; border: 0; cursor: pointer; color: var(--signal);
-  padding: 7px; display: grid; place-items: center;
-}
-.aic-in button:disabled { color: var(--faint); cursor: default; }
-
-@media (max-width: 1400px) { .aic-grid { grid-template-columns: 1fr; } }
+.up, .trow-v.up { color: var(--up); }
+.down, .trow-v.down { color: var(--down); }
 
 /* ── THE WIRE ───────────────────────────────────────────────────────────────
    Time, desk, headline, source. The desk tag is colour-coded but never only
@@ -369,7 +193,6 @@
 .wire-row:hover .wire-h { color: var(--signal); }
 
 .wire-t { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); font-variant-numeric: tabular-nums; }
-.wire-desk { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
 /* Seven desks, one colour. The hues were doing the labelling, and with the
    hue gone they landed on four greys for seven desks — two pairs identical,
    which is worse than no encoding because it reads as a claim. The desk
@@ -384,53 +207,12 @@
 
 @media (max-width: 1200px) {
   .wire-row { grid-template-columns: 38px 1fr; }
-  .wire-desk, .wire-src { display: none; }
+  .wire-src { display: none; }
 }
-.mkl-pct.flat { color: var(--subtle); }
 
 /* ── SYSTEMS ────────────────────────────────────────────────────────────── */
 
-/* The panel is sized by the grid, so the contents have to fit it rather than
-   the other way round: at the first measurement it wanted 197px in a 178px
-   box and the cores/RAM/quota row was sliced off the bottom. The dials give
-   up the 19px. */
-.sys { display: flex; flex-direction: column; height: 100%; min-height: 0; gap: 7px; padding-top: 2px; }
-.sys-dials { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.sysg { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
-.sysg-dial { position: relative; width: 100%; max-width: 60px; aspect-ratio: 1; --g: var(--signal); }
-.sysg-dial svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
-.sysg-bg { fill: none; stroke: var(--edge); stroke-width: 3; }
-.sysg-fg { fill: none; stroke: var(--g); stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray .5s var(--ease); }
-.sysg-dial b {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: var(--mono); font-size: 11.5px; font-weight: 400; color: var(--foreground);
-  font-variant-numeric: tabular-nums;
-}
-.sysg-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
-.sysg-v { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; color: var(--subtle); text-align: center; }
-
-.sys-net { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--edge); padding-top: 6px; }
-.sys-net-k { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
-.sys-net-k .asc-wave { color: var(--up); font-size: 10.5px; }
-.sys-net-v { font-family: var(--mono); font-size: 10.5px; color: var(--foreground); font-variant-numeric: tabular-nums; }
-
-.sys-rows { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--edge); }
-.sys-rows span { background: var(--panel); padding: 5px 8px; display: flex; flex-direction: column; gap: 2px; }
-.sys-rows i { font-style: normal; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
-.sys-rows b { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--foreground); }
-
 /* ── QUICK LAUNCH ───────────────────────────────────────────────────────── */
-
-.qkl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--edge); height: 100%; min-height: 0; }
-.qkl-cell {
-  background: var(--panel); display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 6px; text-decoration: none; color: var(--muted); min-height: 0;
-  transition: color .14s var(--ease), background .14s var(--ease);
-}
-.qkl-cell:hover { color: var(--foreground); background: var(--surface-hi); }
-.qkl-cell:hover .qkl-ico { color: var(--signal); }
-.qkl-ico { width: 17px; height: 17px; transition: color .14s var(--ease); }
-.qkl-cell span { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; }
 
 /* ── ASCII PLATES ───────────────────────────────────────────────────────── */
 
@@ -445,27 +227,8 @@
 /* ── TRAFFIC ────────────────────────────────────────────────────────────── */
 
 .sky { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.sky-plate { position: absolute; right: 2px; top: 0; opacity: .5; margin: 0; }
-.sky-figs { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--edge); }
-.sky-figs span { background: var(--panel); padding: 7px 9px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.sky-figs b {
-  font-family: var(--mono); font-size: 17px; font-weight: 300; color: var(--foreground);
-  font-variant-numeric: tabular-nums; line-height: 1;
-}
-.sky-figs b em { font-style: normal; font-size: 10.5px; color: var(--muted); margin-left: 2px; }
-.sky-figs i { font-style: normal; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
-/* The provenance line is two clamped lines: it has to be readable and it must
-   not be the reason the panel overflows its tile. The full text is in the
-   title attribute of nothing — it is short enough to read in two lines. */
-.sky-note {
-  margin: auto 0 0; padding-top: 6px; font-size: 10.5px; line-height: 1.4; color: var(--faint);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
 
 /* ── WORLD MAP ──────────────────────────────────────────────────────────── */
-
-.wmap-wrap { position: relative; height: 100%; min-height: 0; }
-.wmap { display: block; width: 100%; height: 100%; }
 
 /* ── the board ──────────────────────────────────────────────────────────────
    Label, year-position, price, move. The band is the part that earns its
@@ -521,10 +284,10 @@
    The tab predates the rail and sat on top of it, over whichever stop was
    halfway down. Every page already keeps a gutter for it; it goes there. */
 @media (min-width: 641px) {
-  .shellframe:has(> .rail:not(.rail-offwide)) button[title="Pages"] { left: 78px; }
+  .shellframe:has(> .rail) button[title="Pages"] { left: 78px; }
 }
 @media (min-width: 641px) and (max-width: 900px) {
-  .shellframe:has(> .rail:not(.rail-offwide)) button[title="Pages"] { left: 56px; }
+  .shellframe:has(> .rail) button[title="Pages"] { left: 56px; }
 }
 /* Ten stops on a laptop. */
 @media (min-width: 641px) and (max-height: 820px) { .rail-stop { padding-block: 7px; } }

@@ -84,7 +84,7 @@ export function ChatView({
   const busy = status === "submitted" || status === "streaming";
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messages.length) bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   // Palette "Ask" handoff: trailing space means pre-fill only, else auto-send.
@@ -180,7 +180,7 @@ export function ChatView({
       </div>
 
       <div className="border-t border-border-glass bg-black/60 backdrop-blur-xl">
-        <div className="mx-auto max-w-3xl px-6 py-4">
+        <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6 sm:py-4">
           <div className="rt-composer">
             <span className="rt-caret" aria-hidden="true">&gt;</span>
             <textarea
@@ -193,7 +193,7 @@ export function ChatView({
                 }
               }}
               rows={1}
-              aria-label="Message" placeholder="Ask, or tell it to do something"
+              aria-label="Message" placeholder="Ask, or give it a job"
               className="rt-input max-h-40 flex-1 resize-none bg-transparent text-[15px] outline-none"
             />
             {voice.supported && (

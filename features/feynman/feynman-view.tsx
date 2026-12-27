@@ -229,9 +229,9 @@ export function FeynmanView() {
       {loadErr && <p className="fy-error" role="alert">{loadErr}</p>}
       <div className="pg-split">
       <div className="pg-stack">
-      {concepts === null && !loadErr && <Acquiring label="CONCEPTS" />}
+      {concepts === null && !loadErr && <Acquiring label="your list" />}
       {concepts?.length === 0 && !loadErr && (
-        <Standby title="Nothing you've owned up to yet">The next time something doesn&rsquo;t land, name it here with the passage it came from. It returns until you can say it plainly.</Standby>
+        <Standby sight="orbits" title="Nothing you've owned up to yet">The next time something doesn&rsquo;t land, name it here with the passage it came from. It returns until you can say it plainly.</Standby>
       )}
       {due.length > 0 && (
         <section className="fy-panel">

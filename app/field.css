@@ -94,7 +94,7 @@ html[data-look="field"] ::-webkit-scrollbar-thumb { background: var(--f-line-2);
 html[data-look="field"] :focus-visible { outline: 2px solid var(--f-steel); outline-offset: 2px; border-radius: 6px; }
 
 /* Before React knows which shell it is mounting, the stylesheet does. */
-html[data-look="field"] :is(.rail, .topbar, .tape, .frame-rail) { display: none; }
+html[data-look="field"] :is(.rail, .tape) { display: none; }
 html[data-look="terminal"] :is(.fl, .fb) { display: none; }
 
 /* ── the shell ────────────────────────────────────────────────────────────── */
@@ -205,27 +205,27 @@ html[data-look="field"] button[title="Pages"] { display: none; }
 html[data-look="field"] .wall { background-image: none; }
 html[data-look="field"] .wall::after { display: none; }
 html[data-look="field"] :is(.wall-shell, .deck) { background: none; }
-html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *, .cw, .cw *, .hbt, .hbt *)) {
+html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *)) {
   letter-spacing: normal !important;
   /* Tabular figures in this face come with a slashed zero. */
   font-variant-numeric: normal !important;
   font-feature-settings: normal !important;
   text-shadow: none !important;
 }
-html[data-look="field"] main.hud-grid :is(h1, h2, h3):not(:is(.hm *, .cw *, .hbt *)) { letter-spacing: -0.015em !important; font-weight: 600; }
-html[data-look="field"] main.hud-grid h1:not(:is(.hm *, .cw *, .hbt *)) { font-size: clamp(26px, 2.6vw, 38px); font-weight: 500; letter-spacing: -0.025em !important; }
+html[data-look="field"] main.hud-grid :is(h1, h2, h3):not(:is(.hm *)) { letter-spacing: -0.015em !important; font-weight: 600; }
+html[data-look="field"] main.hud-grid h1:not(:is(.hm *)) { font-size: clamp(26px, 2.6vw, 38px); font-weight: 500; letter-spacing: -0.025em !important; }
 
-html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *, .cw, .cw *, .hbt, .hbt *, .capitalize)) { text-transform: none !important; }
+html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *)) { text-transform: none !important; }
 
 /* One family, except that code is still code. */
-html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *, .cw, .cw *, .hbt, .hbt *, pre, pre *, code, samp, .cl-wrap textarea)),
+html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *, pre, pre *, code, samp)),
 html[data-look="field"] main.hud-grid .cl-statement { font-family: var(--mono) !important; }
-html[data-look="field"] main.hud-grid :is(pre:not(.cl-statement), code, samp, .cl-wrap textarea) { font-family: var(--code) !important; }
+html[data-look="field"] main.hud-grid :is(pre:not(.cl-statement), code, samp) { font-family: var(--code) !important; }
 
 /* A panel is a panel wherever it was written. */
-html[data-look="field"] main.hud-grid :is(.border.p-3, .border.p-4, .border.p-5, .border.p-6, .bg-card, .pane, .wall-cell) {
+html[data-look="field"] main.hud-grid :is(.border.p-3, .border.p-4, .border.p-5, .border.p-6, .pane, .wall-cell) {
   border-radius: 12px; border-color: var(--f-line); background-color: var(--f-panel);
 }
 html[data-look="field"] main.hud-grid :is(button, input, select, textarea).border { border-radius: 8px; }
-html[data-look="field"] :is(.pane, .bg-card, .wall-cell)::before,
-html[data-look="field"] :is(.pane, .bg-card, .wall-cell)::after { display: none; }
+html[data-look="field"] :is(.pane, .wall-cell)::before,
+html[data-look="field"] :is(.pane, .wall-cell)::after { display: none; }

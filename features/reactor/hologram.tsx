@@ -89,7 +89,7 @@ export function Hologram({ tasks, events }: { tasks: Task[]; events: Event[] | n
       {
         key: "tasks", label: "Tasks", href: "/workspace", share: tel.gauges.tasks, late: late.length > 0,
         value: late.length ? `${late.length} late` : live.length ? `${live.length} open` : "Clear",
-        lines: [...(next ? [{ a: next.what, b: until(next.at - now) }] : [{ a: "Nothing booked ahead" }]), ...late.slice(0, 1).map((t) => ({ a: t.title, b: "late", tone: "down" as const }))],
+        lines: [...late.sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!)).slice(0, 1).map((t) => ({ a: t.title, b: "late", tone: "down" as const })), ...(next ? [{ a: next.what, b: until(next.at - now) }] : [{ a: "Nothing booked ahead" }])],
       },
       {
         key: "habits", label: "Habits", href: "/habits", share: tel.gauges.habits,
@@ -112,13 +112,12 @@ export function Hologram({ tasks, events }: { tasks: Task[]; events: Event[] | n
     ];
   }, [live, events, tel, minute]);
 
-  useCanvas(canvas, ({ ctx, w, h, t, dt, still }) => {
+  useCanvas(canvas, ({ ctx, w, h, t, dt, still, font }) => {
     const { now: energy, rgb } = step(dt);
     const cx = w / 2, cy = h / 2, half = Math.min(w, h) / 2;
     const day = half * 0.86, gauge = half * 0.715, R = half * 0.5;
     const s = spin.current;
     if (s.grab === null && !still) { s.yaw += (0.07 + energy * 0.5) * dt + s.by; s.by *= 0.95; }
-    const font = getComputedStyle(canvas.current!).fontFamily;
     const cosY = Math.cos(s.yaw), sinY = Math.sin(s.yaw), cosT = Math.cos(s.tilt), sinT = Math.sin(s.tilt);
 
     // Turned about its axis, then the axis leaned toward you.

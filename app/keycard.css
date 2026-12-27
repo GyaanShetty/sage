@@ -18,7 +18,7 @@
    no tilt, browsers without backdrop-filter get the opaque panel, and no
    layout depends on any of it. */
 
-.wall-pack, .deck, .deck-cols, .deck-band { perspective: 1400px; }
+.wall-pack, .deck { perspective: 1400px; }
 
 /* The canvas the cards sit on. It has to be DARKER than they are: the pane
    and the page background were four values apart out of 255, so with the
@@ -163,16 +163,6 @@
 
 /* ── BOOT ───────────────────────────────────────────────────────────────── */
 
-/* The mark stops being noise and starts being a wordmark — lit, once, at the
-   moment it finishes, which is the beat the dashboard opens on. */
-.boot-mark { transition: text-shadow .5s var(--ease), color .5s var(--ease); }
-.boot-mark.is-set { color: var(--foreground); text-shadow: 0 0 28px var(--signal-glow); }
-
-.boot-go {
-  margin-top: 14px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .22em;
-  color: var(--subtle); opacity: .5; transition: color .4s var(--ease), opacity .4s var(--ease);
-}
-.boot-go.on { color: var(--signal); opacity: 1; }
 
 /* ── THE CANVAS ─────────────────────────────────────────────────────────────
    Something for the cards to lift off. A technical grid at the existing
@@ -197,48 +187,12 @@
 }
 .wall-pack > *, .deck > * { position: relative; z-index: 1; }
 
-/* ── ASCII SKELETON ─────────────────────────────────────────────────────── */
-
-.asc-skel { display: flex; flex-direction: column; gap: 8px; padding: 10px 2px; }
-.asc-skel-t {
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--signal);
-  display: flex; align-items: center; gap: 7px;
-}
-.asc-skel-scan { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); letter-spacing: .04em; }
-.asc-skel-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
-.asc-skel-row {
-  height: 7px;
-  background: repeating-linear-gradient(90deg, var(--glass) 0 3px, transparent 3px 6px);
-  border-left: 1px solid var(--rule-strong);
-}
-
 /* The dither rule above an empty state's copy — a mark that the pane is
    working and has nothing, rather than a pane that failed to draw. */
 .empty-rule {
   display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em;
   color: var(--faint); margin-bottom: 7px; overflow: hidden; white-space: nowrap;
 }
-
-/* The 404's mark: small enough to leave room for the doors below it. */
-.nf-mark { font-size: 10.5px; line-height: 1.05; color: var(--signal); opacity: .8; margin: 0 0 4px; }
-
-/* ── QUIET TILES ────────────────────────────────────────────────────────────
-   A tile whose whole body is an empty state keeps its size — the grid has to
-   tile exactly — but stops competing with the panes that have readings on
-   them. The reason and the door sit as one strip at the top rather than a
-   stack floating in the middle of a void, and the card is dimmed until the
-   pointer is on it. */
-.wall-pack > *:has(.pane-body > .empty:only-child) .empty {
-  flex-direction: row; align-items: center; gap: 10px; padding: 7px 9px;
-}
-.wall-pack > *:has(.pane-body > .empty:only-child) .empty-rule { display: none; }
-.wall-pack > *:has(.pane-body > .empty:only-child) .empty-r {
-  flex: 1; min-width: 0; font-size: 10.5px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.wall-pack > *:has(.pane-body > .empty:only-child) .empty-a { flex: none; }
-.wall-pack > *:has(.pane-body > .empty:only-child) .pane { opacity: .66; }
-.wall-pack > *:has(.pane-body > .empty:only-child) .pane:hover { opacity: 1; }
 
 /* The pane title was 10px of --signal at 0.16em, which on the wall is a dark
    red on a dark panel and reads as texture rather than a label. The number
@@ -269,106 +223,30 @@
  * through the day/week/quarter/year you are, and what this machine is doing
  * while you read it.
  */
-.dash-hero {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  justify-items: center;
-  gap: 24px;
-  height: 100%;
-  min-height: 0;
-  padding: 0 26px;
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  /* No hue behind the mark. The band carried a signal-tinted radial that
-     washed the whole hero warm — decoration in the one colour reserved for
-     what is live, which is exactly the job the accent is not for. */
-  background: linear-gradient(180deg, var(--glass), transparent);
-}
 
 /* Texture, well behind the type. The rain never resolves into anything you
    are meant to read, which is the whole point of putting motion here rather
    than on the wordmark. */
-.dh-rain {
-  position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  opacity: .085; color: #b3b3b3;
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
-}
-.asc-rain { font-family: var(--mono); font-size: 10.5px; line-height: 1.08; margin: 0; white-space: pre; }
 
 /* One slow pass of light across the band. The only thing in the application
    that animates on a loop with nothing driving it, and it is six seconds
    apart and almost transparent. */
-.dh-sweep {
-  position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 42%, var(--glass-strong) 50%, transparent 58%);
-  transform: translateX(-100%);
-  animation: dh-sweep 6.5s var(--ease) infinite;
-}
-@keyframes dh-sweep { 0%, 62% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-
 /* The centre column keeps the mark over its readings. */
-.dh-centre { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; }
-.dh-mark { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; }
-.dh-mark .ascii-mark {
-  margin: 0; font-size: 11px; line-height: 1.02; color: var(--foreground);
-  /*
-   * A 22px blur of 60%-opacity signal under white block glyphs turned the
-   * wordmark into a pink smear — the letterforms are one-pixel box-drawing
-   * strokes and a halo that wide swallows them. A tight halo plus a hard
-   * offset shadow gives the arcade-marquee read the glow was reaching for
-   * while leaving the strokes actually legible.
-   */
-  /* The hard offset stays — it is what makes the block glyphs read as a
-     marquee — but in ink rather than in the accent. */
-  text-shadow:
-    2px 2px 0 rgb(0 0 0 / .85),
-    0 0 10px rgb(255 255 255 / .18);
-}
-.dh-tag {
-  display: flex; align-items: center; gap: 9px;
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.dh-tag .asc-scan { color: var(--signal); letter-spacing: 0; }
 
 /* These were 21px numbers with 8px labels pushed into the right-hand corner
    of a 1900px band, which made the one row of live readings on the wall the
    smallest type on it. They are the reason the band exists; they get the
    size. */
-.dh-stats { position: relative; z-index: 1; display: flex; gap: 34px; flex: none; align-items: flex-end; justify-content: center; }
-.dh-stat {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding-left: 34px; border-left: 1px solid var(--rule);
-}
-.dh-stat:first-child { border-left: 0; padding-left: 0; }
-.dh-stat b {
-  font-family: var(--mono); font-size: 38px; font-weight: 300; line-height: .92;
-  color: var(--foreground); font-variant-numeric: tabular-nums; letter-spacing: -.02em;
-}
-.dh-stat b.is-signal { color: var(--signal); }
-.dh-stat span { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
 
 /* The hero is the first thing to go when there is no room for it: below the
    wall breakpoint the page stacks and scrolls, and a decorative band at the
    top of a phone screen is a thing to scroll past. */
-@media (max-width: 879px) {
-  .dash-hero { padding: 14px 16px; gap: 12px; }
-  .dh-rain, .dh-sweep { display: none; }
-  .dh-stats { gap: 16px; }
-  .dh-stat { padding-left: 16px; }
-  .dh-stat b { font-size: 22px; }
-}
-@media (prefers-reduced-motion: reduce) { .dh-sweep { animation: none; opacity: 0; } }
 
 /* ── AIR ────────────────────────────────────────────────────────────────────
    The wall was eight-pixel gutters around tiles whose own padding was tuned
    for a hairline grid. With fewer tiles on the overview there is room to let
    them breathe rather than spending it on more readouts. */
 .wall-pack { gap: 11px; padding: 11px; }
-.wall-pack.has-hero { gap: 12px; }
 .pane-body { padding: 2px 2px 4px; }
 
 /* ── THE CUT ────────────────────────────────────────────────────────────────
@@ -411,24 +289,11 @@
   display: flex; flex-direction: column; justify-content: space-between;
 }
 
-/* A table of readings fills the tile it is given rather than stacking to its
-   natural height and leaving a void under the last row. The rows are direct
-   children of the body — there is no list wrapper — so the body becomes the
-   column and the rows share what is left. Only on the wall, where the box is
-   sized by the grid rather than by the content. */
-.wall-pack .pane-body:has(> .trow) {
-  display: flex; flex-direction: column; justify-content: space-between;
-}
-
 /* ── FILLING THE TILE ───────────────────────────────────────────────────────
    Tiles whose content is a fixed block — three clock faces, a moon — were
    stacking to their natural height at the top of a box the grid had made
    twice that tall. The content has not changed; it just sits in the middle of
    the tile it was given instead of clinging to the ceiling. */
-.wall-pack .clocks {
-  height: 100%; align-items: center; justify-content: space-evenly; padding-top: 0;
-}
-.wall-pack .clk svg { width: clamp(44px, 3.4vw, 68px); height: clamp(44px, 3.4vw, 68px); }
 
 /* ── SOUND DIAL ─────────────────────────────────────────────────────────── */
 
@@ -460,48 +325,7 @@
 .snd-demo button:hover:not(:disabled) { color: var(--signal); border-color: var(--signal); }
 .snd-demo button:disabled { opacity: .35; cursor: default; }
 
-/* The globe sits behind everything in the band, centred and clipped by it. */
-.dh-globe {
-  position: absolute; inset: 0; z-index: 0;
-  width: 100%; height: 100%; display: block;
-  pointer-events: none;
-  /*
-   * Faded at the edges so it reads as depth rather than a pasted circle —
-   * and faded in the MIDDLE too, because the wordmark sits there. Coastlines
-   * showing through the counters of the block glyphs made the logo look
-   * muddy: the letterforms are outlines with open interiors, so anything
-   * behind them reads as being inside them.
-   */
-  -webkit-mask-image:
-    radial-gradient(closest-side, transparent 0%, transparent 26%, #000 52%, #000 70%, transparent 100%);
-          mask-image:
-    radial-gradient(closest-side, transparent 0%, transparent 26%, #000 52%, #000 70%, transparent 100%);
-  opacity: .72;
-}
-@media (max-width: 900px) { .dh-globe { display: none; } }
-
 /* ── HERO FLANKS ──────────────────────────────────────────────────────────── */
-
-.dhf {
-  position: relative; z-index: 1;
-  display: flex; flex-direction: column; gap: 5px;
-  min-width: 0; max-width: 300px; width: 100%;
-}
-.dhf-l { align-items: flex-start; justify-self: start; padding-left: 8px; }
-.dhf-r { align-items: flex-start; justify-self: end; padding-right: 8px; }
-
-.dhf-cap {
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle);
-  border-bottom: 1px solid var(--edge); padding-bottom: 5px; margin-bottom: 3px; width: 100%;
-}
-.dhf-line { display: grid; grid-template-columns: 42px auto 1fr; align-items: center; gap: 9px; width: 100%; }
-.dhf-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
-.dhf-line .asc-meter { font-family: var(--mono); font-size: 10.5px; letter-spacing: -.04em; color: var(--signal); }
-.dhf-line .asc-meter.is-void { color: var(--faint); }
-.dhf-v {
-  font-family: var(--mono); font-size: 10.5px; color: var(--foreground);
-  font-variant-numeric: tabular-nums; text-align: right;
-}
 
 /* Below the wall breakpoint the band stacks and the flanks are the first
    thing to go — four progress meters are not what a phone screen is for.
@@ -509,7 +333,3 @@
    turned the hero into a flex column, so the canvas and the plate fell into
    DOM order and every grid-row on them went inert. It is the phone
    breakpoint now, like everything else. */
-@media (max-width: 879px) {
-  .dash-hero { display: flex; flex-direction: column; }
-  .dhf { display: none; }
-}

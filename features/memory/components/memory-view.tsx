@@ -176,7 +176,7 @@ export function MemoryView({ memories, retired = 0 }: { memories: MemoryItem[]; 
         )}
 
         {!visible.length && (
-          <Standby title={memories.length ? "Nothing matches" : "A blank mind"} actions={memories.length ? <button className="act" onClick={() => { setFind(""); setFilter("all"); }}>Show everything</button> : <button className="act go" onClick={() => setAdding(true)}>Tell it something</button>}>
+          <Standby sight="plotter" title={memories.length ? "Nothing matches" : "A blank mind"} actions={memories.length ? <button className="act" onClick={() => { setFind(""); setFilter("all"); }}>Show everything</button> : <button className="act go" onClick={() => setAdding(true)}>Tell it something</button>}>
             {memories.length ? "No memory has those words in it." : "Talk to SAGE and it starts remembering, or tell it something now."}
           </Standby>
         )}

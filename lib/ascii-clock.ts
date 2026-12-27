@@ -77,17 +77,3 @@ export function useAsciiFrame(): number {
 
   return f;
 }
-
-/**
- * A deterministic glyph for a cell that has not resolved yet.
- *
- * Derived from position and frame rather than Math.random so a re-render
- * between ticks does not reshuffle the noise — flicker that changes on every
- * paint reads as a rendering fault rather than an effect.
- */
-const NOISE = "▖▗▘▝▚▞░▒▓█◢◣◤◥╱╲┃━╋┫┣";
-
-export function noiseGlyph(i: number, frame: number): string {
-  const h = Math.abs(Math.imul(i * 2654435761 + frame * 40503, 2246822519)) >>> 8;
-  return NOISE[h % NOISE.length];
-}

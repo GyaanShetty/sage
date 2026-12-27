@@ -166,32 +166,6 @@
     linear-gradient(var(--cns-rule-hi), var(--cns-rule-hi)) right   bottom / 1px 7px no-repeat;
 }
 
-/* A label. Everything small and uppercase on this screen is one of these. */
-.console .cns-k {
-  font-family: var(--cns-mono);
-  font-size: var(--cns-label);
-  letter-spacing: var(--cns-track);
-  text-transform: uppercase;
-  color: var(--cns-t3);
-  white-space: nowrap;
-}
-.console .cns-k-micro { font-size: var(--cns-micro); color: var(--cns-t4); }
-
-/* A chip. A word in a hairline box — the reference's WHITE / PORTUGUESE /
-   ONLINE boxes. Reserved for state, never for a name. */
-.console .cns-chip {
-  display: inline-block;
-  padding: 1px 5px 0;
-  border: 1px solid var(--cns-rule-hi);
-  font-family: var(--cns-mono);
-  font-size: var(--cns-micro);
-  letter-spacing: .03em;
-  text-transform: uppercase;
-  color: var(--cns-t2);
-  line-height: 1.5;
-}
-.console .cns-chip.on { border-color: var(--cns-rule-lit); color: var(--cns-t1); }
-
 /* ══ THE RAILS ════════════════════════════════════════════════════════════
  *
  * One frame each, sections inside, divided by a rule.
@@ -227,14 +201,14 @@
 /* Every panel in a rail is a section of the one frame: no box of its own,
    a rule above it, and nothing else. */
 .console .cns-rail > * { flex: none; min-height: 0; }
-.console .cns-rail :where(.pane, .wall-cell, .cell) {
+.console .cns-rail :where(.pane, .wall-cell) {
   border: 0; border-radius: 0; box-shadow: none; background: none;
   border-top: 1px solid var(--cns-rule);
 }
 .console .cns-rail > :first-child .pane,
 .console .cns-rail > :first-child .wall-cell { border-top: 0; }
-.console .cns-rail :where(.pane, .cell)::after,
-.console .cns-rail :where(.pane, .cell)::before { display: none; }
+.console .cns-rail :where(.pane)::after,
+.console .cns-rail :where(.pane)::before { display: none; }
 
 /*
  * The section header. Index, name, and one piece of meta on the right —
@@ -247,13 +221,13 @@
  * rail that looks like it came from a different program — which is
  * exactly the impression this pass exists to remove.
  */
-.console .cns-rail :where(.pane-hd, .bh) {
+.console .cns-rail :where(.pane-hd) {
   display: flex; align-items: center; gap: 8px;
   min-height: 19px; padding: 0 var(--cns-pad);
   background: var(--cns-raised);
   border-bottom: 1px solid var(--cns-rule);
 }
-.console .cns-rail :where(.pane-t, .bh > .t) {
+.console .cns-rail :where(.pane-t) {
   font-family: var(--cns-mono);
   font-size: var(--cns-label);
   letter-spacing: var(--cns-track);
@@ -261,30 +235,27 @@
   color: var(--cns-t2);
   font-weight: 500;
 }
-.console .cns-rail :where(.pane-n, .bh > .i) {
+.console .cns-rail :where(.pane-n) {
   font-family: var(--cns-mono); font-size: var(--cns-micro);
   color: var(--cns-t4); letter-spacing: .03em; text-transform: uppercase;
 }
-.console .cns-rail :where(.pane-s, .bh > .r) {
+.console .cns-rail :where(.pane-s) {
   margin-left: auto;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
   letter-spacing: .03em; text-transform: uppercase; color: var(--cns-t4);
 }
-.console .cns-rail :where(.pane-body, .cell > :not(.bh)) {
+.console .cns-rail :where(.pane-body) {
   max-height: 252px;
   overflow: auto; scrollbar-width: none;
 }
 .console .cns-rail .pane-body { padding: 5px var(--cns-pad) 7px; }
-.console .cns-rail .cell { background: none; border: 0; padding: 0; }
-.console .cns-rail .cell > :not(.bh) { padding: 5px var(--cns-pad) 7px; }
 .console .pane-body::-webkit-scrollbar { display: none; }
 
 /* A rail is one frame, so nothing in it wears a frame of its own: no notched
    corners, no stripe over the title, no glow behind the figure. */
-.console .cns-rail :is(.pane, .cell, .pane-hd, .bh) { clip-path: none; }
+.console .cns-rail :is(.pane, .pane-hd) { clip-path: none; }
 .console .cns-rail .hzd, .console .cns-rail .pane-s::before { display: none; }
 .console .cns-rail .sr-row { display: flex; gap: 8px; }
-.console .cns-rail .sr-ic { display: none; }
 .console .cns-rail .sr-tx { flex: 1; min-width: 0; }
 .console .cns-rail .pane-s { animation: none; opacity: 1; }
 .console .cns-rail :where(.sr-tx, .dv-t, .dv-in, .dk-t, .dk-why, .ht-h, .wire-h, .wire-lead, .gm-sub, .tlv-s) { font-family: var(--cns-mono); font-style: normal; }
@@ -297,7 +268,7 @@
  * the rails look assembled rather than designed — the eye reads unequal
  * row heights as unequal importance.
  */
-.console .cns-rail :where(.gm-row, .dv-row, .tlv-ev, .mkt, .ht-row, .sr-row, .xp-row, .dk-row) {
+.console .cns-rail :where(.gm-row, .dv-row, .tlv-ev, .ht-row, .sr-row, .xp-row, .dk-row) {
   padding-block: 3.5px;
   border-color: var(--cns-rule);
 }
@@ -308,7 +279,7 @@
 
 /* Every number in a rail is tabular and bright. Numbers are the one thing
    allowed to be the brightest ink on the screen. */
-.console .cns-rail :where(.num, .mkt-v, .mkt-p, .tlv-t, .xp-amt, .sr-n) {
+.console .cns-rail :where(.num, .tlv-t, .xp-amt) {
   font-family: var(--cns-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: .02em;
@@ -323,7 +294,7 @@
  * two rails is most of what made this screen feel like it was shouting
  * about having nothing to say. This is the bulk of "clean everything".
  */
-.console .cns-rail :where(.tile-empty, .empty, .pane-empty, .empty-state) {
+.console .cns-rail :where( .empty, .empty-state) {
   display: flex; align-items: center; gap: 7px;
   min-height: 0; padding: 6px 0;
   text-align: left;
@@ -333,7 +304,7 @@
   width: 10px !important; height: 10px !important;
   flex: none; opacity: .45; margin: 0;
 }
-.console .cns-rail :where(.tile-empty, .empty, .pane-empty, .empty-state)
+.console .cns-rail :where( .empty, .empty-state)
   :where(p, div, span, a) {
   margin: 0;
   font-family: var(--cns-mono);

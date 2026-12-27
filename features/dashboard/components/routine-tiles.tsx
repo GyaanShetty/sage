@@ -11,7 +11,7 @@
 
 import { useState, useCallback, type Dispatch, type SetStateAction } from "react";
 import { Pane, Empty } from "@/components/pane";
-import { useLive } from "@/lib/live";
+import { notifyDataChanged, useLive } from "@/lib/live";
 import { sound } from "@/lib/sound";
 import { Check } from "lucide-react";
 import { asArray } from "@/lib/as-array";
@@ -222,7 +222,7 @@ export function DirectivesPanel({
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ status: "done" }),
-    }).catch(() => {
+    }).then((r) => { if (!r.ok) throw new Error(); notifyDataChanged("tasks"); }).catch(() => {
       // Put it back rather than lie about it having been saved.
       setTasks((prev) => prev.map((x) => (x.id === t.id ? { ...x, status: t.status } : x)));
     });

@@ -21,6 +21,8 @@ export interface Frame {
   /** Seconds since the last frame. */
   dt: number;
   still: boolean;
+  /** The family the canvas inherits, for anything it writes. */
+  font: string;
 }
 
 /** A moment worth freezing on when nothing is allowed to move. */
@@ -42,15 +44,16 @@ export function useCanvas(
     if (!cv || !ctx) return;
 
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let w = 0, h = 0, raf = 0, seen = true, last = 0, t = 0;
+    let w = 0, h = 0, raf = 0, seen = true, last = 0, t = 0, font = "monospace";
 
     const frame = (dt: number) => {
-      if (!w || !h) return;
+      // Effects are cleaned up a moment after the element has gone.
+      if (!w || !h || !cv.isConnected) return;
       const dpr = cv.width / w;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.globalAlpha = 1;
-      paint.current({ ctx, w, h, t: calm.matches ? POSE : t, dt, still: calm.matches });
+      paint.current({ ctx, w, h, t: calm.matches ? POSE : t, dt, still: calm.matches, font });
     };
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -73,6 +76,7 @@ export function useCanvas(
       // Layout size, not the painted one: something animating in with a scale
       // would otherwise be measured small and stay blurred.
       w = cv.clientWidth; h = cv.clientHeight;
+      font = getComputedStyle(cv).fontFamily;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Math.max(1, Math.round(w * dpr));
       cv.height = Math.max(1, Math.round(h * dpr));

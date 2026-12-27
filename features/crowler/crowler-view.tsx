@@ -4,14 +4,17 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Search, X } from "lucide-react";
+import { Box, PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { sayBreadth, type Breadth, type Card, type Digest, type Headline, type Mover, type Overview, type Ticker } from "@/core/crowler";
 import { Markdown } from "@/features/chat/components/markdown";
 import { agoShort } from "@/lib/ago";
 import { useFeed } from "@/lib/feed";
 import { sound } from "@/lib/sound";
+import { rupees } from "@/lib/money";
 import "./crowler.css";
 
-const money = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const money = (n: number) => rupees(n, 2);
 const pct = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(2)}%`;
 const tone = (n: number) => (n > 0 ? "up" : n < 0 ? "dn" : "");
 const dayName = (d: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
@@ -57,8 +60,7 @@ function Floor({ b }: { b: Breadth }) {
 function Movers({ title, list, on, open }: { title: string; list: Mover[]; on: string | null; open: (s: string) => void }) {
   const most = Math.max(1, ...list.map((m) => Math.abs(m.changePct)));
   return (
-    <section className="cw-mv">
-      <h2>{title}</h2>
+    <Box title={title} n="open to close" className="cw-mv">
       <ol>
         {list.map((m) => (
           <li key={m.symbol}>
@@ -71,8 +73,7 @@ function Movers({ title, list, on, open }: { title: string; list: Mover[]; on: s
           </li>
         ))}
       </ol>
-      {!list.length && <p className="cw-note">None.</p>}
-    </section>
+    </Box>
   );
 }
 
@@ -100,9 +101,9 @@ function Company({ symbol, close }: { symbol: string; close: () => void }) {
     return () => { live = false; };
   }, [symbol]);
   return (
-    <aside className="cw-co" aria-label={symbol}>
-      <header><h2>{symbol}</h2><button onClick={close} aria-label="Close"><X size={16} aria-hidden /></button></header>
-      {err ? <p className="cw-err" role="alert">{err}</p> : !t ? <p className="cw-note">Looking it up</p> : (
+    <aside className="pg-box cw-co" aria-label={symbol}>
+      <header><h2>{symbol}</h2><button className="act icon" onClick={close} aria-label="Close"><X aria-hidden /></button></header>
+      {err ? <p className="cw-err" role="alert">{err}</p> : !t ? <p className="cw-note"><i className="spin-b" /> Looking it up</p> : (
         <>
           {t.close === null ? <p className="cw-note">No NSE close on file for this one.</p> : (
             <p className="cw-px"><b>{money(t.close)}</b>{t.changePct !== null && <span className={tone(t.changePct)}>{pct(t.changePct)}</span>}</p>
@@ -111,10 +112,10 @@ function Company({ symbol, close }: { symbol: string; close: () => void }) {
             {t.open !== null && <div><dt>Opened at</dt><dd>{money(t.open)}</dd></div>}
             {t.date && <div><dt>Close of</dt><dd>{dayName(t.date)}</dd></div>}
             {t.sector && <div><dt>Sector</dt><dd>{t.sector}</dd></div>}
-            <div><dt>You hold</dt><dd>{t.held ? `${t.held.toLocaleString("en-IN")} shares${t.close !== null ? `, ${money(Math.round(t.held * t.close))}` : ""}` : "None"}</dd></div>
+            <div><dt>You hold</dt><dd>{t.held ? `${t.held.toLocaleString("en-IN")} shares${t.close !== null ? `, ${rupees(t.held * t.close)}` : ""}` : "None"}</dd></div>
           </dl>
           {t.news.length > 0 ? <News list={t.news} /> : <p className="cw-note">No headline has named it lately.</p>}
-          <button className="cw-act" onClick={() => router.push(`/chat?ask=${encodeURIComponent(`What does ${symbol} (NSE) do, and what should I understand about it before forming a view?`)}`)}>Ask SAGE about it</button>
+          <button className="act go" onClick={() => router.push(`/chat?ask=${encodeURIComponent(`What does ${symbol} (NSE) do, and what should I understand about it before forming a view?`)}`)}>Ask SAGE about it</button>
         </>
       )}
     </aside>
@@ -137,15 +138,14 @@ function Research() {
   };
   const f = out?.framework;
   return (
-    <section className="cw-rs">
-      <h2>Research a plan</h2>
-      <p className="cw-note">Say what the money is for. You get a common allocation model, today&apos;s market and the headlines behind it. It never names a stock to buy.</p>
+    <Box title="Research a plan" n="never names a stock to buy" className="cw-rs">
+      <p className="cw-note">Say what the money is for. You get a common allocation model, today&apos;s market and the headlines behind it.</p>
       <form onSubmit={go}>
-        <label className="wide">What it is for<input value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={500} required minLength={3} placeholder="A master's abroad in four years" /></label>
-        <label>How long<select value={horizon} onChange={(e) => setHorizon(e.target.value)}><option value="short">Under 3 years</option><option value="medium">3 to 7 years</option><option value="long">Over 7 years</option></select></label>
-        <label>Risk<select value={risk} onChange={(e) => setRisk(e.target.value)}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-        <label>Rupees a month<input value={monthly} onChange={(e) => setMonthly(e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="5000" /></label>
-        <button type="submit" disabled={busy || goal.trim().length < 3}>{busy ? "Reading" : "Write it up"}</button>
+        <label className="wide">What it is for<input className="fld" value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={500} required minLength={3} placeholder="A master's abroad in four years" /></label>
+        <label>How long<select className="fld" value={horizon} onChange={(e) => setHorizon(e.target.value)}><option value="short">Under 3 years</option><option value="medium">3 to 7 years</option><option value="long">Over 7 years</option></select></label>
+        <label>Risk<select className="fld" value={risk} onChange={(e) => setRisk(e.target.value)}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label>Rupees a month<input className="fld" value={monthly} onChange={(e) => setMonthly(e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="5000" /></label>
+        <button className="act go" type="submit" disabled={busy || goal.trim().length < 3}>{busy && <i className="spin-b" />}{busy ? "Reading" : "Write it up"}</button>
       </form>
       {err && <p className="cw-err" role="alert">{err}</p>}
       {out && f && (
@@ -157,7 +157,7 @@ function Research() {
           <p className="cw-note">{out.disclaimer}</p>
         </div>
       )}
-    </section>
+    </Box>
   );
 }
 
@@ -168,7 +168,7 @@ function Learn() {
   const [said, setSaid] = useState("");
   const list = feed.data ?? [];
   const card = list.find((c) => c.slug === slug) ?? list.find((c) => c.status !== "scheduled") ?? list[0];
-  if (!card) return <section className="cw-ln"><h2>Learn the words</h2><p className="cw-note">{feed.loading ? "Loading" : "No cards came back."}</p></section>;
+  if (!card) return <Box title="Learn the words"><p className="cw-note">{feed.loading ? "Dealing the cards" : "No cards came back."}</p></Box>;
   const done = Object.keys(picks).length === card.quiz.length;
   const right = card.quiz.filter((q, i) => picks[i] === q.answer).length;
   const next = async () => {
@@ -179,9 +179,8 @@ function Learn() {
     setPicks({}); setSlug(list[(list.indexOf(card) + 1) % list.length].slug);
   };
   return (
-    <section className="cw-ln">
-      <h2>Learn the words</h2>
-      <div className="cw-tabs">
+    <Box title="Learn the words" n={`${list.length} cards`} className="cw-ln">
+      <div className="pick">
         {list.map((c) => <button key={c.slug} aria-pressed={c === card} onClick={() => { setSlug(c.slug); setPicks({}); sound.tick(); }}>{c.title}</button>)}
       </div>
       <div className="cw-md"><Markdown>{card.body}</Markdown></div>
@@ -189,33 +188,32 @@ function Learn() {
         <fieldset key={q.q}>
           <legend>{q.q}</legend>
           {q.options.map((o, j) => (
-            <button key={o} disabled={picks[i] !== undefined} className={picks[i] === undefined ? "" : j === q.answer ? "yes" : picks[i] === j ? "no" : ""}
+            <button key={o} disabled={picks[i] !== undefined} className={`act${picks[i] === undefined ? "" : j === q.answer ? " yes" : picks[i] === j ? " no" : ""}`}
               onClick={() => { setPicks({ ...picks, [i]: j }); sound.tick(); }}>{o}</button>
           ))}
         </fieldset>
       ))}
       <div className="cw-next">
-        <button disabled={!done} onClick={() => void next()}>{done && card.quiz.length ? `${right} of ${card.quiz.length}. Next card` : "Next card"}</button>
+        <button className="act go" disabled={!done} onClick={() => void next()}>{done && card.quiz.length ? `${right} of ${card.quiz.length}. Next card` : "Next card"}</button>
         {said && <span className="cw-note" role="status">{said}</span>}
       </div>
-    </section>
+    </Box>
   );
 }
 
 function Asleep({ status, retry }: { status: Overview["status"]; retry: () => void }) {
   return (
-    <div className="cw cw-off">
-      <h1>{status === "unset" ? "There is no crawler here" : "The crawler isn't answering"}</h1>
-      <p className="cw-note">
+    <div className="pg cw">
+      <PageHead title={status === "unset" ? "There is no crawler here" : "The crawler isn't answering"} />
+      <Standby title={status === "unset" ? "The live site runs its own" : "SAGE asked and nobody was home"} actions={<button className="act go" onClick={retry}><RefreshCw aria-hidden /> Try again</button>}>
         {status === "unset"
-          ? "The live site runs its own, as part of the same Vercel project. A preview does not reach it, and it needs CRON_SECRET to be set. To use one running somewhere else, set CROWLER_URL to its address."
-          : "SAGE asked and nobody was home. If it runs on this machine, start it from the project folder:"}
-      </p>
-      {status === "down" && <pre>{`cd services/crowler/core
+          ? "It is part of the same Vercel project and needs CRON_SECRET to be set. A preview does not reach it. To use one running somewhere else, set CROWLER_URL to its address."
+          : "If it runs on this machine, start it from the project folder with the commands below."}
+      </Standby>
+      {status === "down" && <pre className="cw-pre">{`cd services/crowler/core
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m uvicorn app.main:app --port 8787`}</pre>}
-      <button className="cw-act" onClick={retry}>Try again</button>
     </div>
   );
 }
@@ -253,48 +251,65 @@ export function CrowlerView() {
   const pick = (s: string) => { setOpen(s); setQ(""); setHits(null); sound.tick(); };
   const sources = useMemo(() => [...new Set(o?.news.map((n) => n.source) ?? [])], [o]);
 
-  if (!o) return <div className="cw"><h1>{feed.loading ? "Asking the crawler" : "Stock Crowler could not be read"}</h1></div>;
+  if (!o) return (
+    <div className="pg cw">
+      <PageHead title={feed.loading ? "Asking the crawler" : "Stocks could not be read"} />
+      <Standby title={feed.loading ? "One moment" : "It did not answer"}>{feed.loading ? "The last close for every company on the NSE." : "This page tries again by itself."}</Standby>
+    </div>
+  );
   if (o.status === "down" || o.status === "unset") return <Asleep status={o.status} retry={() => setTurn((t) => t + 1)} />;
   const b = o.breadth;
+  const fetching = <>{busy ? <i className="spin-b" /> : <RefreshCw aria-hidden />} {busy ? "Fetching" : "Refresh"}</>;
+  const share = b ? (n: number) => `${((n / Math.max(1, b.total)) * 100).toFixed(1)}%` : null;
 
   return (
-    <div className="cw">
-      <header className="cw-head">
-        <div>
-          <h1>{b ? sayBreadth(b).split(":")[0] : "Nothing collected yet"}</h1>
-          <p>{b ? <><span className="up">{b.up.toLocaleString("en-IN")} up</span>, <span className="dn">{b.down.toLocaleString("en-IN")} down</span>, {b.flat} unmoved on the NSE{b.date ? `, ${dayName(b.date)}` : ""}. Measured from open to close.</> : "Refresh to fetch the last closing prices and today's headlines."}</p>
+    <div className="pg cw">
+      <PageHead title={b ? sayBreadth(b).split(":")[0] : "Nothing collected yet"} facts={[b?.date && `Close of ${dayName(b.date)}`, b && `${b.total.toLocaleString("en-IN")} companies on the NSE`, said]}>
+        <div className="cw-find">
+          <Search aria-hidden />
+          <input className="fld" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a company" aria-label="Find a company by NSE symbol" onKeyDown={(e) => { if (e.key === "Enter" && hits?.[0]) pick(hits[0].symbol); if (e.key === "Escape") setQ(""); }} />
+          {hits && <ul>{hits.length ? hits.map((h) => <li key={h.symbol}><button onClick={() => pick(h.symbol)}><b>{h.symbol}</b>{h.close !== null && <span>{money(h.close)}</span>}</button></li>) : <li className="cw-note">No symbol contains that. Search by symbol, like INFY.</li>}</ul>}
         </div>
-        <div className="cw-tools">
-          <div className="cw-find">
-            <Search size={16} aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a company" aria-label="Find a company by NSE symbol" onKeyDown={(e) => { if (e.key === "Enter" && hits?.[0]) pick(hits[0].symbol); if (e.key === "Escape") setQ(""); }} />
-            {hits && <ul>{hits.length ? hits.map((h) => <li key={h.symbol}><button onClick={() => pick(h.symbol)}><b>{h.symbol}</b>{h.close !== null && <span>{money(h.close)}</span>}</button></li>) : <li className="cw-note">No symbol contains that. Search by symbol, like INFY.</li>}</ul>}
-          </div>
-          <button className="cw-go" onClick={() => void refresh()} disabled={busy}><RefreshCw size={15} aria-hidden className={busy ? "spin" : ""} />{busy ? "Fetching" : "Refresh"}</button>
-        </div>
-      </header>
-      {said && <p className="cw-note" role="status">{said}</p>}
-      {b && <Floor b={b} />}
+        <button className="act go" onClick={() => void refresh()} disabled={busy}>{fetching}</button>
+      </PageHead>
 
-      <div className={`cw-main${open ? " with" : ""}`}>
-        <div className="cw-lists">
-          {o.mine.length > 0 && <Movers title="Yours" list={o.mine} on={open} open={pick} />}
-          <Movers title="Rose most" list={o.gainers} on={open} open={pick} />
-          <Movers title="Fell most" list={o.losers} on={open} open={pick} />
+      {b && share ? (
+        <Box className="cw-whole">
+          <div className="cw-sum">
+            <div><b className="up">{b.up.toLocaleString("en-IN")}</b><span>up, {share(b.up)}</span></div>
+            <div><b>{b.flat.toLocaleString("en-IN")}</b><span>did not move</span></div>
+            <div><b className="dn">{b.down.toLocaleString("en-IN")}</b><span>down, {share(b.down)}</span></div>
+          </div>
+          <Floor b={b} />
+          <div className="cw-tilt" aria-hidden><i className="up" style={{ flexGrow: b.up }} /><i style={{ flexGrow: b.flat }} /><i className="dn" style={{ flexGrow: b.down }} /></div>
+        </Box>
+      ) : (
+        <Standby title="No prices in yet" actions={<button className="act go" onClick={() => void refresh()} disabled={busy}>{fetching}</button>}>
+          Refresh fetches the last close for every company on the NSE and today&apos;s headlines. It takes about half a minute.
+        </Standby>
+      )}
+
+      {(b || o.mine.length > 0) && (
+        <div className={`cw-main${open ? " with" : ""}`}>
+          <div className="cw-lists">
+            {o.mine.length > 0 && <Movers title="Yours" list={o.mine} on={open} open={pick} />}
+            {o.gainers.length > 0 && <Movers title="Rose most" list={o.gainers} on={open} open={pick} />}
+            {o.losers.length > 0 && <Movers title="Fell most" list={o.losers} on={open} open={pick} />}
+          </div>
+          {open && <Company symbol={open} close={() => setOpen(null)} />}
         </div>
-        {open && <Company symbol={open} close={() => setOpen(null)} />}
-      </div>
+      )}
 
       {o.news.length > 0 && (
-        <section className="cw-hl">
+        <section className="pg-box cw-hl">
           <header><h2>Headlines</h2>
-            <div className="cw-tabs">{["", ...sources].map((s) => <button key={s} aria-pressed={from === s} onClick={() => setFrom(s)}>{s ? s.replace(/ Markets$/, "") : "All"}</button>)}</div>
+            <div className="pick">{["", ...sources].map((s) => <button key={s} aria-pressed={from === s} onClick={() => setFrom(s)}>{s ? s.replace(/ Markets$/, "") : "All"}</button>)}</div>
           </header>
           <News list={o.news.filter((n) => !from || n.source === from).slice(0, 18)} />
         </section>
       )}
-      <div className="cw-two"><Research /><Learn /></div>
-      <p className="cw-note cw-end">For learning and research. Not SEBI-registered investment advice, and it can&apos;t place a trade.</p>
+      <div className="pg-half"><Research /><Learn /></div>
+      <p className="cw-note">For learning and research. Not SEBI-registered investment advice, and it can&apos;t place a trade.</p>
     </div>
   );
 }

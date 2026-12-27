@@ -3,7 +3,7 @@ import { ReviewView } from "@/features/review/review-view";
 
 export const metadata: Metadata = {
   title: "Review",
-  description: "The weekly review — what you did, and what it added up to.",
+  description: "Flashcards from your reading and notes, back just before you would forget them.",
 };
 export const dynamic = "force-dynamic";
 

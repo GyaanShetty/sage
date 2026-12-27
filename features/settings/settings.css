@@ -24,7 +24,7 @@
 .set-suits button[aria-checked="true"] { color: var(--ink); border-color: rgb(var(--c) / .6); background: rgb(var(--c) / .08); }
 .set-suits button:focus-visible { outline: 1px solid var(--arc); outline-offset: 2px; }
 .set-mood { display: flex; justify-content: space-between; margin-top: 4px; font: 400 11.5px/1.4 var(--mono); color: var(--muted); }
-.set .glass, .set .pg-stack > div { margin-top: 0; }
+.set .pg-stack > div { margin-top: 0; }
 @media (max-width: 640px) {
   .set-row { grid-template-columns: 22px minmax(0, 1fr); }
   .set-row > .set-do { grid-column: 2; justify-content: flex-start; margin-top: 4px; }

@@ -45,6 +45,8 @@ const TIER_OF: Record<string, Tier> = {
   budget: "today",
   markets: "today",
   mail: "today",
+  dates: "today",
+  products: "system",
   health: "drift",
   system: "system",
 };
@@ -78,7 +80,7 @@ const BUDGET_MS = 2500;
 export async function buildSitrep(): Promise<Sitrep> {
   const now = new Date();
 
-  const [agenda, tasks, health, budget, markets, mail, system] = await Promise.all([
+  const [agenda, tasks, health, budget, markets, mail, system, owned] = await Promise.all([
     within(agendaLine(), BUDGET_MS, null),
     within(taskLine(), BUDGET_MS, null),
     within(healthLine(), BUDGET_MS, null),
@@ -86,9 +88,10 @@ export async function buildSitrep(): Promise<Sitrep> {
     within(marketLine(), BUDGET_MS, null),
     within(mailLine(), BUDGET_MS, null),
     within(systemLine(), BUDGET_MS, null),
+    within(ownedLines(), BUDGET_MS, null),
   ]);
 
-  const lines = [agenda?.line, tasks, health, budget, markets, mail, system]
+  const lines = [agenda?.line, tasks, health, budget, markets, mail, system, ...(owned ?? [])]
     .filter((l): l is SitrepLine => !!l)
     .map((l) => ({ ...l, tier: l.tier ?? tierOf(l.key) }));
 
@@ -130,6 +133,25 @@ async function agendaLine(): Promise<{ line: SitrepLine; at: string | null; titl
     at: next.start,
     title: next.summary,
   };
+}
+
+/** What he owns with a date on it, and what he runs that isn't answering. Neither
+ *  says anything on a day there is nothing to say. */
+async function ownedLines(): Promise<SitrepLine[]> {
+  const [{ listItems }, { dueOf, sayDays, worthSaying }, { readCards }] = await Promise.all([import("@/core/assets/store"), import("@/core/assets"), import("@/core/products/store")]);
+  const [items, cards] = await Promise.all([listItems(), readCards(false)]);
+  const out: SitrepLine[] = [];
+  const due = items.flatMap((x) => dueOf(x, tzDay())).filter(worthSaying).sort((a, b) => a.days - b.days);
+  if (due[0]) out.push({
+    key: "dates", label: "Dates", value: `${due[0].name} ${due[0].what} ${sayDays(due[0].days)}`, href: "/assets",
+    detail: due.length > 1 ? `${due.length - 1} more within a fortnight` : undefined, level: due[0].late ? "alert" : due[0].days <= 3 ? "watch" : "ok",
+  });
+  const bad = cards.filter((c) => c.flags.some((f) => f.late));
+  if (bad[0]) out.push({
+    key: "products", label: "Products", value: `${bad[0].name}: ${bad[0].flags.find((f) => f.late)!.text.toLowerCase()}`, href: "/products",
+    detail: bad.length > 1 ? `${bad.length - 1} more` : undefined, level: bad.some((c) => c.uptime && !c.uptime.up) ? "alert" : "watch",
+  });
+  return out;
 }
 
 async function taskLine(): Promise<SitrepLine | null> {

@@ -175,6 +175,25 @@ export const JOBS: ScheduledJob[] = [
     },
   },
   {
+    // Half an hour is long enough to forgive a restart and short enough that
+    // he hears it before a customer writes in.
+    name: "uptime",
+    label: "Are your products up",
+    everyMin: 30,
+    maxMs: 25_000,
+    run: async () => (await import("@/core/registers-jobs")).runUptime(),
+  },
+  {
+    // The morning, so a date falling today can still be dealt with today.
+    name: "vault",
+    label: "Net worth and dates due",
+    everyMin: DAILY,
+    hours: [8, 22],
+    catchUp: true,
+    maxMs: 25_000,
+    run: async () => (await import("@/core/registers-jobs")).runVault(),
+  },
+  {
     // Early enough to still do something about it, late enough that the day
     // has had its chance.
     name: "habits",

@@ -9,6 +9,12 @@ export function agoShort(iso: string | null | undefined, now = Date.now()): stri
   return `${Math.round(min / 1440)}d`;
 }
 
+/** The same inside a sentence: "4m ago", "just now", "never". */
+export function agoSaid(iso: string | null | undefined, now = Date.now()): string {
+  const t = agoShort(iso, now);
+  return t === "now" ? "just now" : t === "never" ? t : `${t} ago`;
+}
+
 /** "every 5m", "hourly", "daily". */
 export function everyShort(min: number): string {
   if (min === 1) return "every minute";

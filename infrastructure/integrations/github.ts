@@ -326,3 +326,22 @@ export async function checkToken(): Promise<TokenCheck> {
     return { ...base, note: (e as Error).message };
   }
 }
+
+const factsOf = new Map<string, { at: number; v: RepoFacts | null }>();
+interface RepoFacts { pushed: string; issues: number; stars: number; language: string | null; private: boolean; release: { name: string; at: string } | null }
+
+/** One repository, for the product it belongs to. Asked at most every ten minutes. */
+export async function repoFacts(repo: string): Promise<RepoFacts | null> {
+  const hit = factsOf.get(repo);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.v;
+  const [r, rel] = await Promise.all([
+    gh<{ pushed_at: string; open_issues_count: number; stargazers_count: number; language: string | null; private: boolean }>(`/repos/${repo}`),
+    gh<{ name: string | null; tag_name: string; published_at: string }>(`/repos/${repo}/releases/latest`),
+  ]);
+  const v = r ? {
+    pushed: r.pushed_at, issues: r.open_issues_count, stars: r.stargazers_count, language: r.language, private: r.private,
+    release: rel ? { name: rel.name || rel.tag_name, at: rel.published_at } : null,
+  } : hit?.v ?? null;
+  factsOf.set(repo, { at: Date.now(), v });
+  return v;
+}

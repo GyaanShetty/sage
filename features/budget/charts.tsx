@@ -26,9 +26,8 @@
 
 import { useState } from "react";
 
-/* Light → dark, ranked. Checked against the card ground: 17.9:1 down to
-   3.04:1, so even the sixth slice is a mark rather than a smudge. */
-export const RANK = ["#f2f2f2", "#d4d4d4", "#b6b6b6", "#999999", "#7b7b7b", "#5d5d5d"];
+/* Bright to faint, ranked, in whichever accent is on. */
+export const RANK = [1, 0.78, 0.6, 0.46, 0.34, 0.24].map((a) => `rgb(var(--arc-rgb) / ${a})`);
 export const shadeFor = (i: number) => RANK[Math.min(i, RANK.length - 1)];
 
 export const rupees = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
@@ -253,7 +252,7 @@ export function Radar({ axes, size = 250 }: { axes: Axis[]; size?: number }) {
   const ring = (frac: number) =>
     use.map((_, i) => at(i, frac).join(",")).join(" ");
 
-  const pts = use.map((a, i) => {
+  const pts = use.map((a) => {
     const pct = a.limit > 0 ? (a.actual / a.limit) * 100 : 0;
     return { ...a, pct, frac: Math.min(pct, CAP) / CAP };
   });

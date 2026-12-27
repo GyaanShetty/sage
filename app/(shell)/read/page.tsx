@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHead } from "@/components/page";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { ResearchView } from "@/features/research/research-view";
@@ -25,7 +26,7 @@ function ReadInner() {
       return;
     }
     setState("working");
-    setMessage("Reading, chunking, embedding…");
+    setMessage("Reading it now");
     try {
       const res = await fetch("/api/ingest", {
         method: "POST",
@@ -35,14 +36,14 @@ function ReadInner() {
       const json = await res.json();
       if (json.ok) {
         setState("done");
-        setMessage(`Saved to Knowledge — ${json.data?.chunkCount ?? "?"} chunks. It'll show up in flashcards too.`);
+        setMessage("Saved to Knowledge. It will turn up in your flashcards too.");
       } else {
         setState("error");
         setMessage(json.error ?? "Ingestion failed.");
       }
     } catch {
       setState("error");
-      setMessage("Network hiccup — try again.");
+      setMessage("No connection just then. Try again.");
     }
   };
 
@@ -57,42 +58,14 @@ function ReadInner() {
   }, []);
 
   return (
-    <section className="section">
-      <div className="sectitle"><span className="sn">RL</span><h2>Research</h2><span className="line" /><span className="tag">FILES · IMAGES · ASK ACROSS THEM</span></div>
+    <div className="pg rd">
+      <PageHead title="Ask across your files" facts={[message || "Drop in slides, papers, photos or sheets, then ask. A saved link goes to Knowledge."]}>
+        <input className="fld" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ingest(url)} placeholder="Save a link for later" aria-label="Link to save" inputMode="url" aria-invalid={state === "error"} />
+        <button className="act go" onClick={() => ingest(url)} disabled={state === "working" || !url.trim()}>{state === "working" ? <i className="spin-b" /> : null} Save</button>
+        {state === "done" && <button className="act" onClick={() => router.push("/knowledge")}>Open Knowledge</button>}
+      </PageHead>
       <ResearchView />
-
-      <div className="grid" style={{ gridTemplateColumns: "1fr", marginTop: 18 }}>
-        <div className="cell" style={{ maxWidth: 640 }}>
-          <div className="bh"><span className="t">Save a link</span><span className="i">URL</span></div>
-          <div className="notein">
-            <input
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && ingest(url)}
-              placeholder="https://…"
-              inputMode="url"
-            />
-            <button onClick={() => ingest(url)} disabled={state === "working"}>
-              {state === "working" ? "…" : "INGEST"}
-            </button>
-          </div>
-          {message && (
-            <p className="lbl" style={{ marginTop: 10, color: state === "error" ? "#929292" : state === "done" ? "var(--live)" : undefined }}>
-              {message.toUpperCase()}
-            </p>
-          )}
-          {state === "done" && (
-            <div className="chips" style={{ marginTop: 12 }}>
-              <button className="chip" onClick={() => { setState("idle"); setMessage(""); setUrl(""); }}>SAVE ANOTHER</button>
-              <button className="chip" onClick={() => router.push("/knowledge")}>OPEN KNOWLEDGE →</button>
-            </div>
-          )}
-          <p className="lbl" style={{ marginTop: 18, opacity: 0.6 }}>
-            TIP: INSTALL SAGE TO YOUR HOME SCREEN, THEN SHARE ANY ARTICLE FROM YOUR BROWSER → SAGE.
-          </p>
-        </div>
-      </div>
-    </section>
+    </div>
   );
 }
 

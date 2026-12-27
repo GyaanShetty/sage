@@ -65,6 +65,20 @@ const POLLED = new Set(["google"]);
 const STALE_MS = 2 * DAY;
 const WARN_DAYS = 21;
 
+/**
+ * Whether a connection has stopped working, going by what is stored.
+ *
+ * A row can say "active" for months after Google stopped answering, because
+ * nothing writes to it when a renewal fails. The date the last token ran out
+ * is the honest part. Settings asks this too, so the two pages cannot disagree.
+ */
+export function signedOut(row: PulseInput["integrations"][number], now: Date): boolean {
+  if (row.status !== "active") return true;
+  if (!row.expiresAt) return false;
+  const left = new Date(row.expiresAt).getTime() - now.getTime();
+  return row.renews ? POLLED.has(row.provider) && -left > STALE_MS : left <= 0;
+}
+
 function clockLine(beats: ClockBeat[], now: Date): PulseLine {
   const c = clockState(beats, now);
   const since = c.ageMin === null ? "" : span(c.ageMin * MIN);
@@ -99,7 +113,7 @@ function connectionLine(provider: string, input: PulseInput, now: Date): PulseLi
     return { ...base, state: "down", value: "Signed out", detail: name.lost, fix: reconnect };
   }
   if (row.renews) {
-    if (left !== null && -left > STALE_MS && POLLED.has(provider)) {
+    if (left !== null && signedOut(row, now)) {
       return { ...base, state: "down", value: "Signed out", detail: `No renewal has worked for ${span(left)}. ${name.lost}`, fix: reconnect };
     }
     return { ...base, state: "ok", value: "Connected", detail: "Renews itself." };

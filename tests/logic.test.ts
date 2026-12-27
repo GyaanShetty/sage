@@ -2271,19 +2271,19 @@ test("the TickTick list is never served from a cache", async () => {
   // before createTickTask closed the same hole for additions.
   assert.match(route, /export async function DELETE/);
 
-  const band = fs.readFileSync("features/dashboard/components/ticktick-band.tsx", "utf8");
+  const band = fs.readFileSync("features/dashboard/components/task-board.tsx", "utf8");
   // An optimistic removal that ignores the outcome is a silent lie: the row
   // cleared, the task came back on the next poll.
-  assert.match(band, /if \(!res\?\.ok\)[\s\S]*load\(\); return;/);
+  assert.equal(band.match(/if \(!res\?\.ok\) \{\s*setTasks\(before\);/g)?.length, 2, "finishing and deleting both put the row back");
 
   // Refresh-on-return now lives in the shared hook rather than in this file.
   assert.match(band, /useLive\(/);
   const live = fs.readFileSync("lib/live.ts", "utf8");
   assert.match(live, /visibilitychange/, "looking at the page must refresh it");
 
-  // The Eisenhower band renders the same TickTick list. Without a shared
+  // The matrix on Workspace renders the same tasks. Without a shared
   // notification the two sat on independent timers and disagreed after a tick.
-  const eisen = fs.readFileSync("features/dashboard/components/eisenhower-band.tsx", "utf8");
+  const eisen = fs.readFileSync("features/workspace/components/matrix.tsx", "utf8");
   for (const [name, src] of [["deadlines", band], ["matrix", eisen]] as const) {
     assert.match(src, /useLive\([\s\S]*scopes: \["tasks"\]/, `${name} must listen for task changes`);
     assert.match(src, /notifyDataChanged\("tasks"\)/, `${name} must announce its own changes`);
@@ -3109,11 +3109,11 @@ test("quadrants come from urgency and importance, not priority alone", async () 
   });
   assert.equal(dueSoonUnimportant, "delegate", "an imminent deadline must leave the drop quadrant");
 
-  // The band must actually use the due date, not just import the helper.
-  const band = readFileSync(new URL("../features/dashboard/components/eisenhower-band.tsx", import.meta.url), "utf8")
+  // The matrix must actually use the due date, not just import the helper.
+  const matrix = readFileSync(new URL("../core/tasks/eisenhower.ts", import.meta.url), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.match(band, /isUrgent\(hoursUntil\(t\.dueDate\)\)/, "urgency comes from the due date");
-  assert.match(band, /t\.priority >= 3/, "importance uses TickTick's scale, high-is-big");
+  assert.match(matrix, /isUrgent\(hoursToDue\)/, "urgency comes from the due date");
+  assert.match(matrix, /task\.priority <= IMPORTANT_MAX_PRIORITY/, "importance uses SAGE's scale, low-is-big");
 });
 
 /**
@@ -3370,7 +3370,7 @@ test("sitrep lines are tiered, and alerts are promoted to NOW", async () => {
   assert.match(src, /alerts:[\s\S]*tier: "now"/, "anything actively wrong is NOW whatever produced it");
 
   // The tile must read the structured route, not the flat one.
-  const tile = readFileSync(new URL("../features/dashboard/components/page-tiles.tsx", import.meta.url), "utf8")
+  const tile = readFileSync(new URL("../features/dashboard/components/wall-tiles.tsx", import.meta.url), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(tile, /\/api\/sitrep\/live/, "one source for the band and the page");
   assert.match(tile, /data\?\.sitrep\?\.lines/, "and it must read that route's actual shape");
@@ -4120,9 +4120,8 @@ test("SAGE can read the screen and the mail, on every page", async () => {
   // paths must send one — "it should read from every page" is the requirement,
   // and a captured page that never leaves the browser reads nothing.
   assert.match(strip("core/voice/turn.ts"), /describePage\(page\)/);
-  for (const f of ["features/voice/components/voice-overlay.tsx", "features/dashboard/components/bands.tsx"]) {
-    assert.match(strip(f), /page: capturePage\(\)/, `${f} sends the page`);
-  }
+  assert.match(strip("features/voice/components/voice-overlay.tsx"), /page: capturePage\(\)/, "the spoken turn sends the page");
+  assert.match(strip("features/voice/live.ts"), /capturePage\(\)/, "and so does the live one");
 
   // Mail: one triage, reachable from the typed/classic path and the live one.
   assert.match(strip("core/tools/native.ts"), /read_mail: tool\(/);
@@ -4731,7 +4730,7 @@ test("the study page's daily actions are on the page, not behind an overlay", as
 
   // A reading may not argue with itself: the word comes from the number
   // shown, so -0.4% does not render as "0% BEHIND".
-  assert.match(view, /const word = shown === 0 \? "ON TRACK"/);
+  assert.match(view, /const word = shown === 0 \? "on track"/);
 });
 
 test("every wall tab tiles its bands twelve wide", async () => {
@@ -5300,13 +5299,16 @@ test("every span class used on the wall is defined in the grid", async () => {
  */
 test("the portfolio allocation never cycles its palette", async () => {
   const fs = await import("node:fs");
-  const src = fs.readFileSync("features/portfolio/portfolio-view.tsx", "utf8")
+  // The ring moved into the shared Donut, which Study draws with too.
+  const src = fs.readFileSync("components/instruments/index.tsx", "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 
   assert.doesNotMatch(src, /%\s*allocTint\.length/, "the allocation palette is being cycled with a modulo");
   assert.doesNotMatch(src, /allocTint/, "allocTint should be gone entirely");
-  assert.match(src, /const SLOTS = \[[^\]]*var\(--s1\)/, "slots must come from the validated series tokens");
+  const steps = src.match(/const SLOTS = \[([\d, ]+)\]/)?.[1].split(",").map(Number) ?? [];
+  assert.equal(steps.length, 5, "five shades, fixed");
+  assert.ok(steps.every((n, i) => i === 0 || steps[i - 1] - n >= 15), "each a clear step below the last");
   assert.match(src, /Other \(\$\{restN\}\)/, "positions past the slots must fold into one Other segment");
 });
 

@@ -4,9 +4,27 @@
    grid, the panes, the tabs — is the same machinery the dashboard uses, so
    the two screens stay in step when either is changed. */
 
-.study .wall-tabs button { --c: var(--signal); }
-.study .wall-tabs button.on { color: var(--c); border-bottom-color: var(--c); }
-.wall-tab-add { margin-left: auto; color: var(--muted); }
+.sv-pick { flex-wrap: wrap; align-self: start; }
+.sv-pick button { display: inline-flex; align-items: center; gap: 8px; }
+.sv-pick button i { width: 8px; height: 8px; }
+.sv-new { display: flex; gap: 8px; }
+.sv-new .fld { width: 230px; }
+/* The same twelve columns as before, on the page rather than in a box of its
+   own, with rows tall enough to read what is in them. */
+.sv-pack { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 82px; gap: 10px; }
+.sv-pack > .t-3x2 { grid-column: span 3; grid-row: span 2; }
+.sv-pack > .t-3x3 { grid-column: span 3; grid-row: span 3; }
+.sv-pack > .t-3x4 { grid-column: span 3; grid-row: span 4; }
+.sv-pack > .t-4x2 { grid-column: span 4; grid-row: span 2; }
+.sv-pack > .t-6x2 { grid-column: span 6; grid-row: span 2; }
+.sv-pack > .t-6x3 { grid-column: span 6; grid-row: span 3; }
+.sv-pack > .sv-wide { grid-column: span 8; grid-row: span 2; }
+.sv-pack > * > .pane { height: 100%; }
+.sv-pack .inst-heat { width: 100%; height: 100%; padding: 2px 8px 6px; }
+.sv-pack .km { height: 100%; align-content: center; align-items: center; background: none; }
+.sv-pack .km > * { background: none; }
+.sv-pack .km > * + * { border-left: 1px solid var(--line); }
+@media (max-width: 1000px) { .sv-pack { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; } .sv-pack > * { grid-column: 1 / -1 !important; grid-row: auto !important; min-height: 170px; } }
 
 /* ── the syllabus editor ──────────────────────────────────────────────────
    Every control is on the row it acts on. The alternative — a mode, or a
@@ -47,7 +65,7 @@
    five buttons per line on a list of twenty is noise you read past. */
 .sv-weight, .sv-move { display: inline-flex; align-items: center; gap: 1px; opacity: 0; transition: opacity .12s ease; }
 .sv-unit:hover .sv-weight, .sv-unit:hover .sv-move, .sv-unit:focus-within .sv-weight, .sv-unit:focus-within .sv-move { opacity: 1; }
-.sv-weight b { font-family: var(--mono); font-size: 9px; color: var(--muted); min-width: 9px; text-align: center; font-weight: 400; }
+.sv-weight b { font-family: var(--mono); font-size: 10.5px; color: var(--muted); min-width: 9px; text-align: center; font-weight: 400; }
 .sv-weight button, .sv-move button, .sv-del {
   background: none; border: 0; color: var(--subtle); cursor: pointer;
   font-family: var(--mono); font-size: 11px; line-height: 1; padding: 1px 3px;
@@ -57,7 +75,7 @@
 .sv-del { flex: 0 0 auto; font-size: 13px; opacity: 0; transition: opacity .12s ease; }
 .sv-unit:hover .sv-del { opacity: 1; }
 .sv-del:hover { color: var(--danger); }
-.sv-del.confirm { opacity: 1; font-size: 8.5px; letter-spacing: 0.1em; color: var(--danger); }
+.sv-del.confirm { opacity: 1; font-size: 10.5px; letter-spacing: .04em; color: var(--danger); }
 
 /* A weighted unit shows its weight even at rest — it changes what the
    percentage means, so hiding it would hide the reason a number moved. */
@@ -78,13 +96,13 @@
   max-height: 124px; overflow-y: auto;
 }
 .sv-bulk textarea:focus { outline: none; border-color: var(--signal-dim); }
-.sv-bulk textarea::placeholder { color: var(--subtle); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; }
+.sv-bulk textarea::placeholder { color: var(--subtle); font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; }
 .sv-bulk-foot { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
 .sv-bulk-foot .sv-hint { flex: 1; margin: 0; }
 .sv-bulk-foot button {
   margin-left: auto; background: none; border: 1px solid var(--border-glass); border-radius: 4px;
   color: var(--muted); cursor: pointer; padding: 5px 10px;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; white-space: nowrap;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; white-space: nowrap;
 }
 .sv-bulk-foot button:hover:not(:disabled) { color: var(--signal); border-color: var(--signal); }
 .sv-bulk-foot button:disabled { opacity: 0.4; cursor: default; }
@@ -96,33 +114,24 @@
 .sv-quick button {
   flex: 1; background: var(--panel); border: 1px solid var(--border-glass); border-radius: 4px;
   color: var(--muted); cursor: pointer; padding: 6px 0;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em;
 }
 .sv-quick button:hover:not(:disabled) { color: var(--signal); border-color: var(--signal); }
 .sv-quick button:disabled { opacity: 0.4; cursor: default; }
 .sv-quick input {
   width: 48px; background: var(--panel); border: 1px solid var(--border-glass); border-radius: 4px;
-  color: var(--foreground); font-family: var(--mono); font-size: 10px; padding: 6px 4px; text-align: center;
+  color: var(--foreground); font-family: var(--mono); font-size: 10.5px; padding: 6px 4px; text-align: center;
 }
 .sv-quick .go { flex: 0 0 auto; padding: 6px 9px; }
 .sv-quick select {
   background: none; border: 0; border-bottom: 1px solid var(--rule); color: var(--muted);
-  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.06em; padding: 2px 0; width: 100%;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; padding: 2px 0; width: 100%;
 }
 .sv-log { min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .sv-log::-webkit-scrollbar { display: none; }
 
-/* Adding a subject: an inline field in the tab strip. */
-.wall-tab-form { display: flex; align-items: center; margin-left: auto; padding: 0 8px; }
-.wall-tab-form input {
-  background: var(--panel); border: 1px solid var(--signal-dim); border-radius: 4px;
-  color: var(--foreground); font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
-  padding: 6px 9px; width: 170px;
-}
-.wall-tab-form input:focus { outline: none; }
-
 .sv-examset { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.sv-examset select, .sv-examset input { font-size: 10px; }
+.sv-examset select, .sv-examset input { font-size: 10.5px; }
 .sv-examdate { font-family: var(--mono); font-weight: 400; }
 
 .sv-tones { display: inline-flex; gap: 4px; }
@@ -130,7 +139,7 @@
 .sv-tones button.on { border-color: var(--foreground); }
 
 .sv-confirm { display: inline-flex; align-items: center; gap: 8px; }
-.sv-confirm em { font-style: normal; font-size: 10px; color: var(--muted); }
+.sv-confirm em { font-style: normal; font-size: 10.5px; color: var(--muted); }
 .sv-linkbtn.danger { color: var(--danger); }
 .sv-txt.wide { width: 140px; }
 
@@ -138,8 +147,8 @@
 .sv-hero-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 
 .sv-next {
-  margin-top: 6px; padding: 5px 8px; font-family: var(--mono); font-size: 9.5px;
-  letter-spacing: 0.12em; color: var(--live); border-top: 1px solid var(--rule);
+  margin-top: 6px; padding: 5px 8px; font-family: var(--mono); font-size: 10.5px;
+  letter-spacing: .04em; color: var(--live); border-top: 1px solid var(--rule);
 }
 
 .sv-x {
@@ -158,7 +167,7 @@
 .sv-add input:not([type]), .sv-add input[type="text"] { flex: 1; min-width: 140px; }
 .sv-add button {
   background: none; border: 1px solid var(--border-glass); color: var(--muted); cursor: pointer;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; padding: 7px 12px; border-radius: 4px;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; padding: 7px 12px; border-radius: 4px;
 }
 .sv-add button:hover { color: var(--signal); border-color: var(--signal); }
 
@@ -173,14 +182,14 @@
   display: block; width: 100%; margin-top: 8px; padding: 7px 9px;
   background: none; border: 1px solid var(--border-glass); border-radius: 4px;
   color: var(--muted); cursor: pointer;
-  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.14em;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
 }
 .sv-tasks:hover:not(:disabled) { color: var(--signal); border-color: var(--signal); }
 .sv-tasks:disabled { opacity: 0.5; cursor: default; }
 
 .sv-linkbtn {
   background: none; border: 0; color: var(--signal); cursor: pointer;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; padding: 0;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; padding: 0;
 }
 
 /* The comparison table: one row per subject, numbers right-aligned. */
@@ -189,14 +198,14 @@
   display: grid; grid-template-columns: 2fr repeat(7, minmax(0, 1fr));
   gap: 6px; padding: 4px 8px; align-items: center;
 }
-.sv-th { color: var(--subtle); font-size: 8.5px; letter-spacing: 0.16em; border-bottom: 1px solid var(--rule); }
+.sv-th { color: var(--subtle); font-size: 10.5px; letter-spacing: .04em; border-bottom: 1px solid var(--rule); }
 .sv-tr { border-bottom: 1px solid var(--rule); }
 .sv-tr:hover { background: var(--glass); }
 .sv-tr span:not(:first-child), .sv-th span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .sv-tr .up { color: var(--up); }
 .sv-tr .down { color: var(--down); }
 
-.st-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-family: var(--mono); font-size: 9px; color: var(--muted); }
+.st-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
 .st-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .st-legend i { width: 7px; height: 7px; display: inline-block; }
 

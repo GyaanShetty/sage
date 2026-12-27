@@ -77,8 +77,8 @@
   padding: 3px 6px;
   border-bottom: 1px solid var(--rule);
   background: var(--hairbg);
-  font-size: 9px;
-  letter-spacing: 0.14em;
+  font-size: 10.5px;
+  letter-spacing: .04em;
   color: var(--muted);
   text-transform: uppercase;
   flex: none;
@@ -129,13 +129,13 @@
 
 .bd-n-file { display: grid; gap: 4px; font-size: 11px; }
 .bd-n-file .nm { color: var(--foreground); word-break: break-all; }
-.bd-n-file .mt { color: var(--subtle); font-size: 10px; letter-spacing: 0.08em; }
+.bd-n-file .mt { color: var(--subtle); font-size: 10.5px; letter-spacing: .04em; }
 .bd-n-file .pv {
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid var(--rule);
   color: var(--muted);
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.4;
   white-space: pre-wrap;
   max-height: 120px;
@@ -213,8 +213,8 @@
   padding: 4px 8px;
   border: 1px solid var(--rule-strong);
   background: var(--panel);
-  font-size: 9px;
-  letter-spacing: 0.14em;
+  font-size: 10.5px;
+  letter-spacing: .04em;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -236,28 +236,29 @@
   border: 1px dashed var(--signal);
   color: var(--signal);
   font-size: 11px;
-  letter-spacing: 0.2em;
+  letter-spacing: .04em;
   pointer-events: none;
 }
 
 /* ── index ─────────────────────────────────────────────────────────────── */
 
-.bd-ix { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1px; background: var(--rule); }
+.bd-ix { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.bd-ix[hidden] { display: none; }
 .bd-ix a, .bd-ix button.new {
   display: grid;
   gap: 6px;
   padding: 14px;
   background: var(--panel);
-  border: 0;
+  border: 1px solid var(--line);
   color: var(--foreground);
   text-align: left;
   font: inherit;
   cursor: pointer;
   text-decoration: none;
 }
-.bd-ix a:hover, .bd-ix button.new:hover { background: var(--panel-hi); }
+.bd-ix a:hover, .bd-ix button.new:hover { background: var(--panel-hi); border-color: var(--arc-2); }
 .bd-ix .ti { font-size: 14px; }
-.bd-ix .mt { font-size: 10px; letter-spacing: 0.1em; color: var(--subtle); text-transform: uppercase; }
+.bd-ix .mt { font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); text-transform: uppercase; }
 .bd-ix button.new { color: var(--signal); border: 1px dashed var(--rule-strong); }
 
 /*
@@ -320,8 +321,8 @@ main.hud-grid:has(.bd:not(.bd-embed)) > * { flex: 1; min-height: 0; display: fle
   align-self: stretch;
   display: grid;
   place-items: center;
-  font-size: 9px;
-  letter-spacing: 0.14em;
+  font-size: 10.5px;
+  letter-spacing: .04em;
   color: var(--signal);
   white-space: nowrap;
 }
@@ -354,7 +355,7 @@ main.hud-grid:has(.bd:not(.bd-embed)) > * { flex: 1; min-height: 0; display: fle
   .bd-tools button { width: 44px; height: 40px; font-size: 14px; }
   .bd-tones button { width: 24px; height: 24px; }
   .bd-arr button { width: 38px; height: 34px; font-size: 14px; }
-  .bd-n-hd { padding: 6px 8px; font-size: 10px; }
+  .bd-n-hd { padding: 6px 8px; font-size: 10.5px; }
 }
 
 .bd-hud .bd-title {
@@ -484,7 +485,7 @@ main.hud-grid:has(.bd:not(.bd-embed)) > * { flex: 1; min-height: 0; display: fle
   font: inherit;
   font-size: 12px;
 }
-.bd-find span { font-size: 10px; letter-spacing: 0.1em; color: var(--subtle); min-width: 30px; }
+.bd-find span { font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); min-width: 30px; }
 .bd-find button { background: none; border: 0; color: var(--subtle); cursor: pointer; font-size: 12px; }
 .bd-find button:hover { color: var(--signal); }
 
@@ -588,7 +589,7 @@ g:hover > .bd-edge { stroke-width: 2.5; }
 .bd-hint h2 {
   margin: 0;
   font-size: 13px;
-  letter-spacing: 0.22em;
+  letter-spacing: .04em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -600,7 +601,7 @@ g:hover > .bd-edge { stroke-width: 2.5; }
   background: var(--panel);
   color: var(--foreground);
   font: inherit;
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
 .bd-map {

@@ -7,37 +7,37 @@
 .cal-nav button { display: flex; align-items: center; color: var(--muted); background: none; border: 1px solid var(--border-glass); border-radius: 5px; padding: 5px; cursor: pointer; }
 .cal-nav button:hover { color: var(--foreground); border-color: var(--live-dim); }
 .cal-month { font-size: 13px; color: var(--foreground); min-width: 130px; text-align: center; }
-.cal-today { font-family: var(--mono); font-size: 9px; letter-spacing: 1.2px; padding: 5px 9px !important; }
+.cal-today { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; padding: 5px 9px !important; }
 
 .cal-feeds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cal-feedlbl { font-family: var(--mono); font-size: 8px; letter-spacing: 1.4px; color: var(--subtle); }
-.cal-feed { font-family: var(--mono); font-size: 9px; letter-spacing: .6px; color: var(--subtle); border: 1px solid var(--border-glass); padding: 2px 7px; border-radius: 3px; }
+.cal-feedlbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); }
+.cal-feed { font-family: var(--mono); font-size: 10.5px; letter-spacing: .6px; color: var(--subtle); border: 1px solid var(--border-glass); padding: 2px 7px; border-radius: 3px; }
 .cal-feed.own { color: var(--live); border-color: var(--live-dim); }
 .cal-feed.off { opacity: .45; }
 .cal-feed.bad { color: #b1b1b1; border-color: rgba(177, 177, 177,.35); }
 
 /* ── month grid ──────────────────────────────────────────────────────── */
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--border-glass); border: 1px solid var(--border-glass); }
-.cal-dow { background: var(--panel); padding: 6px 8px; font-family: var(--mono); font-size: 8px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--subtle); }
+.cal-dow { background: var(--panel); padding: 6px 8px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--subtle); }
 .cal-cell { display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: left; background: var(--background); border: 0; padding: 6px 7px; min-height: 92px; cursor: pointer; transition: background .12s ease; }
 .cal-cell:hover { background: rgba(255,255,255,.03); }
 .cal-cell.dim { opacity: .35; }
 .cal-cell.today .cal-date { color: var(--live); font-weight: 500; }
 .cal-cell.selected { background: var(--glass); box-shadow: inset 0 0 0 1px var(--live-dim); }
-.cal-date { font-family: var(--mono); font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cal-date { font-family: var(--mono); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cal-events { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cal-chip { font-size: 10px; line-height: 1.35; color: var(--muted); border-left: 2px solid var(--live-dim); padding-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cal-chip i { font-style: normal; font-family: var(--mono); font-size: 8.5px; color: var(--subtle); }
+.cal-chip { font-size: 10.5px; line-height: 1.35; color: var(--muted); border-left: 2px solid var(--live-dim); padding-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-chip i { font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--subtle); }
 /* Someone else's calendar reads differently from your own. */
 .cal-chip.feed { border-left-color: #808080; }
 .cal-chip.allday { border-left-color: var(--border-glass-strong); }
-.cal-more { font-family: var(--mono); font-size: 8px; color: var(--subtle); padding-left: 6px; }
+.cal-more { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); padding-left: 6px; }
 
 /* ── selected day ────────────────────────────────────────────────────── */
 .cal-day { border: 1px solid var(--border-glass); border-radius: 10px; background: var(--panel); padding: 13px; }
 .cal-dayhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 10px; }
 .cal-dayhead h3 { font-size: 14px; font-weight: 400; color: var(--foreground); margin: 0; }
-.cal-daycount { font-family: var(--mono); font-size: 9px; color: var(--subtle); margin-right: auto; }
+.cal-daycount { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); margin-right: auto; }
 .cal-empty { font-size: 12.5px; color: var(--subtle); }
 
 .cal-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
@@ -51,11 +51,11 @@
 .cal-list { display: flex; flex-direction: column; }
 .cal-row { display: flex; align-items: baseline; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--border-glass); font-size: 13px; }
 .cal-row:last-child { border-bottom: 0; }
-.cal-when { font-family: var(--mono); font-size: 10px; color: var(--live); white-space: nowrap; min-width: 86px; }
+.cal-when { font-family: var(--mono); font-size: 10.5px; color: var(--live); white-space: nowrap; min-width: 86px; }
 .cal-title { flex: 1; min-width: 0; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cal-src { font-style: normal; margin-left: 8px; font-family: var(--mono); font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: #808080; }
+.cal-src { font-style: normal; margin-left: 8px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: #808080; }
 .cal-where { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--subtle); white-space: nowrap; }
-.cal-readonly { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: var(--subtle); }
+.cal-readonly { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--subtle); }
 .cal-hint { margin-top: 11px; font-size: 10.5px; color: var(--subtle); display: flex; align-items: center; gap: 5px; }
 
 @media (max-width: 780px) {
@@ -73,17 +73,17 @@
 
 .cal-views { display: flex; border: 1px solid var(--border-glass); border-radius: 5px; overflow: hidden; }
 .cal-views button {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 1.2px; color: var(--subtle);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle);
   background: none; border: 0; padding: 6px 10px; cursor: pointer;
 }
 .cal-views button.on { background: var(--glass); color: var(--live); }
 
-.wk { border: 1px solid var(--border-glass); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.wk { border: 1px solid var(--line); background: var(--panel); overflow: hidden; }
 
 .wk-head { display: grid; grid-template-columns: 44px repeat(7, 1fr); border-bottom: 1px solid var(--border-glass); }
 .wk-gutterhead {
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--mono); font-size: 7.5px; letter-spacing: 1.2px; color: var(--subtle);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle);
 }
 .wk-day {
   display: flex; flex-direction: column; align-items: center; gap: 1px;
@@ -92,7 +92,7 @@
 }
 .wk-day:hover { background: rgba(255,255,255,.02); }
 .wk-day.sel { background: var(--glass); }
-.wk-dow { font-family: var(--mono); font-size: 8px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--subtle); }
+.wk-dow { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--subtle); }
 .wk-num { font-size: 15px; font-weight: 300; font-variant-numeric: tabular-nums; }
 .wk-day.today .wk-num { color: var(--live); }
 .wk-day.today .wk-dow { color: var(--live); opacity: .8; }
@@ -102,13 +102,14 @@
    gutter track — so the hour labels and all seven day columns rendered inside
    a 44px strip. The calendar still drew, just entirely wrong, which is why
    nothing caught it. */
-.wk-body { position: relative; overflow-y: auto; }
+/* As tall as the window leaves, so the day is on the screen and not in a slot. */
+.wk-body { position: relative; overflow-y: auto; height: calc(100dvh - 258px); min-height: 380px; }
 /* The canvas is what actually lays out the week. */
 .wk-canvas { display: grid; grid-template-columns: 44px repeat(7, 1fr); }
 .wk-gutter { position: relative; }
 .wk-hour {
   position: absolute; right: 6px; transform: translateY(-50%);
-  font-family: var(--mono); font-size: 8.5px; color: var(--subtle); font-variant-numeric: tabular-nums;
+  font-family: var(--mono); font-size: 10.5px; color: var(--subtle); font-variant-numeric: tabular-nums;
 }
 .wk-col { position: relative; border-left: 1px solid var(--border-glass); }
 .wk-col.sel { background: rgba(255,255,255,.015); }
@@ -134,7 +135,7 @@
   cursor: default;
 }
 .wk-ev b { font-weight: 400; font-size: 10.5px; line-height: 1.25; color: var(--foreground); }
-.wk-ev i { font-style: normal; font-family: var(--mono); font-size: 8px; color: var(--subtle); }
+.wk-ev i { font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--subtle); }
 
 /* Categories inferred from the title — Google's own colours are not exposed
    through the API, and a week where lectures, training and revision look the
@@ -149,7 +150,7 @@
 @media (max-width: 780px) {
   .wk-canvas { grid-template-columns: 34px repeat(7, 1fr); }
   .wk-head { grid-template-columns: 34px repeat(7, 1fr); }
-  .wk-ev b { font-size: 8.5px; }
+  .wk-ev b { font-size: 10.5px; }
   .wk-ev i { display: none; }
   .wk-num { font-size: 13px; }
 }

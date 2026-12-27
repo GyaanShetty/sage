@@ -65,10 +65,10 @@
   background: linear-gradient(90deg, var(--accent-2-faint), transparent);
 }
 .rail-ico { width: 19px; height: 19px; }
-.rail-lbl { font-family: var(--mono); font-size: 7.5px; letter-spacing: .1em; }
+.rail-lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; }
 
 .rail-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; border-top: 1px solid var(--edge); padding-top: 10px; }
-.rail-ver { font-family: var(--mono); font-size: 7px; letter-spacing: .1em; color: var(--faint); text-align: center; line-height: 1.5; }
+.rail-ver { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--faint); text-align: center; line-height: 1.5; }
 
 /* ── the masthead ─────────────────────────────────────────────────────────── */
 
@@ -82,10 +82,10 @@
 
 .tb-brand { display: flex; flex-direction: column; gap: 2px; text-decoration: none; flex: none; }
 .tb-name {
-  font-family: var(--brand); font-weight: 700; font-size: 19px; letter-spacing: .34em;
+  font-family: var(--brand); font-weight: 700; font-size: 19px; letter-spacing: .04em;
   color: var(--foreground); line-height: 1;
 }
-.tb-motto { font-family: var(--mono); font-size: 7.5px; letter-spacing: .26em; color: var(--subtle); }
+.tb-motto { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
 
 .tb-search {
   flex: 1; max-width: 620px; display: flex; align-items: center; gap: 10px;
@@ -97,24 +97,24 @@
 .tb-search:hover { border-color: var(--edge-hi); color: var(--muted); }
 .tb-search-t { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-search kbd {
-  font-family: var(--mono); font-size: 9px; letter-spacing: .06em; color: var(--muted);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; color: var(--muted);
   border: 1px solid var(--edge); padding: 2px 6px; flex: none;
 }
 
 .tb-clock { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
-.tb-date { font-family: var(--mono); font-size: 8.5px; letter-spacing: .16em; color: var(--muted); }
+.tb-date { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
 .tb-time {
   font-family: var(--mono); font-size: 22px; font-weight: 300; line-height: 1;
   color: var(--foreground); font-variant-numeric: tabular-nums; letter-spacing: -.01em;
 }
-.tb-tz { font-family: var(--mono); font-size: 7.5px; letter-spacing: .2em; color: var(--subtle); }
+.tb-tz { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
 .tb-sec { color: var(--subtle); }
 
 .tb-verbs {
   flex: none; list-style: none; margin: 0; padding: 0 20px;
   border-left: 1px solid var(--edge); border-right: 1px solid var(--edge);
   display: grid; grid-template-columns: 1fr; gap: 1px;
-  font-family: var(--mono); font-size: 7.5px; letter-spacing: .2em; color: var(--subtle);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle);
 }
 
 .tb-place { flex: none; display: flex; align-items: center; gap: 11px; }
@@ -125,8 +125,8 @@
     linear-gradient(120deg, #2d2d2d, #101216);
   box-shadow: inset -6px -3px 12px rgb(0 0 0 / .8);
 }
-.tb-place-t { display: flex; flex-direction: column; gap: 1px; font-family: var(--mono); font-size: 8px; letter-spacing: .14em; color: var(--subtle); }
-.tb-place-t b { font-size: 10px; letter-spacing: .16em; color: var(--foreground); font-weight: 400; }
+.tb-place-t { display: flex; flex-direction: column; gap: 1px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
+.tb-place-t b { font-size: 10.5px; letter-spacing: .04em; color: var(--foreground); font-weight: 400; }
 .tb-temp { color: var(--muted); }
 
 /* ── the category strip ───────────────────────────────────────────────────── */
@@ -142,7 +142,7 @@
 .cat {
   background: none; border: 0; cursor: pointer; white-space: nowrap;
   padding: 7px 13px; color: var(--subtle);
-  font-family: var(--mono); font-size: 9px; letter-spacing: .16em;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
   border-bottom: 2px solid transparent;
   transition: color .14s var(--ease), border-color .14s var(--ease);
 }
@@ -151,7 +151,7 @@
 
 .cats-state {
   flex: none; display: inline-flex; align-items: center; gap: 7px;
-  font-family: var(--mono); font-size: 8.5px; letter-spacing: .16em; color: var(--subtle);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle);
 }
 .cats-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--subtle); }
 .cats-state.open { color: var(--up); }
@@ -254,7 +254,7 @@
 .pane-hd { background: var(--surface-hi); border-bottom: 1px solid var(--edge); }
 .pane-n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .pane-n i { color: var(--faint); font-style: normal; padding: 0 1px; }
-.pane-t { color: var(--foreground); letter-spacing: .14em; }
+.pane-t { color: var(--foreground); letter-spacing: .04em; }
 .pane-s { color: var(--subtle); }
 .pane-s.live { color: var(--up); }
 
@@ -286,10 +286,10 @@
 .mkl-row:last-child { border-bottom: 0; }
 .mkl-badge {
   width: 18px; height: 18px; display: grid; place-items: center;
-  font-family: var(--mono); font-size: 9px; color: var(--muted);
+  font-family: var(--mono); font-size: 10.5px; color: var(--muted);
   background: var(--surface-hi); border: 1px solid var(--edge);
 }
-.mkl-sym { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; color: var(--foreground); }
+.mkl-sym { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--foreground); }
 .mkl-spark { min-width: 0; height: 18px; display: flex; align-items: center; }
 .mkl-spark svg { width: 100%; height: 18px; display: block; }
 .mkl-price {
@@ -348,7 +348,7 @@
 .wire-tabs { flex: none; display: flex; gap: 1px; border-bottom: 1px solid var(--edge); margin-bottom: 2px; }
 .wire-tabs button {
   background: none; border: 0; cursor: pointer; padding: 6px 9px; color: var(--subtle);
-  font-family: var(--mono); font-size: 8.5px; letter-spacing: .14em;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
   border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
 .wire-tabs button:hover { color: var(--muted); }
@@ -368,8 +368,8 @@
 .wire-row:hover { background: rgb(255 255 255 / .03); }
 .wire-row:hover .wire-h { color: var(--signal); }
 
-.wire-t { font-family: var(--mono); font-size: 9.5px; color: var(--subtle); font-variant-numeric: tabular-nums; }
-.wire-desk { font-family: var(--mono); font-size: 8px; letter-spacing: .12em; color: var(--muted); }
+.wire-t { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); font-variant-numeric: tabular-nums; }
+.wire-desk { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
 /* Seven desks, one colour. The hues were doing the labelling, and with the
    hue gone they landed on four greys for seven desks — two pairs identical,
    which is worse than no encoding because it reads as a claim. The desk
@@ -380,7 +380,7 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   transition: color .14s var(--ease);
 }
-.wire-src { font-family: var(--mono); font-size: 7.5px; letter-spacing: .1em; color: var(--faint); white-space: nowrap; }
+.wire-src { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--faint); white-space: nowrap; }
 
 @media (max-width: 1200px) {
   .wire-row { grid-template-columns: 38px 1fr; }
@@ -406,17 +406,17 @@
   font-family: var(--mono); font-size: 11.5px; font-weight: 400; color: var(--foreground);
   font-variant-numeric: tabular-nums;
 }
-.sysg-k { font-family: var(--mono); font-size: 8px; letter-spacing: .16em; color: var(--muted); }
-.sysg-v { font-family: var(--mono); font-size: 7.5px; letter-spacing: .06em; color: var(--subtle); text-align: center; }
+.sysg-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
+.sysg-v { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; color: var(--subtle); text-align: center; }
 
 .sys-net { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--edge); padding-top: 6px; }
-.sys-net-k { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 8.5px; letter-spacing: .16em; color: var(--muted); }
-.sys-net-k .asc-wave { color: var(--up); font-size: 9px; }
-.sys-net-v { font-family: var(--mono); font-size: 10px; color: var(--foreground); font-variant-numeric: tabular-nums; }
+.sys-net-k { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
+.sys-net-k .asc-wave { color: var(--up); font-size: 10.5px; }
+.sys-net-v { font-family: var(--mono); font-size: 10.5px; color: var(--foreground); font-variant-numeric: tabular-nums; }
 
 .sys-rows { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--edge); }
 .sys-rows span { background: var(--panel); padding: 5px 8px; display: flex; flex-direction: column; gap: 2px; }
-.sys-rows i { font-style: normal; font-family: var(--mono); font-size: 7px; letter-spacing: .14em; color: var(--subtle); }
+.sys-rows i { font-style: normal; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
 .sys-rows b { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--foreground); }
 
 /* ── QUICK LAUNCH ───────────────────────────────────────────────────────── */
@@ -430,12 +430,12 @@
 .qkl-cell:hover { color: var(--foreground); background: var(--surface-hi); }
 .qkl-cell:hover .qkl-ico { color: var(--signal); }
 .qkl-ico { width: 17px; height: 17px; transition: color .14s var(--ease); }
-.qkl-cell span { font-family: var(--mono); font-size: 7.5px; letter-spacing: .12em; }
+.qkl-cell span { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; }
 
 /* ── ASCII PLATES ───────────────────────────────────────────────────────── */
 
 .asc-plate {
-  font-family: var(--mono); font-size: 10px; line-height: 1.15; margin: 0 0 8px;
+  font-family: var(--mono); font-size: 10.5px; line-height: 1.15; margin: 0 0 8px;
   color: var(--faint); white-space: pre; overflow: hidden;
   display: block; pointer-events: none;
 }
@@ -452,13 +452,13 @@
   font-family: var(--mono); font-size: 17px; font-weight: 300; color: var(--foreground);
   font-variant-numeric: tabular-nums; line-height: 1;
 }
-.sky-figs b em { font-style: normal; font-size: 10px; color: var(--muted); margin-left: 2px; }
-.sky-figs i { font-style: normal; font-family: var(--mono); font-size: 7.5px; letter-spacing: .16em; color: var(--subtle); }
+.sky-figs b em { font-style: normal; font-size: 10.5px; color: var(--muted); margin-left: 2px; }
+.sky-figs i { font-style: normal; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
 /* The provenance line is two clamped lines: it has to be readable and it must
    not be the reason the panel overflows its tile. The full text is in the
    title attribute of nothing — it is short enough to read in two lines. */
 .sky-note {
-  margin: auto 0 0; padding-top: 6px; font-size: 9px; line-height: 1.4; color: var(--faint);
+  margin: auto 0 0; padding-top: 6px; font-size: 10.5px; line-height: 1.4; color: var(--faint);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 
@@ -467,28 +467,13 @@
 .wmap-wrap { position: relative; height: 100%; min-height: 0; }
 .wmap { display: block; width: 100%; height: 100%; }
 
-/* ── ATLAS PAGE ─────────────────────────────────────────────────────────── */
-
-.atlas-page {
-  display: grid; grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 11px; padding: 11px; height: 100%; min-height: 0;
-}
-.atlas-page > * { min-height: 0; }
-.atlas-local > .pane-body { padding: 0; display: flex; overflow: hidden; }
-.atlas-local .atlas-map { flex: 1; min-height: 0; }
-.atlas-world { height: 100%; min-height: 0; }
-
-@media (max-width: 900px) {
-  .atlas-page { grid-template-rows: minmax(240px, 1fr) minmax(180px, 0.8fr); padding: 8px; gap: 8px; }
-}
-
 /* ── the board ──────────────────────────────────────────────────────────────
    Label, year-position, price, move. The band is the part that earns its
    place: it turns a bare number into "high in its range" without a chart. */
 .bd-rows { display: flex; flex-direction: column; }
 .bd-group { display: contents; }
 .bd-gh {
-  font-family: var(--mono); font-size: 7.5px; letter-spacing: .2em;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
   color: var(--ink-label); padding: 8px 10px 3px;
 }
 .bd-row {
@@ -497,16 +482,16 @@
   border-bottom: 1px solid rgba(255, 255, 255, .035);
 }
 .bd-row:hover { background: rgba(255, 255, 255, .022); }
-.bd-k { font-family: var(--mono); font-size: 9px; letter-spacing: .06em; color: var(--ink-2);
+.bd-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; color: var(--ink-2);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-band { position: relative; height: 3px; background: rgba(255, 255, 255, .07); }
 .bd-band i {
   position: absolute; top: -2px; width: 2px; height: 7px; background: var(--signal);
   box-shadow: 0 0 6px var(--signal-glow); transform: translateX(-1px);
 }
-.bd-v { font-family: var(--mono); font-size: 10px; color: var(--ink);
+.bd-v { font-family: var(--mono); font-size: 10.5px; color: var(--ink);
   font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.bd-c { font-family: var(--mono); font-size: 9px; text-align: right; font-variant-numeric: tabular-nums; }
+.bd-c { font-family: var(--mono); font-size: 10.5px; text-align: right; font-variant-numeric: tabular-nums; }
 .bd-c.up { color: var(--up); } .bd-c.down { color: var(--down); }
 
 /* ── morning wire videos ────────────────────────────────────────────────────
@@ -528,7 +513,7 @@
 .mw-vbody { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mw-vtitle { font-size: 11px; line-height: 1.35; color: var(--ink-2);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.mw-vchan { font-family: var(--mono); font-size: 7.5px; letter-spacing: .16em; color: var(--ink-label); }
+.mw-vchan { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--ink-label); }
 .mw-out { color: var(--ink-label); flex: none; opacity: 0; transition: opacity .15s var(--ease); }
 .wire-row:hover .mw-out { opacity: 1; }
 

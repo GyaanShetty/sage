@@ -38,7 +38,7 @@ export function DriftPanel() {
   return (
     <div className="dr-card">
       <div className="dr-head">
-        <Waves className="size-3.5" /><h3>DRIFT</h3>
+        <Waves className="size-3.5" /><h3>How your attention has moved</h3>
         <span className="dr-avg">{d.months.length} month{d.months.length === 1 ? "" : "s"}</span>
       </div>
 

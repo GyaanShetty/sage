@@ -115,7 +115,7 @@ export function ProgressPanel() {
                   {p.suggestion.targets.map((t) => (
                     <div key={t.lift} className="flex items-baseline gap-3 text-[12px]">
                       <span className="min-w-0 flex-1 truncate text-muted">{t.lift}</span>
-                      <span className="font-mono text-[10px] text-subtle">{t.note}</span>
+                      <span className="font-mono text-[10.5px] text-subtle">{t.note}</span>
                       <span className="w-16 text-right font-mono text-[11px] text-[var(--live)]">
                         {t.suggestKg != null ? `${t.suggestKg}kg` : "bodyweight"}
                       </span>
@@ -138,7 +138,7 @@ export function ProgressPanel() {
                     />
                   ))}
                 </div>
-                <div className="mt-1 flex justify-between text-[9px] uppercase tracking-wider text-subtle">
+                <div className="mt-1 flex justify-between text-[10.5px] uppercase tracking-wider text-subtle">
                   <span>{weeks[0]?.week}</span>
                   <span>peak {tonnes(peak)}</span>
                 </div>
@@ -152,11 +152,11 @@ export function ProgressPanel() {
                   {p.records.slice(0, 5).map((r) => (
                     <div key={`${r.lift}-${r.at}`} className="flex items-baseline gap-3 text-[12px]">
                       <span className="min-w-0 flex-1 truncate text-muted">{r.lift}</span>
-                      <span className="font-mono text-[10px] text-subtle">
+                      <span className="font-mono text-[10.5px] text-subtle">
                         {r.previousKg}kg →
                       </span>
                       <span className="font-mono text-[11px] text-[var(--live)]">{r.kg}kg</span>
-                      <span className="w-12 text-right font-mono text-[9px] text-subtle">
+                      <span className="w-12 text-right font-mono text-[10.5px] text-subtle">
                         {r.daysAgo === 0 ? "today" : `${r.daysAgo}d`}
                       </span>
                     </div>
@@ -171,14 +171,14 @@ export function ProgressPanel() {
                 <div key={l.name} className="flex items-baseline gap-3 text-[12px]">
                   <span className={cn("w-3 shrink-0 font-mono", TREND[l.trend].cls)}>{TREND[l.trend].mark}</span>
                   <span className="min-w-0 flex-1 truncate text-muted">{l.name}</span>
-                  <span className="font-mono text-[9px] tracking-wide text-subtle">{l.sessions}×</span>
+                  <span className="font-mono text-[10.5px] tracking-wide text-subtle">{l.sessions}×</span>
                   <span
-                    className="w-14 text-right font-mono text-[10px] text-subtle"
+                    className="w-14 text-right font-mono text-[10.5px] text-subtle"
                     title={l.e1rm ? `Estimated 1RM ≈ ${l.e1rm}kg (Epley, assuming 8 reps)` : undefined}
                   >
                     {l.bestKg != null ? `${l.bestKg}kg` : "bw"}
                   </span>
-                  <span className={cn("w-14 text-right font-mono text-[10px]", TREND[l.trend].cls)}>
+                  <span className={cn("w-14 text-right font-mono text-[10.5px]", TREND[l.trend].cls)}>
                     {l.changeKg == null || l.trend === "new"
                       ? "—"
                       : `${l.changeKg > 0 ? "+" : ""}${l.changeKg}kg`}
@@ -197,7 +197,7 @@ export function ProgressPanel() {
               </div>
             )}
 
-            <p className="mt-3 text-[10px] text-subtle">
+            <p className="mt-3 text-[10.5px] text-subtle">
               Change compares the heaviest set in your first session of the window with your
               latest. Estimated 1RMs assume 8 reps — Hevy&apos;s export does not carry reps per
               exercise, so treat them as a guide, not a measurement.

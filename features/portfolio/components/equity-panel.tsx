@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { LineChart} from "lucide-react";
+import { Box } from "@/components/page";
+import { Metric } from "./metric";
 import { cn } from "@/lib/utils";
-import { Acquiring } from "@/components/ui/acquiring";
 
 interface Point { day: string; value: number }
 interface History {
@@ -18,12 +18,12 @@ interface History {
 }
 
 const RANGES = [
-  { label: "30D", days: 30 },
-  { label: "90D", days: 90 },
-  { label: "1Y", days: 365 },
+  { label: "30 days", days: 30 },
+  { label: "90 days", days: 90 },
+  { label: "1 year", days: 365 },
 ];
 const BENCHMARKS = [
-  { label: "NIFTY", symbol: "^NSEI" },
+  { label: "Nifty", symbol: "^NSEI" },
   { label: "S&P", symbol: "^GSPC" },
   { label: "BTC", symbol: "BTC-USD" },
   { label: "None", symbol: "" },
@@ -87,27 +87,23 @@ export function EquityPanel() {
   };
 
   return (
-    <div className="pp-card">
-      <div className="pp-head">
-        <LineChart className="size-3.5" />
-        <h3>EQUITY CURVE</h3>
-        <span className="pp-line" />
-        <div className="pp-tabs">
-          {RANGES.map((r) => (
-            <button key={r.days} onClick={() => setDays(r.days)} className={cn("pp-tab", days === r.days && "on")}>{r.label}</button>
-          ))}
+    <Box className="bk-w8">
+      <div className="pg-box-h pp-bar">
+        <h2>Worth over time</h2>
+        <div className="pick" role="group" aria-label="How far back">
+          {RANGES.map((r) => <button key={r.days} onClick={() => setDays(r.days)} aria-pressed={days === r.days}>{r.label}</button>)}
         </div>
-        <select value={bench} onChange={(e) => setBench(e.target.value)} className="pp-select">
-          {BENCHMARKS.map((b) => <option key={b.symbol} value={b.symbol}>vs {b.label}</option>)}
+        <select value={bench} onChange={(e) => setBench(e.target.value)} className="fld" aria-label="Compare with">
+          {BENCHMARKS.map((b) => <option key={b.symbol} value={b.symbol}>{b.symbol ? `against ${b.label}` : "on its own"}</option>)}
         </select>
       </div>
 
-      {loading && !h && <Acquiring label="EQUITY HISTORY" />}
+      {loading && !h && <p className="pp-dim"><i className="spin-b" /> Reading its history</p>}
 
       {h && mine.length < 2 && (
         <p className="pp-dim">
-          Building history — SAGE records your total value once a day, so the curve fills in from here.
-          {h.points === 1 ? " One day logged so far." : ` ${h.points} days logged.`}
+          The total is recorded once a day, so this line draws itself from here on.
+          {h.points === 1 ? " One day so far." : ` ${h.points} days so far.`}
         </p>
       )}
 
@@ -166,34 +162,17 @@ export function EquityPanel() {
 
             {/* Two series are never told apart by colour alone. */}
             <div className="pp-legend">
-              <span><i className={up ? "" : "dn"} /> PORTFOLIO</span>
-              {bm.length >= 2 && <span><i className="bench" /> {h.benchmarkSymbol ?? "BENCHMARK"}</span>}
+              <span><i className={up ? "" : "dn"} /> yours</span>
+              {bm.length >= 2 && <span><i className="bench" /> {BENCHMARKS.find((b) => b.symbol === h.benchmarkSymbol)?.label ?? h.benchmarkSymbol}</span>}
             </div>
           </div>
-          <div className="pp-stats">
-            <div className="pp-stat">
-              <span className="pp-sk">PORTFOLIO</span>
-              <span className={cn("pp-sv", up ? "pf-up" : "pf-dn")}>{pct(h.periodPct)}</span>
-            </div>
-            {h.benchmarkSymbol && (
-              <>
-                <div className="pp-stat">
-                  <span className="pp-sk">{BENCHMARKS.find((b) => b.symbol === h.benchmarkSymbol)?.label ?? "BENCH"}</span>
-                  <span className="pp-sv">{pct(h.benchPct)}</span>
-                </div>
-                <div className="pp-stat">
-                  <span className="pp-sk">ALPHA</span>
-                  <span className={cn("pp-sv", (h.alpha ?? 0) >= 0 ? "pf-up" : "pf-dn")}>{pct(h.alpha)}</span>
-                </div>
-              </>
-            )}
-            <div className="pp-stat">
-              <span className="pp-sk">DAYS</span>
-              <span className="pp-sv">{h.points}</span>
-            </div>
+          <div className="pp-metrics">
+            <Metric k="Yours" v={pct(h.periodPct)} sub={`${h.points} days`} tone={up ? "up" : "down"} />
+            {h.benchmarkSymbol && <Metric k={BENCHMARKS.find((b) => b.symbol === h.benchmarkSymbol)?.label ?? "Benchmark"} v={pct(h.benchPct)} sub="same days" />}
+            {h.benchmarkSymbol && <Metric k="Ahead by" v={pct(h.alpha)} sub="the part that was you" tone={(h.alpha ?? 0) >= 0 ? "up" : "down"} />}
           </div>
         </>
       )}
-    </div>
+    </Box>
   );
 }

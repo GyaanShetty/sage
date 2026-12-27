@@ -25,7 +25,7 @@
    panes glassed the gutters and the cards rendered as the same near-black
    and every card edge disappeared. A card is only lifted relative to
    something. */
-.deck, .wall-shell { --canvas: #050507; background: var(--canvas); }
+.deck { --canvas: #050507; background: var(--canvas); }
 
 .pane {
   /* The cut corner. A clip-path replaces the border box, so the hairline
@@ -169,7 +169,7 @@
 .boot-mark.is-set { color: var(--foreground); text-shadow: 0 0 28px var(--signal-glow); }
 
 .boot-go {
-  margin-top: 14px; font-family: var(--mono); font-size: 9px; letter-spacing: .22em;
+  margin-top: 14px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .22em;
   color: var(--subtle); opacity: .5; transition: color .4s var(--ease), opacity .4s var(--ease);
 }
 .boot-go.on { color: var(--signal); opacity: 1; }
@@ -201,10 +201,10 @@
 
 .asc-skel { display: flex; flex-direction: column; gap: 8px; padding: 10px 2px; }
 .asc-skel-t {
-  font-family: var(--mono); font-size: 9px; letter-spacing: .14em; color: var(--signal);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--signal);
   display: flex; align-items: center; gap: 7px;
 }
-.asc-skel-scan { font-family: var(--mono); font-size: 9px; color: var(--subtle); letter-spacing: .04em; }
+.asc-skel-scan { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); letter-spacing: .04em; }
 .asc-skel-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
 .asc-skel-row {
   height: 7px;
@@ -215,12 +215,12 @@
 /* The dither rule above an empty state's copy — a mark that the pane is
    working and has nothing, rather than a pane that failed to draw. */
 .empty-rule {
-  display: block; font-family: var(--mono); font-size: 9px; letter-spacing: .06em;
+  display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em;
   color: var(--faint); margin-bottom: 7px; overflow: hidden; white-space: nowrap;
 }
 
 /* The 404's mark: small enough to leave room for the doors below it. */
-.nf-mark { font-size: 7px; line-height: 1.05; color: var(--signal); opacity: .8; margin: 0 0 4px; }
+.nf-mark { font-size: 10.5px; line-height: 1.05; color: var(--signal); opacity: .8; margin: 0 0 4px; }
 
 /* ── QUIET TILES ────────────────────────────────────────────────────────────
    A tile whose whole body is an empty state keeps its size — the grid has to
@@ -233,7 +233,7 @@
 }
 .wall-pack > *:has(.pane-body > .empty:only-child) .empty-rule { display: none; }
 .wall-pack > *:has(.pane-body > .empty:only-child) .empty-r {
-  flex: 1; min-width: 0; font-size: 10px;
+  flex: 1; min-width: 0; font-size: 10.5px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .wall-pack > *:has(.pane-body > .empty:only-child) .empty-a { flex: none; }
@@ -296,7 +296,7 @@
   overflow: hidden;
   mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
 }
-.asc-rain { font-family: var(--mono); font-size: 10px; line-height: 1.08; margin: 0; white-space: pre; }
+.asc-rain { font-family: var(--mono); font-size: 10.5px; line-height: 1.08; margin: 0; white-space: pre; }
 
 /* One slow pass of light across the band. The only thing in the application
    that animates on a loop with nothing driving it, and it is six seconds
@@ -329,7 +329,7 @@
 }
 .dh-tag {
   display: flex; align-items: center; gap: 9px;
-  font-family: var(--mono); font-size: 9px; letter-spacing: .2em; color: var(--muted);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .dh-tag .asc-scan { color: var(--signal); letter-spacing: 0; }
@@ -349,7 +349,7 @@
   color: var(--foreground); font-variant-numeric: tabular-nums; letter-spacing: -.02em;
 }
 .dh-stat b.is-signal { color: var(--signal); }
-.dh-stat span { font-family: var(--mono); font-size: 9px; letter-spacing: .24em; color: var(--muted); }
+.dh-stat span { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
 
 /* The hero is the first thing to go when there is no room for it: below the
    wall breakpoint the page stacks and scrolls, and a decorative band at the
@@ -448,13 +448,13 @@
 }
 .snd-row input:disabled { opacity: .35; cursor: default; }
 .snd-read {
-  font-family: var(--mono); font-size: 9px; letter-spacing: .14em; color: var(--signal);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--signal);
   min-width: 52px; text-align: right; font-variant-numeric: tabular-nums;
 }
 .snd-demo { display: flex; gap: 6px; flex-wrap: wrap; }
 .snd-demo button {
   background: none; border: 1px solid var(--border-glass); color: var(--muted);
-  font-family: var(--mono); font-size: 8.5px; letter-spacing: .12em; padding: 5px 10px; cursor: pointer;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; padding: 5px 10px; cursor: pointer;
   clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%, 0 4px);
 }
 .snd-demo button:hover:not(:disabled) { color: var(--signal); border-color: var(--signal); }
@@ -491,15 +491,15 @@
 .dhf-r { align-items: flex-start; justify-self: end; padding-right: 8px; }
 
 .dhf-cap {
-  font-family: var(--mono); font-size: 7.5px; letter-spacing: .24em; color: var(--subtle);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle);
   border-bottom: 1px solid var(--edge); padding-bottom: 5px; margin-bottom: 3px; width: 100%;
 }
 .dhf-line { display: grid; grid-template-columns: 42px auto 1fr; align-items: center; gap: 9px; width: 100%; }
-.dhf-k { font-family: var(--mono); font-size: 8px; letter-spacing: .16em; color: var(--muted); }
-.dhf-line .asc-meter { font-family: var(--mono); font-size: 10px; letter-spacing: -.04em; color: var(--signal); }
+.dhf-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--muted); }
+.dhf-line .asc-meter { font-family: var(--mono); font-size: 10.5px; letter-spacing: -.04em; color: var(--signal); }
 .dhf-line .asc-meter.is-void { color: var(--faint); }
 .dhf-v {
-  font-family: var(--mono); font-size: 9px; color: var(--foreground);
+  font-family: var(--mono); font-size: 10.5px; color: var(--foreground);
   font-variant-numeric: tabular-nums; text-align: right;
 }
 

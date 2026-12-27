@@ -156,8 +156,8 @@ export function TrainingPanel() {
               {data.topExercises.map((e) => (
                 <div key={e.name} className="flex items-baseline gap-3 text-[12px]">
                   <span className="min-w-0 flex-1 truncate text-muted">{e.name}</span>
-                  <span className="font-mono text-[9px] tracking-wide text-subtle">{e.sets}×</span>
-                  <span className="font-mono text-[10px] text-[var(--live)]">
+                  <span className="font-mono text-[10.5px] tracking-wide text-subtle">{e.sets}×</span>
+                  <span className="font-mono text-[10.5px] text-[var(--live)]">
                     {e.bestKg != null ? `${e.bestKg}kg` : "bw"}
                   </span>
                 </div>

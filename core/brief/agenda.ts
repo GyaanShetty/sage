@@ -256,7 +256,7 @@ export async function buildDayPicture(): Promise<DayPicture> {
 
   // ── Portfolio ───────────────────────────────────────────────────────────
   let portfolio: DayPicture["portfolio"] = null;
-  if (positions.length) {
+  if (positions.some((p) => p.value != null)) {
     const value = positions.reduce((a, p) => a + (p.value ?? 0), 0);
     const pnl = positions.reduce((a, p) => a + (p.pnl ?? 0), 0);
     const movers = [...positions]
@@ -326,11 +326,10 @@ async function budgetPicture(): Promise<DayPicture["budget"]> {
   }
 }
 
-/** Prices need an origin to call through; without one, skip rather than throw. */
+/** The brief is worth writing without prices, so a failure here is an empty list. */
 async function listPositionsSafely() {
   try {
-    const base = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
-    const { positions } = await getPositions(base, "");
+    const { positions } = await getPositions();
     return positions;
   } catch {
     return [];
@@ -430,7 +429,7 @@ export function describeDay(d: DayPicture): string {
   if (d.portfolio) {
     const p = d.portfolio;
     lines.push(
-      `PORTFOLIO: worth ~${Math.round(p.value).toLocaleString()}, ${p.pnl >= 0 ? "up" : "down"} ${Math.abs(Math.round(p.pnl)).toLocaleString()} overall.` +
+      `PORTFOLIO: worth ~₹${Math.round(p.value).toLocaleString()}, ${p.pnl >= 0 ? "up" : "down"} ₹${Math.abs(Math.round(p.pnl)).toLocaleString()} overall.` +
       (p.movers.length ? ` Biggest movers: ${p.movers.map((m) => `${m.symbol} ${(m.change24h ?? 0) > 0 ? "+" : ""}${(m.change24h ?? 0).toFixed(1)}%`).join(", ")}.` : ""),
     );
   }

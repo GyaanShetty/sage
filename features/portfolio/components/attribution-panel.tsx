@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Target } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Acquiring } from "@/components/ui/acquiring";
+import { AlertTriangle } from "lucide-react";
+import { Box } from "@/components/page";
+import { Metric } from "./metric";
+import { rupees } from "@/lib/money";
 
 /**
  * Where the money came from.
@@ -28,7 +29,6 @@ interface Attribution {
 }
 interface Adjusted { sharpe: number | null; sortino: number | null; days: number }
 
-const money = (n: number) => (n < 0 ? "-$" : "+$") + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
 
 export function AttributionPanel({ reloadKey }: { reloadKey?: number }) {
   const [attr, setAttr] = useState<Attribution | null>(null);
@@ -49,57 +49,38 @@ export function AttributionPanel({ reloadKey }: { reloadKey?: number }) {
   const peak = Math.max(1, ...rows.map((c) => Math.abs(c.pnl)));
 
   return (
-    <div className="pp-card mt-4">
-      <div className="pp-head">
-        <Target className="size-3.5" /><h3>ATTRIBUTION</h3><span className="pp-line" />
-        {attr && <span className="pp-tag">{attr.winners}↑ {attr.losers}↓</span>}
-      </div>
-
-      {loading && !attr && <Acquiring label="ATTRIBUTION" />}
-      {attr && rows.length === 0 && <p className="pp-dim">Add priced holdings to see what is driving the book.</p>}
+    <Box title="What made the difference" n={attr ? `${attr.winners} up, ${attr.losers} down` : null} className="bk-w8">
+      {loading && !attr && <p className="pp-dim"><i className="spin-b" /> Working out who did what</p>}
+      {attr && rows.length === 0 && <p className="pp-dim">Needs at least one holding with a price.</p>}
 
       {attr && rows.length > 0 && (
         <>
-          <div className="mt-2 flex flex-col gap-1.5">
+          <div className="bk-drive">
             {rows.map((c) => (
-              <div key={c.symbol} className="flex items-center gap-2 text-[12px]">
-                <span className="w-14 shrink-0 truncate font-mono text-[11px]">{c.symbol}</span>
-                <span className="relative h-1.5 min-w-0 flex-1 bg-glass-strong">
-                  <i
-                    className={cn("absolute top-0 block h-full", c.pnl >= 0 ? "bg-[var(--live)]" : "bg-neutral-400/70")}
-                    style={{
-                      width: `${(Math.abs(c.pnl) / peak) * 50}%`,
-                      left: c.pnl >= 0 ? "50%" : undefined,
-                      right: c.pnl < 0 ? "50%" : undefined,
-                    }}
-                  />
-                  <b className="absolute left-1/2 top-0 h-full w-px bg-border-glass" />
-                </span>
-                <span className={cn("w-20 shrink-0 text-right font-mono text-[11px]", c.pnl >= 0 ? "pf-up" : "pf-dn")}>
-                  {money(c.pnl)}
-                </span>
-                <span className="w-12 shrink-0 text-right font-mono text-[10px] text-subtle">
-                  {c.weight.toFixed(0)}%
-                </span>
+              <div key={c.symbol}>
+                <span>{c.symbol.replace(/\.(NS|BO)$/, "")}</span>
+                <u><i className={c.pnl >= 0 ? "up" : "dn"} style={{ width: `${(Math.abs(c.pnl) / peak) * 50}%` }} /></u>
+                <b className={c.pnl >= 0 ? "bk-up" : "bk-dn"}>{c.pnl > 0 ? "+" : ""}{rupees(c.pnl)}</b>
+                <em>{c.weight.toFixed(0)}%</em>
               </div>
             ))}
           </div>
 
-          <div className="pp-metrics mt-3">
-            <Metric k="TOTAL P&L" v={money(attr.totalPnl)} sub="unrealised" />
+          <div className="pp-metrics">
+            <Metric k="Gain so far" v={rupees(attr.totalPnl)} sub="if sold today" />
             <Metric
-              k="BIGGEST DRIVER"
+              k="Biggest driver"
               v={attr.best ? `${Math.abs(attr.best.share).toFixed(0)}%` : "—"}
               sub={attr.best?.symbol ?? "—"}
               tone={attr.drivenByOne ? "warn" : undefined}
             />
             <Metric
-              k="SHARPE"
+              k="Sharpe"
               v={adj?.sharpe == null ? "—" : adj.sharpe.toFixed(2)}
-              sub={adj?.sharpe == null ? `needs ~20 days (${adj?.days ?? 0})` : "risk-adjusted"}
+              sub={adj?.sharpe == null ? `needs 20 days, has ${adj?.days ?? 0}` : "risk-adjusted"}
             />
             <Metric
-              k="SORTINO"
+              k="Sortino"
               v={adj?.sortino == null ? "—" : adj.sortino.toFixed(2)}
               sub="downside only"
             />
@@ -114,16 +95,6 @@ export function AttributionPanel({ reloadKey }: { reloadKey?: number }) {
           )}
         </>
       )}
-    </div>
-  );
-}
-
-function Metric({ k, v, sub, tone }: { k: string; v: string; sub: string; tone?: "warn" }) {
-  return (
-    <div className={cn("pp-metric", tone)}>
-      <span className="pp-mk">{k}</span>
-      <span className="pp-mv">{v}</span>
-      <span className="pp-ms">{sub}</span>
-    </div>
+    </Box>
   );
 }

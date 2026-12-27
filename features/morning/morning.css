@@ -1,0 +1,19 @@
+/* The morning, one source at a time. */
+.mbp { height: 100%; }
+.mbp-run { height: 8px; background: repeating-linear-gradient(90deg, var(--line-2) 0 4px, transparent 4px 7px); }
+.mbp-run i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--arc) 0 4px, transparent 4px 7px); transition: width .4s cubic-bezier(.2, .8, .2, 1); }
+.mbp-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; }
+.mbp-rail { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+.mbp-rail button { display: flex; align-items: center; gap: 11px; min-height: 38px; padding: 0 12px; border: 1px solid transparent; background: none; color: var(--ink-3); font: 400 13px/1.2 var(--mono); text-align: left; cursor: pointer; }
+.mbp-rail svg { width: 15px; height: 15px; flex: none; }
+.mbp-rail button:hover { color: var(--ink); background: var(--arc-4); }
+.mbp-rail button[data-done] { color: var(--muted); } .mbp-rail button[data-done] svg { color: var(--arc); }
+.mbp-rail button[aria-current] { color: var(--ink); border-color: var(--arc-2); background: var(--arc-4); }
+.mbp-rail button:focus-visible { outline: 1px solid var(--arc); outline-offset: -2px; }
+.mbp-main { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.mbp-main .mb-body { flex: 1; min-height: 0; overflow-y: auto; }
+.mbp-main .mb-foot { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+@media (max-width: 860px) {
+  .mbp { height: auto; } .mbp-cols { grid-template-columns: minmax(0, 1fr); } .mbp-main { overflow: visible; }
+  .mbp-rail { flex-direction: row; overflow-x: auto; margin: 0 -12px; padding: 0 12px; } .mbp-rail button { flex: none; min-height: 44px; }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Box, PageHead } from "@/components/page";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Mic, Square, ImagePlus, Sparkles, Check, X, Loader2, Trash2,
@@ -237,20 +238,15 @@ export function CaptureView() {
   const chosenCount = picked.size;
 
   return (
-    <div className="cp-wrap">
-      <header className="cp-head">
-        <h1>Capture</h1>
-        <p className="cp-intro">
-          Talk at it, or drop a screenshot in. It works out what each piece is and files it where it
-          already belongs — nothing is written until you have read the list.
-        </p>
-      </header>
-
+    <div className="pg">
+      <PageHead title={items ? `${items.length} thing${items.length === 1 ? "" : "s"} in there` : filed ? "Filed" : "Say it however it comes out"} facts={["Nothing is written until you have read the list."]} />
+      <div className="pg-half">
       {/* ── the input ─────────────────────────────────────────────── */}
       <section className="cp-panel">
         <textarea
           className="cp-text"
-          rows={6}
+          rows={12}
+          aria-label="What to capture"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Buy protein on the way back, remind me to call mum at eight, spent 340 at Blue Tokai, and I keep noticing I focus better before noon…"
@@ -302,6 +298,14 @@ export function CaptureView() {
 
       <datalist id="cp-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
 
+      <div className="pg-stack">
+      {!items && !filed && (
+        <Box title="Where things go">
+          <ul className="cp-routes">
+            {KINDS.map((k) => { const I = KIND_META[k].icon; return <li key={k}><I size={15} aria-hidden /><b>{KIND_META[k].label}</b><span>{KIND_META[k].blurb}</span></li>; })}
+          </ul>
+        </Box>
+      )}
       {/* ── the review ────────────────────────────────────────────── */}
       {items && (
         <section className="cp-panel">
@@ -423,6 +427,8 @@ export function CaptureView() {
           </div>
         </section>
       )}
+      </div>
+      </div>
     </div>
   );
 }

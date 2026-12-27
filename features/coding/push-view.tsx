@@ -1,9 +1,9 @@
 "use client";
 
+import { PageHead } from "@/components/page";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, Check, ChevronRight, FolderPlus, GitBranch, Boxes, Loader2,
-  Plus, Terminal, Upload,
+  AlertTriangle, Check, ChevronRight, FolderPlus, GitBranch, Boxes, Loader2, Plus, Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import "./push.css";
@@ -178,14 +178,10 @@ export function PushView() {
   };
 
   return (
-    <div className="pu-wrap">
-      <div className="cc-head">
-        <div className="sectitle" style={{ marginBottom: 0 }}>
-          <span className="sn"><Terminal className="size-3.5" /></span>
-          <h2>Push</h2><span className="line" />
-          {login && <span className="tag">@{login}</span>}
-        </div>
-      </div>
+    <div className="pg">
+      <PageHead title={repo ? `Push to ${repo.split("/").pop()}` : "Push a solution"} facts={[login && `Signed in as ${login}`, pushes.length > 0 && `${pushes.length} pushed so far`]}>
+        <button onClick={() => void push()} disabled={busy || !repo || !code.trim()} className="act go" title="Ctrl or Command and Enter">{busy ? <i className="spin-b" /> : <Upload aria-hidden />} Push to GitHub</button>
+      </PageHead>
 
       {loadError && (
         <div className="pu-card">
@@ -217,10 +213,11 @@ export function PushView() {
       )}
 
       {!loadError && (
-        <>
+        <div className="pg-split pu-split">
+          <div className="pg-stack">
           {/* ── destination ─────────────────────────────────────────────── */}
           <div className="pu-card">
-            <div className="pu-cardhead"><Boxes className="size-3.5" /><h3>DESTINATION</h3>
+            <div className="pu-cardhead"><Boxes className="size-3.5" /><h3>Where it goes</h3>
               <span className="pu-avg">remembered between pushes</span>
             </div>
 
@@ -286,7 +283,7 @@ export function PushView() {
 
           {/* ── the solution ────────────────────────────────────────────── */}
           <div className="pu-card">
-            <div className="pu-cardhead"><GitBranch className="size-3.5" /><h3>SOLUTION</h3>
+            <div className="pu-cardhead"><GitBranch className="size-3.5" /><h3>The solution</h3>
               <span className="pu-avg pu-path">{repo ? `${repo}/${fullPath}` : fullPath}</span>
             </div>
 
@@ -326,7 +323,7 @@ export function PushView() {
               spellCheck={false}
               placeholder="Paste or write the solution…"
               className="pu-code"
-              rows={16}
+              rows={22}
               onKeyDown={(e) => {
                 // Tab indents rather than leaving the editor — the default
                 // behaviour makes a code box unusable.
@@ -343,10 +340,6 @@ export function PushView() {
             />
 
             <div className="pu-actions">
-              <button onClick={() => void push()} disabled={busy || !repo || !code.trim()} className="cc-btn cc-scan">
-                {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />} Push to GitHub
-              </button>
-              <span className="pu-dim">⌘/Ctrl + Enter</span>
               {result && (
                 <span className={cn("pu-result", result.ok ? "ok" : "bad")}>
                   {result.ok ? <Check className="size-3" /> : <AlertTriangle className="size-3" />}
@@ -365,24 +358,25 @@ export function PushView() {
             )}
           </div>
 
+          </div>
           {/* ── history ─────────────────────────────────────────────────── */}
           {pushes.length > 0 && (
             <div className="pu-card">
-              <div className="pu-cardhead"><Check className="size-3.5" /><h3>PUSHED</h3><span className="pu-avg">{pushes.length}</span></div>
+              <div className="pu-cardhead"><Check className="size-3.5" /><h3>Pushed</h3><span className="pu-avg">{pushes.length}</span></div>
               <div className="pu-list">
                 {pushes.slice(0, 15).map((p, i) => (
                   <a key={`${p.path}-${i}`} href={p.url} target="_blank" rel="noreferrer" className="pu-item">
                     <span className="pu-itemtitle">{p.title}</span>
-                    <span className="pu-itempath">{p.repo}/{p.path}</span>
+                    <span className="pu-itempath">{[p.repo, p.path].filter(Boolean).join("/")}</span>
                     <span className="pu-itemdate">
-                      {new Date(p.at).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
+                      {Number.isNaN(Date.parse(p.at)) ? "" : new Date(p.at).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
                     </span>
                   </a>
                 ))}
               </div>
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );

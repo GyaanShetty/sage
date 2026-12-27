@@ -1,10 +1,11 @@
 "use client";
 
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Briefcase, Plus, RefreshCw, Trash2, ChevronLeft, ChevronRight, Sparkles, Loader2, Calendar, X,
-  Paperclip, FileText, Download, Save, Maximize2, ExternalLink, Inbox,
+  Plus, RefreshCw, Trash2, ChevronLeft, ChevronRight, Sparkles, Loader2, Calendar, X, Paperclip, FileText, Download, Save, Maximize2, ExternalLink, Inbox,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import "@/features/dashboard/command.css";
@@ -163,26 +164,20 @@ export function CareerView() {
   const staleCount = Object.values(insights).filter((i) => i.stale).length;
 
   return (
-    <div className="cc-wrap">
-      <div className="cc-head">
-        <div className="sectitle" style={{ marginBottom: 0 }}>
-          <span className="sn">CC</span><h2>Career</h2><span className="line" />
-          <span className="tag">{active} ACTIVE · {apps?.filter((a) => a.stage === "offer").length ?? 0} OFFERS</span>
-          {funnel && funnel.total > 0 && (
-            <span className="tag cc-funnel">
-              {Math.round(funnel.interviewRate * 100)}% TO INTERVIEW · {Math.round(funnel.offerRate * 100)}% TO OFFER
-              {funnel.medianDaysToInterview !== null && ` · ~${funnel.medianDaysToInterview}D MEDIAN`}
-              {staleCount > 0 && <b className="cc-stalecount"> · {staleCount} QUIET</b>}
-            </span>
-          )}
-        </div>
-        <div className="cc-actions">
-          <button onClick={() => setAdding((s) => !s)} className="cc-btn"><Plus className="size-3.5" /> Add</button>
-          <button onClick={scan} disabled={scanning} className="cc-btn cc-scan">
-            {scanning ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} Scan inbox
-          </button>
-        </div>
-      </div>
+    <div className="pg">
+      <PageHead
+        title={!apps ? "Career" : !apps.length ? "No applications yet" : staleCount ? `${staleCount} gone quiet` : `${active} in play`}
+        facts={[
+          !!apps?.length && `${active} active`,
+          !boxes.gmail && "Gmail is not connected",
+          !!apps?.some((a) => a.stage === "offer") && `${apps.filter((a) => a.stage === "offer").length} offers`,
+          !!funnel?.total && `${Math.round(funnel.interviewRate * 100)}% reach an interview`,
+          !!funnel?.total && funnel.medianDaysToInterview !== null && `about ${funnel.medianDaysToInterview} days to get there`,
+        ]}
+      >
+        <button onClick={() => setAdding((v) => !v)} className="act" aria-expanded={adding}><Plus aria-hidden /> Add</button>
+        <button onClick={scan} disabled={scanning} className="act go">{scanning ? <i className="spin-b" /> : <RefreshCw aria-hidden />} Scan inbox</button>
+      </PageHead>
 
       <AnimatePresence>
         {toast && <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="cc-toast">{toast}</motion.div>}
@@ -205,18 +200,13 @@ export function CareerView() {
       */}
       {(() => {
         const live = (opps ?? []).filter((o) => !dismissed.includes(o.id) && !alreadyTracked(o, apps ?? []));
-        const missing = [!boxes.gmail && "Gmail", !boxes.outlook && "Outlook"].filter(Boolean) as string[];
-        if (opps === null) return <div className="cc-opps"><Acquiring label="INBOX" /></div>;
-        if (live.length === 0 && missing.length === 0) return null;
+        if (!live.length) return null;
         return (
           <div className="cc-opps">
             <div className="cc-oppshead">
               <Inbox className="size-3.5" />
-              <span>OPPORTUNITIES IN YOUR MAIL</span>
+              <span>Opportunities in your mail</span>
               <span className="cc-oppscount">{live.length}</span>
-              {missing.length > 0 && (
-                <a className="cc-oppswarn" href="/settings">{missing.join(" and ")} not connected →</a>
-              )}
             </div>
             <div className="cc-oppsrow">
               {live.map((o) => {
@@ -229,7 +219,7 @@ export function CareerView() {
                       {o.kinds.filter((k) => KIND_META[k]).map((k) => (
                         <span key={k} className="cc-oppkind" style={{ ["--c" as string]: KIND_META[k].color }}>{KIND_META[k].label}</span>
                       ))}
-                      <span className="cc-oppsrc">{o.source.toUpperCase()}</span>
+                      <span className="cc-oppsrc">{o.source}</span>
                     </div>
                     <div className="cc-oppsubj">{o.subject}</div>
                     <div className="cc-oppfrom">{o.from}</div>
@@ -237,8 +227,8 @@ export function CareerView() {
                       <div className={cn("cc-deadline", days >= 0 && days <= 3 && "urgent", days < 0 && "passed")}>
                         <Calendar className="size-3" />
                         {new Date(o.deadline).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                        {days >= 0 && days <= 3 && <b>{days === 0 ? " · TODAY" : days === 1 ? " · TOMORROW" : ` · ${days}D`}</b>}
-                        {days < 0 && <b> · PASSED</b>}
+                        {days >= 0 && days <= 3 && <b>{days === 0 ? ", today" : days === 1 ? ", tomorrow" : `, in ${days} days`}</b>}
+                        {days < 0 && <b> passed</b>}
                       </div>
                     )}
                     <div className="cc-oppbtns">
@@ -253,13 +243,12 @@ export function CareerView() {
                   </div>
                 );
               })}
-              {live.length === 0 && <p className="cc-empty">Nothing waiting in the mailboxes that are connected.</p>}
             </div>
           </div>
         );
       })()}
 
-      <div className="cc-board">
+      <div className="cc-board" hidden={apps?.length === 0}>
         {STAGES.map((s, si) => (
           <div key={s} className="cc-col">
             <div className="cc-colhead" style={{ ["--c" as string]: STAGE_META[s].color }}>
@@ -281,8 +270,8 @@ export function CareerView() {
                         <div className={cn("cc-deadline", urgent && "urgent", passed && "passed")}>
                           <Calendar className="size-3" />
                           {new Date(a.deadline).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                          {urgent && <b>{d === 0 ? " · TODAY" : d === 1 ? " · TOMORROW" : ` · ${d}D`}</b>}
-                          {passed && <b> · PASSED</b>}
+                          {urgent && <b>{d === 0 ? ", today" : d === 1 ? ", tomorrow" : `, in ${d} days`}</b>}
+                          {passed && <b> passed</b>}
                         </div>
                       );
                     })()}
@@ -312,7 +301,9 @@ export function CareerView() {
       </div>
 
       {apps && apps.length === 0 && (
-        <div className="cc-zero"><Briefcase className="size-6 opacity-40" /><p>No applications yet. Hit <b>Scan inbox</b> and SAGE will build your pipeline from Gmail and Outlook.</p></div>
+        <Standby title="Nothing in the pipeline" actions={<><button onClick={scan} disabled={scanning} className="act go">Scan inbox</button><button onClick={() => setAdding(true)} className="act">Add one by hand</button></>}>
+          SAGE reads Gmail and Outlook for applications, assessments and offers, and keeps the deadlines.
+        </Standby>
       )}
 
       {/* detail drawer — notes + attachments */}
@@ -321,19 +312,19 @@ export function CareerView() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="cc-prepwrap" onClick={() => setOpenApp(null)}>
             <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} className="cc-prepdrawer" onClick={(e) => e.stopPropagation()}>
               <div className="cc-prephead">
-                <div><span className="lbl !text-[9px]">{STAGE_META[openApp.stage].label.toUpperCase()}</span><h3>{openApp.company}</h3><span className="cc-role">{openApp.role}</span></div>
+                <div><span className="lbl !text-[10.5px]">{STAGE_META[openApp.stage].label}</span><h3>{openApp.company}</h3><span className="cc-role">{openApp.role}</span></div>
                 <button onClick={() => setOpenApp(null)}><X className="size-4" /></button>
               </div>
 
               <div className="cc-prepbody">
                 <div className="cc-prepsec">
-                  <span className="lbl !text-[9px]">NOTES</span>
+                  <span className="lbl !text-[10.5px]">Notes</span>
                   <textarea value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} placeholder="Anything to remember — recruiter name, referral, prep notes, deadlines…" rows={6} className="cc-notes" />
                   <button onClick={saveNote} disabled={savingNote} className="cc-btn cc-scan" style={{ alignSelf: "flex-start" }}>{savingNote ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save notes</button>
                 </div>
 
                 <div className="cc-prepsec">
-                  <span className="lbl !text-[9px]">DOCUMENTS</span>
+                  <span className="lbl !text-[10.5px]">Documents</span>
                   <div className="cc-files">
                     {(openApp.attachments ?? []).map((f) => (
                       <div key={f.path} className="cc-file">
@@ -367,17 +358,17 @@ export function CareerView() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="cc-prepwrap" onClick={() => setPrepFor(null)}>
             <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} className="cc-prepdrawer" onClick={(e) => e.stopPropagation()}>
               <div className="cc-prephead">
-                <div><span className="lbl !text-[9px]">INTERVIEW PREP</span><h3>{prepFor.company}</h3><span className="cc-role">{prepFor.role}</span></div>
+                <div><span className="lbl !text-[10.5px]">Interview prep</span><h3>{prepFor.company}</h3><span className="cc-role">{prepFor.role}</span></div>
                 <button onClick={() => setPrepFor(null)}><X className="size-4" /></button>
               </div>
               {prepLoading && <div className="mb-load"><Loader2 className="size-5 animate-spin" /> <span style={{ marginLeft: 10, fontSize: 12 }}>Researching {prepFor.company}…</span></div>}
               {prep && (
                 <div className="cc-prepbody">
                   <p className="cc-prepsum">{prep.overview}</p>
-                  <Section title="RECENT NEWS" items={prep.recentNews} />
-                  <div className="cc-prepsec"><span className="lbl !text-[9px]">YOUR FIT</span><p>{prep.yourFit}</p></div>
-                  <Section title="LIKELY QUESTIONS" items={prep.likelyQuestions} ordered />
-                  <Section title="PREP TIPS" items={prep.tips} />
+                  <Section title="Recent news" items={prep.recentNews} />
+                  <div className="cc-prepsec"><span className="lbl !text-[10.5px]">Your fit</span><p>{prep.yourFit}</p></div>
+                  <Section title="Likely questions" items={prep.likelyQuestions} ordered />
+                  <Section title="Tips" items={prep.tips} />
                 </div>
               )}
             </motion.div>
@@ -392,7 +383,7 @@ function Section({ title, items, ordered }: { title: string; items: string[]; or
   if (!items?.length) return null;
   return (
     <div className="cc-prepsec">
-      <span className="lbl !text-[9px]">{title}</span>
+      <span className="lbl !text-[10.5px]">{title}</span>
       <ul className={cn("cc-preplist", ordered && "ord")}>{items.map((t, i) => <li key={i}>{ordered && <b>{i + 1}.</b>} {t}</li>)}</ul>
     </div>
   );

@@ -321,7 +321,7 @@ body {
 }
 .tb-search { background: var(--sunken); border-color: var(--lit-side); }
 .tb-search:hover { border-color: var(--edge-hi); background: #070707; }
-.tb-name { letter-spacing: 0.3em; }
+.tb-name { letter-spacing: .04em; }
 
 /* ── sector blocks ──────────────────────────────────────────────────────────
  *
@@ -417,7 +417,7 @@ body {
 
 /* Flank labels and readings, matched to the scale. */
 .dhf-cap { font-size: var(--t-micro); letter-spacing: var(--tr-micro); color: var(--ink-label); }
-.dhf-k { font-size: var(--t-micro); letter-spacing: 0.14em; color: var(--ink-4); }
+.dhf-k { font-size: var(--t-micro); letter-spacing: .04em; color: var(--ink-4); }
 .dhf-v { font-variant-numeric: tabular-nums; color: var(--ink-2); }
 
 /* The rain and the sweep were competing with the wordmark for the same space.
@@ -556,10 +556,10 @@ body {
    label sizes — eight steps inside four pixels, which is not a hierarchy, it
    is a rounding error. Two: one for keys, one for titles. */
 .pane-s, .tstat-k, .lbl, .bd-gh, .wire-src, .mk-tag, .dhf-cap, .dh-stat span {
-  font-size: 8.5px;
-  letter-spacing: 0.18em;
+  font-size: 10.5px;
+  letter-spacing: .04em;
 }
-.pane-t, .bh .t, .sectitle h2 { font-size: 10px; letter-spacing: 0.14em; }
+.pane-t, .bh .t, .sectitle h2 { font-size: 10.5px; letter-spacing: .04em; }
 
 /* Body text gets a size it can be read at rather than one that fits. */
 .wire-h, .news .nh, .sitrep-chip .sc-tx, .es-d { font-size: 12px; line-height: 1.5; }
@@ -587,7 +587,7 @@ body {
  */
 .dash-hero { padding: 10px 0; }
 .dh-stat b { font-size: 32px; }
-.dh-mark .ascii-mark { font-size: 10px; }
+.dh-mark .ascii-mark { font-size: 10.5px; }
 
 /* ── the map is dark before it is a map ───────────────────────────────────── */
 

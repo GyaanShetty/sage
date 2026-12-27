@@ -1,10 +1,10 @@
 "use client";
 
+import { PageHead } from "@/components/page";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  Activity, Moon, Flame, HeartPulse, Footprints, Droplets, Dumbbell,
-  Plus, Trash2, Loader2, Send, Sparkles, Target, TrendingUp, Scale,
+  Moon, Flame, HeartPulse, Footprints, Droplets, Dumbbell, Plus, Trash2, Loader2, Send, Sparkles, Target, TrendingUp, Scale,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import "./health.css";
@@ -102,17 +102,10 @@ export function HealthView() {
     v == null || !goal ? 0 : Math.min(100, (v / goal) * 100);
 
   return (
-    <div className="hl-wrap">
-      <div className="cc-head">
-        <div className="sectitle" style={{ marginBottom: 0 }}>
-          <span className="sn"><Activity className="size-3.5" /></span>
-          <h2>Health</h2><span className="line" />
-          {d && <span className="tag">{d.streak}-DAY STREAK</span>}
-        </div>
-        <button onClick={() => { setGoalDraft(d?.goals ?? null); setEditGoals((s) => !s); }} className="cc-btn">
-          <Target className="size-3.5" /> Goals
-        </button>
-      </div>
+    <div className="pg hl">
+      <PageHead title={!d ? "Health" : t?.steps == null && t?.sleepHours == null ? "Nothing in for today yet" : [t?.steps != null && `${n0(t.steps)} steps`, t?.sleepHours != null && `${n1(t.sleepHours)}h slept`].filter(Boolean).join(", ")} facts={[!!d?.streak && `${d.streak} days running`, d && `${d.workoutsThisWeek} of ${d.goals.workoutsPerWeek} workouts this week`, !!d && d.sleepDebt > 0.5 && `${n1(d.sleepDebt)}h of sleep owed`]}>
+        <button onClick={() => { setGoalDraft(d?.goals ?? null); setEditGoals((x) => !x); }} className="act" aria-expanded={editGoals}><Target aria-hidden /> Goals</button>
+      </PageHead>
 
       {/* Collapsed by default. It is a reference, not a reading: it should be
           findable on the page where the gap shows, without displacing the
@@ -131,8 +124,7 @@ export function HealthView() {
       )}
 
       <ReadinessPanel />
-      <TrainingPanel />
-      <ProgressPanel />
+      <div className="pg-half"><TrainingPanel /><ProgressPanel /></div>
 
       {d && (
         <>
@@ -145,16 +137,16 @@ export function HealthView() {
                   <input type="number" value={goalDraft[k]} onChange={(e) => setGoalDraft({ ...goalDraft, [k]: Number(e.target.value) })} />
                 </label>
               ))}
-              <button onClick={saveGoals} className="cc-btn cc-scan">Save goals</button>
+              <button onClick={saveGoals} className="act go">Save goals</button>
             </motion.div>
           )}
 
           {/* today's rings */}
           <div className="hl-rings">
-            <Ring icon={<Footprints className="size-4" />} label="STEPS" value={n0(t?.steps)} sub={`/ ${n0(g?.steps)}`} pct={ringPct(t?.steps, g?.steps)} tint="#f4f5f7" />
-            <Ring icon={<Moon className="size-4" />} label="SLEEP" value={n1(t?.sleepHours)} sub={`/ ${g?.sleepHours}h`} pct={ringPct(t?.sleepHours, g?.sleepHours)} tint="#808080" />
-            <Ring icon={<Flame className="size-4" />} label="ACTIVE" value={n0(t?.activeKcal)} sub={`/ ${n0(g?.activeKcal)} kcal`} pct={ringPct(t?.activeKcal, g?.activeKcal)} tint="#b1b1b1" />
-            <Ring icon={<Droplets className="size-4" />} label="WATER" value={n0(t?.waterMl)} sub={`/ ${n0(g?.waterMl)} ml`} pct={ringPct(t?.waterMl, g?.waterMl)} tint="#a2a2a2" />
+            <Ring icon={<Footprints className="size-4" />} label="Steps" value={n0(t?.steps)} sub={`/ ${n0(g?.steps)}`} pct={ringPct(t?.steps, g?.steps)} tint="var(--arc)" />
+            <Ring icon={<Moon className="size-4" />} label="Sleep" value={n1(t?.sleepHours)} sub={`/ ${g?.sleepHours}h`} pct={ringPct(t?.sleepHours, g?.sleepHours)} tint="#808080" />
+            <Ring icon={<Flame className="size-4" />} label="Active" value={n0(t?.activeKcal)} sub={`/ ${n0(g?.activeKcal)} kcal`} pct={ringPct(t?.activeKcal, g?.activeKcal)} tint="#b1b1b1" />
+            <Ring icon={<Droplets className="size-4" />} label="Water" value={n0(t?.waterMl)} sub={`/ ${n0(g?.waterMl)} ml`} pct={ringPct(t?.waterMl, g?.waterMl)} tint="#a2a2a2" />
           </div>
 
           <div className="hl-quickrow">
@@ -173,11 +165,11 @@ export function HealthView() {
           {/* trends */}
           <div className="hl-grid">
             <div className="hl-card">
-              <div className="hl-cardhead"><TrendingUp className="size-3.5" /><h3>STEPS · 30 DAYS</h3><span className="hl-avg">avg {n0(d.averages.steps)}</span></div>
-              <Bars series={d.series} pick={(x) => x.steps} goal={g?.steps} tint="#f4f5f7" />
+              <div className="hl-cardhead"><TrendingUp className="size-3.5" /><h3>Steps, 30 days</h3><span className="hl-avg">avg {n0(d.averages.steps)}</span></div>
+              <Bars series={d.series} pick={(x) => x.steps} goal={g?.steps} tint="var(--arc)" />
             </div>
             <div className="hl-card">
-              <div className="hl-cardhead"><Moon className="size-3.5" /><h3>SLEEP · 30 DAYS</h3><span className="hl-avg">avg {n1(d.averages.sleepHours)}h</span></div>
+              <div className="hl-cardhead"><Moon className="size-3.5" /><h3>Sleep, 30 days</h3><span className="hl-avg">avg {n1(d.averages.sleepHours)}h</span></div>
               <Bars series={d.series} pick={(x) => x.sleepHours} goal={g?.sleepHours} tint="#808080" />
             </div>
           </div>
@@ -185,7 +177,7 @@ export function HealthView() {
           {/* insight: does rest track with output? */}
           {(d.correlations.sleepVsSolved || d.correlations.stepsVsSolved) && (
             <div className="hl-corr">
-              <span className="lbl !text-[9px]">HOW YOUR BODY TRACKS YOUR OUTPUT</span>
+              <span className="lbl !text-[10.5px]">How your body tracks your output</span>
               <div className="hl-corrrow">
                 {d.correlations.sleepVsSolved && <CorrChip label="Sleep → LeetCode solved" c={d.correlations.sleepVsSolved} />}
                 {d.correlations.stepsVsSolved && <CorrChip label="Steps → LeetCode solved" c={d.correlations.stepsVsSolved} />}
@@ -193,10 +185,11 @@ export function HealthView() {
             </div>
           )}
 
+          <div className="pg-half">
           {/* workouts */}
           <div className="hl-card">
             <div className="hl-cardhead">
-              <Dumbbell className="size-3.5" /><h3>WORKOUTS</h3>
+              <Dumbbell className="size-3.5" /><h3>Workouts</h3>
               <span className="hl-avg">{d.workoutsThisWeek} / {g?.workoutsPerWeek} this week</span>
             </div>
             <div className="hl-addform">
@@ -208,7 +201,7 @@ export function HealthView() {
                 <option value="easy">easy</option><option value="moderate">moderate</option><option value="hard">hard</option>
               </select>
               <input type="number" placeholder="kcal (opt)" value={wo.kcal} onChange={(e) => setWo({ ...wo, kcal: e.target.value })} />
-              <button onClick={addWorkout} disabled={busy || !wo.minutes} className="cc-btn cc-scan"><Plus className="size-3.5" /> Log</button>
+              <button onClick={addWorkout} disabled={busy || !wo.minutes} className="act go"><Plus className="size-3.5" /> Log</button>
             </div>
             {d.workouts.length > 0 ? (
               <div className="hl-wolist">
@@ -235,14 +228,14 @@ export function HealthView() {
 
           {/* manual entry */}
           <div className="hl-card">
-            <div className="hl-cardhead"><Scale className="size-3.5" /><h3>LOG TODAY</h3><span className="hl-avg">or post from an iPhone Shortcut</span></div>
+            <div className="hl-cardhead"><Scale className="size-3.5" /><h3>Log today</h3><span className="hl-avg">or post from an iPhone Shortcut</span></div>
             <div className="hl-addform">
               <input type="number" placeholder="Steps" value={manual.steps} onChange={(e) => setManual({ ...manual, steps: e.target.value })} />
               <input type="number" step="0.1" placeholder="Sleep (h)" value={manual.sleepHours} onChange={(e) => setManual({ ...manual, sleepHours: e.target.value })} />
               <input type="number" placeholder="Active kcal" value={manual.activeKcal} onChange={(e) => setManual({ ...manual, activeKcal: e.target.value })} />
               <input type="number" placeholder="Resting HR" value={manual.restingHr} onChange={(e) => setManual({ ...manual, restingHr: e.target.value })} />
               <input type="number" step="0.1" placeholder="Weight (kg)" value={manual.weightKg} onChange={(e) => setManual({ ...manual, weightKg: e.target.value })} onKeyDown={(e) => e.key === "Enter" && logManual()} />
-              <button onClick={logManual} disabled={busy} className="cc-btn cc-scan">{busy ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />} Record</button>
+              <button onClick={logManual} disabled={busy} className="act go">{busy ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />} Record</button>
             </div>
             {/* One set of instructions, not two. The Daily Steps card above
                 carries the copyable URL; repeating a second, different endpoint
@@ -254,16 +247,18 @@ export function HealthView() {
             </p>
           </div>
 
+          </div>
+
           {/* coach */}
           <div className="hl-card">
-            <div className="hl-cardhead"><Sparkles className="size-3.5" /><h3>HEALTH COACH</h3></div>
+            <div className="hl-cardhead"><Sparkles className="size-3.5" /><h3>Ask the coach</h3></div>
             <div className="hl-ask">
               <input
                 value={coachQ} onChange={(e) => setCoachQ(e.target.value)}
                 placeholder="Ask about your body — 'am I sleeping enough?', 'why am I flat this week?'…"
                 onKeyDown={(e) => e.key === "Enter" && coachQ.trim() && askCoach()}
               />
-              <button onClick={() => askCoach()} disabled={coachBusy || !coachQ.trim()} className="cc-btn cc-scan">
+              <button onClick={() => askCoach()} disabled={coachBusy || !coachQ.trim()} aria-label="Ask" className="act go icon">
                 {coachBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
               </button>
             </div>

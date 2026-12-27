@@ -27,7 +27,7 @@
   font-size: 11px; letter-spacing: .04em;
   color: var(--ink);
 }
-.brd-in::placeholder { color: rgba(255, 255, 255, .26); letter-spacing: .14em; text-transform: uppercase; font-size: 9px; }
+.brd-in::placeholder { color: rgba(255, 255, 255, .26); letter-spacing: .04em; text-transform: uppercase; font-size: 10.5px; }
 .brd-plus {
   display: grid; place-items: center;
   width: 26px; align-self: stretch;
@@ -44,7 +44,7 @@
 .brd-err {
   padding: 0 11px;
   font-family: var(--font-mono-f), monospace;
-  font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase;
   color: var(--down);
 }
 
@@ -67,7 +67,7 @@
   background: rgba(255, 255, 255, .025);
   border-bottom: 1px solid rgba(255, 255, 255, .075);
   font-family: var(--font-mono-f), monospace;
-  font-size: 8.5px; letter-spacing: .22em; text-transform: uppercase;
+  font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase;
   color: rgba(255, 255, 255, .44);
 }
 .brd-lane-n {
@@ -89,7 +89,7 @@
 .brd-quiet {
   margin: 0; padding: 7px 10px;
   font-family: var(--font-mono-f), monospace;
-  font-size: 8px; letter-spacing: .16em; text-transform: uppercase;
+  font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase;
   color: rgba(255, 255, 255, .22);
 }
 
@@ -131,7 +131,7 @@
 .brd-meta {
   display: flex; align-items: center; gap: 7px; margin-top: 3px;
   font-family: var(--font-mono-f), monospace;
-  font-size: 8px; letter-spacing: .12em; text-transform: uppercase;
+  font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase;
   color: rgba(255, 255, 255, .3);
   min-width: 0;
 }
@@ -183,7 +183,7 @@
 .brd-ab-stack b { display: block; width: 100%; background: var(--down); }
 .brd-ab u {
   display: block; text-align: center; text-decoration: none;
-  font-family: var(--font-mono-f), monospace; font-size: 7px;
+  font-family: var(--font-mono-f), monospace; font-size: 10.5px;
   color: rgba(255, 255, 255, .24); font-variant-numeric: tabular-nums;
 }
 .brd-ab.on .brd-ab-stack { background: rgba(255, 255, 255, .5); }
@@ -191,8 +191,8 @@
 .brd-ab.today .brd-ab-stack { outline: 1px solid rgba(255, 255, 255, .3); outline-offset: 0; }
 .brd-ahead-k {
   flex: none; align-self: center; padding-left: 8px;
-  font-family: var(--font-mono-f), monospace; font-size: 7.5px;
-  letter-spacing: .14em; text-transform: uppercase;
+  font-family: var(--font-mono-f), monospace; font-size: 10.5px;
+  letter-spacing: .04em; text-transform: uppercase;
   color: rgba(255, 255, 255, .3);
 }
 .brd-ahead-k em { font-style: normal; color: rgba(255, 255, 255, .22); }
@@ -205,7 +205,7 @@
   background: none; border: 0; border-left: 1px solid rgba(255, 255, 255, .075);
   cursor: pointer;
   font-family: var(--font-mono-f), monospace;
-  font-size: 8px; letter-spacing: .16em; text-transform: uppercase;
+  font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase;
   color: rgba(255, 255, 255, .44);
   transition: color 120ms cubic-bezier(.32, .72, 0, 1), background-color 120ms;
 }

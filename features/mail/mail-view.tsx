@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useState } from "react";
 import { shareJson } from "@/lib/share";
 import { asArray } from "@/lib/as-array";
 import {
-  AlertTriangle, ExternalLink, Loader2, Mail, Paperclip, PenLine, Search, Sparkles, Check,
+  ExternalLink, Loader2, Paperclip, PenLine, Sparkles, Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmt } from "@/lib/config";
@@ -184,60 +187,30 @@ export function MailView() {
     setDrafted(j?.ok ? "done" : "error");
   };
 
-  return (
-    <div className="ml-wrap">
-      <div className="cc-head">
-        <div className="sectitle" style={{ marginBottom: 0 }}>
-          <span className="sn"><Mail className="size-3.5" /></span>
-          <h2>Mail</h2><span className="line" />
-          {rows && <span className="tag">{rows.filter((r) => r.unread).length} UNREAD</span>}
-        </div>
-      </div>
+  const unread = rows?.filter((r) => r.unread).length ?? 0;
 
-      <div className="ml-bar">
-        <div className="ml-views ml-accts">
-          {ACCOUNTS.map((a) => (
-            <button
-              key={a.key}
-              onClick={() => { setQ(""); setView("unread"); setAccount(a.key); }}
-              className={cn("ml-view", account === a.key && "on")}
-            >
-              {a.label}
-            </button>
-          ))}
+  return (
+    <div className="pg ml">
+      <PageHead title={!rows ? "Opening the mailbox" : err ? "The mailbox is shut" : unread ? `${unread} unread` : rows.length ? "All read" : "Nothing here"}>
+        <div className="pick" role="group" aria-label="Account">
+          {ACCOUNTS.map((a) => <button key={a.key} aria-pressed={account === a.key} onClick={() => { setQ(""); setView("unread"); setAccount(a.key); }}>{a.label}</button>)}
         </div>
-        <div className="ml-views">
-          {VIEWS.map((v) => (
-            <button
-              key={v.key}
-              onClick={() => { setQ(""); setView(v.key); }}
-              className={cn("ml-view", view === v.key && !q && "on")}
-            >
-              {v.label}
-            </button>
-          ))}
+        <div className="pick" role="group" aria-label="Folder">
+          {VIEWS.map((v) => <button key={v.key} aria-pressed={view === v.key && !q} onClick={() => { setQ(""); setView(v.key); }}>{v.label}</button>)}
         </div>
-        <form className="ml-search" onSubmit={(e) => { e.preventDefault(); void load(account, view, q); }}>
-          <Search className="size-3.5 shrink-0" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={account === "outlook"
-              ? "Search subject, sender and preview…"
-              : "Gmail search — from:x, has:attachment, newer_than:7d…"}
-          />
+        <form onSubmit={(e) => { e.preventDefault(); void load(account, view, q); }}>
+          <input className="fld ml-find" type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search mail" placeholder={account === "outlook" ? "Search subject, sender, preview" : "Search, or from:x has:attachment"} />
         </form>
-      </div>
+      </PageHead>
 
       {err && (
-        <div className="ml-empty">
-          <AlertTriangle className="size-4" /> {err}
-        </div>
+        <Standby title={err} actions={<><Link className="act go" href="/settings">Open Settings</Link><button className="act" onClick={() => void load(account, view, q)}>Try again</button></>}>
+          Mail is read from {account === "outlook" ? "Outlook" : "Gmail"} directly, so it needs a connection that still works.
+        </Standby>
       )}
-      {!rows && !err && <p className="ml-dim"><Loader2 className="inline size-3 animate-spin" /> opening the mailbox…</p>}
-      {rows && rows.length === 0 && !err && <div className="ml-empty">Nothing here.</div>}
+      {rows && rows.length === 0 && !err && <Standby title={q ? "No mail matches" : "Nothing in this folder"}>{q ? "Try fewer words." : "New mail shows up here as it lands."}</Standby>}
 
-      <div className="ml-list">
+      <div className="ml-list" hidden={!rows?.length}>
         {(rows ?? []).map((r) => {
           const isOpen = openId === r.id;
           return (
@@ -259,9 +232,9 @@ export function MailView() {
                     <>
                       <div className="ml-actions">
                         <button className="ml-btn" onClick={() => void summarise(full.id as string)} disabled={summarising || !!summary}>
-                          {summarising ? <><Loader2 className="size-3 animate-spin" /> READING</>
-                            : summary ? <><Check className="size-3" /> SUMMARISED</>
-                            : <><Sparkles className="size-3" /> WHAT DOES IT SAY?</>}
+                          {summarising ? <><Loader2 className="size-3 animate-spin" /> Reading</>
+                            : summary ? <><Check className="size-3" /> Read</>
+                            : <><Sparkles className="size-3" /> What does it say?</>}
                         </button>
                         <a
                           className="ml-btn"
@@ -270,7 +243,7 @@ export function MailView() {
                             : `https://mail.google.com/mail/u/0/#inbox/${full.id}`}
                           target="_blank" rel="noreferrer"
                         >
-                          <ExternalLink className="size-3" /> OPEN IN {account === "outlook" ? "OUTLOOK" : "GMAIL"}
+                          <ExternalLink className="size-3" /> Open in {account === "outlook" ? "Outlook" : "Gmail"}
                         </a>
                       </div>
 
@@ -317,10 +290,10 @@ export function MailView() {
                           rows={3}
                         />
                         <button className="ml-btn primary" onClick={draft} disabled={!reply.trim() || drafted === "saving" || drafted === "done"}>
-                          {drafted === "saving" ? <><Loader2 className="size-3 animate-spin" /> SAVING</>
-                            : drafted === "done" ? <><Check className="size-3" /> DRAFT IN GMAIL</>
-                            : drafted === "error" ? <><PenLine className="size-3" /> RETRY</>
-                            : <><PenLine className="size-3" /> SAVE DRAFT</>}
+                          {drafted === "saving" ? <><Loader2 className="size-3 animate-spin" /> Saving</>
+                            : drafted === "done" ? <><Check className="size-3" /> Draft in Gmail</>
+                            : drafted === "error" ? <><PenLine className="size-3" /> Try again</>
+                            : <><PenLine className="size-3" /> Save draft</>}
                         </button>
                       </div>
                       )}

@@ -1,17 +1,12 @@
 /* Research workspace — a conversation with files in it. */
 
-.rs-wrap { display: grid; grid-template-columns: 210px 1fr; gap: 14px; max-width: 1200px; margin: 0 auto; padding: 16px; height: calc(100dvh - 60px); position: relative; }
+.rd { height: 100%; min-height: 560px; }
+.rs-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 14px; position: relative; }
 .rs-wrap.dropping { outline: 1px dashed var(--live-dim); outline-offset: -8px; }
 .rs-dim { font-size: 11.5px; color: var(--subtle); }
 
 /* ── threads ────────────────────────────────────────────────────────── */
 .rs-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.rs-new {
-  display: flex; align-items: center; gap: 6px; justify-content: center;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase;
-  color: var(--live); background: var(--glass); border: 1px solid var(--live-dim);
-  border-radius: 6px; padding: 9px; cursor: pointer;
-}
 .rs-threads { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
 .rs-thread { display: flex; align-items: center; gap: 4px; border-radius: 5px; }
 .rs-thread > button:first-child {
@@ -32,7 +27,7 @@
 .rs-files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border-glass); }
 .rs-attach {
   display: inline-flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase;
   color: var(--muted); background: none; border: 1px solid var(--border-glass);
   border-radius: 5px; padding: 5px 9px; cursor: pointer;
 }
@@ -48,7 +43,7 @@
 .rs-file.seen { border-color: #808080; }
 .rs-file.uploading { color: var(--subtle); }
 .rs-filename { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rs-file i { font-style: normal; font-family: var(--mono); font-size: 8px; color: var(--subtle); }
+.rs-file i { font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--subtle); }
 .rs-file button { color: var(--subtle); background: none; border: 0; cursor: pointer; display: flex; }
 .rs-file button:hover { color: #9b9b9b; }
 .rs-thumb { width: 22px; height: 22px; object-fit: cover; border-radius: 3px; flex: 0 0 22px; }
@@ -63,7 +58,7 @@
 .rs-blank p { font-size: 13.5px; line-height: 1.65; color: var(--muted); }
 
 .rs-msg { display: flex; flex-direction: column; gap: 5px; }
-.rs-who { font-family: var(--mono); font-size: 8px; letter-spacing: 1.8px; color: var(--subtle); }
+.rs-who { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); }
 .rs-msg.assistant .rs-who { color: var(--live); }
 .rs-body { font-size: 14px; line-height: 1.7; color: var(--foreground); white-space: pre-wrap; }
 .rs-msg.user .rs-body { color: var(--muted); border-left: 2px solid var(--border-glass); padding-left: 12px; }
@@ -94,16 +89,16 @@
   background: color-mix(in srgb, var(--background) 70%, transparent);
   backdrop-filter: blur(4px);
 }
-.rs-dropzone span { font-family: var(--mono); font-size: 11px; letter-spacing: 2.4px; color: var(--live); }
+.rs-dropzone span { font-family: var(--mono); font-size: 11px; letter-spacing: .4px; color: var(--live); }
 
 @media (max-width: 760px) {
-  .rs-wrap { grid-template-columns: 1fr; height: auto; }
+  .rd { height: auto; }
+  .rs-wrap { grid-template-columns: minmax(0, 1fr); }
   /* The thread list becomes a strip; a sidebar on a phone is a wasted third. */
   .rs-side { flex-direction: row; align-items: center; gap: 8px; }
   .rs-threads { flex-direction: row; overflow-x: auto; }
   .rs-thread { flex: 0 0 auto; }
-  .rs-new { padding: 8px 10px; white-space: nowrap; }
-  .rs-log { min-height: 50vh; }
+    .rs-log { min-height: 50vh; }
 }
 
 /* A failed upload stays visible until dismissed — a file that quietly

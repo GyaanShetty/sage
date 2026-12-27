@@ -150,7 +150,7 @@ export function AmbientMode() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 0.7, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="lbl !text-[10px] !tracking-[4px] text-[var(--live)]"
+            className="lbl !text-[10.5px] ! text-[var(--live)]"
           >
             {APP_NAME} · STANDBY
           </motion.p>
@@ -165,7 +165,7 @@ export function AmbientMode() {
           </motion.div>
 
           <p className="mt-2 text-lg font-light tracking-wide text-muted md:text-2xl">{date}</p>
-          <p className="mt-6 text-base tracking-[2px] text-subtle md:text-lg">{greeting(istHour)}</p>
+          <p className="mt-6 text-base text-subtle md:text-lg">{greeting(istHour)}</p>
 
           <div className="mt-12 h-8 px-6 text-center">
             <AnimatePresence mode="wait">
@@ -196,7 +196,7 @@ export function AmbientMode() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.4 }}
             transition={{ delay: 1.2 }}
-            className="lbl absolute bottom-8 !text-[9px] !tracking-[3px] text-subtle"
+            className="lbl absolute bottom-8 !text-[10.5px] ! text-subtle"
           >
             MOVE TO RESUME
           </motion.p>

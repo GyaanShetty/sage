@@ -99,7 +99,7 @@ export function OutlookCard() {
   const missing = s && (!s.hasId || !s.hasSecret);
 
   return (
-    <GlassPanel className="mt-3 flex items-center gap-4 p-5">
+    <GlassPanel className="flex items-center gap-4 p-5">
       <Mail className="size-5 text-muted" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">Outlook</p>
@@ -111,7 +111,7 @@ export function OutlookCard() {
               : "Reads your mail (read-only) so internship links, forms and deadlines stop getting lost."}
         </p>
         {s && !s.connected && !missing && (
-          <div className="mt-1 space-y-0.5 font-mono text-[10px] text-subtle">
+          <div className="mt-1 space-y-0.5 font-mono text-[10.5px] text-subtle">
             <p>Redirect URI, must be registered in Azure: {s.redirectUri}</p>
             <p>Client ID being sent: {s.clientId ?? "—"}</p>
             <p>Directory being signed into: {s.tenant}</p>
@@ -119,7 +119,7 @@ export function OutlookCard() {
         )}
 
         {probes && (
-          <div className="mt-2 space-y-0.5 font-mono text-[10px]">
+          <div className="mt-2 space-y-0.5 font-mono text-[10.5px]">
             {probes.map((p) => (
               <p key={p.tenant} className={p.ok ? "text-[var(--up,#b7b7b7)]" : "text-subtle"}>
                 {p.ok ? "PASS" : "FAIL"} · {p.label}

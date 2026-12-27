@@ -70,7 +70,7 @@ export function Vitals() {
   const stale = !v.backup || v.backup.ageDays >= 8;
 
   return (
-    <GlassPanel className="mt-4 p-4">
+    <GlassPanel className="p-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="flex items-center gap-2 text-sm font-medium"><Zap className="size-3.5" /> Vitals</p>
         <span className="text-xs text-subtle">
@@ -99,7 +99,7 @@ export function Vitals() {
                   : `Refused on quota. Back in ${Math.ceil(k.cooldownSeconds / 60)} min.`
               }
               className={cn(
-                "flex items-center gap-1 border px-2 py-0.5 font-mono text-[10px]",
+                "flex items-center gap-1 border px-2 py-0.5 font-mono text-[10.5px]",
                 k.healthy ? "border-border-glass text-muted" : "border-border-glass text-subtle opacity-60",
                 k.inUse && "border-[var(--live-dim)] text-[var(--live)]",
               )}
@@ -125,7 +125,7 @@ export function Vitals() {
         </div>
       )}
 
-      <p className="mt-2 text-[10px] text-subtle">
+      <p className="mt-2 text-[10.5px] text-subtle">
         Keys are spent one at a time — the marked one is in use, the rest are held back. A key
         on cooldown refused on quota and returns by itself. If SAGE goes quiet, this is where
         &ldquo;out of quota&rdquo; and &ldquo;broken&rdquo; stop looking the same.
@@ -178,7 +178,7 @@ export function Vitals() {
 
         {note && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted"><Check className="size-3" /> {note}</p>}
 
-        <p className="mt-2 text-[10px] text-subtle">
+        <p className="mt-2 text-[10.5px] text-subtle">
           A restore only adds and updates rows — it never deletes, so recovering last week
           cannot cost you this week.
         </p>
@@ -318,7 +318,7 @@ function ManagedKeys({ onChanged }: { onChanged: () => void }) {
             </div>
           )}
 
-          <p className="mt-2 text-[10px] text-subtle">
+          <p className="mt-2 text-[10.5px] text-subtle">
             Stored encrypted and never shown again — only the last four. Environment variables
             still work and are used first; this is for replacing a spent key without a deploy.
           </p>
@@ -384,9 +384,9 @@ function Trash() {
             <div className="mt-2 flex flex-col gap-1">
               {items.slice(0, 20).map((t) => (
                 <div key={t.id} className="flex items-baseline gap-3 text-[11.5px]">
-                  <span className="font-mono text-[9px] uppercase tracking-wide text-subtle">{t.kind}</span>
+                  <span className="font-mono text-[10.5px] uppercase tracking-wide text-subtle">{t.kind}</span>
                   <span className="min-w-0 flex-1 truncate text-muted">{t.label}</span>
-                  <span className="font-mono text-[9px] text-subtle">{age(t.deletedAt)}</span>
+                  <span className="font-mono text-[10.5px] text-subtle">{age(t.deletedAt)}</span>
                   <button
                     onClick={() => void restore(t.id)} disabled={busy === t.id}
                     className="text-[var(--live)] disabled:opacity-40"
@@ -400,7 +400,7 @@ function Trash() {
 
           {note && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted"><Check className="size-3" /> {note}</p>}
 
-          <p className="mt-2 text-[10px] text-subtle">
+          <p className="mt-2 text-[10.5px] text-subtle">
             Deleted rows are kept whole for 30 days, then cleared by the nightly sweep.
             Restoring puts the row back exactly as it was.
           </p>

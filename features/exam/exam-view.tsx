@@ -1,5 +1,7 @@
 "use client";
 
+import { Standby } from "@/components/standby";
+import { PageHead } from "@/components/page";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Loader2, Trash2, Check, Eye, Sparkles, Mic, Square } from "lucide-react";
 import { useVoice } from "@/features/voice/use-voice";
@@ -131,24 +133,16 @@ export function ExamView() {
   const unattempted = questions.filter((q) => !q.attemptedAt);
 
   return (
-    <div className="ex-wrap">
-      <header className="ex-head">
-        <h1>Exams</h1>
-        <p className="ex-intro">
-          Put the date in and SAGE changes what it does about it: the night shift stops researching
-          whatever you last wondered about and starts setting questions off your syllabus instead.
-        </p>
-        {/* A load failure has to be visible where you are looking. The only
-            error line used to be at the foot of the page, under the form. */}
-        {error && <p className="ex-error">{error}</p>}
-      </header>
-
+    <div className="pg">
+      <PageHead title={countdown ? `${Math.max(0, countdown.days)} day${countdown.days === 1 ? "" : "s"} to ${countdown.exam.subject}` : "No exams on the calendar"} facts={["Put a date in and the night shift starts setting questions from your syllabus."]} />
+      {error && <p className="ex-error" role="alert">{error}</p>}
+      <div className="pg-split">
+      <div className="pg-stack">
+      {!countdown && (
+        <Standby title="Clear ahead">Add a paper and its syllabus. SAGE sets five questions a night from it, marks your answers, and shows where the marks are going.</Standby>
+      )}
       {countdown && (
         <section className={`ex-count ph-${countdown.phase}`}>
-          <div className="ex-num">
-            <b>{Math.max(0, countdown.days)}</b>
-            <span>{countdown.days === 1 ? "day" : "days"} to {countdown.exam.subject}</span>
-          </div>
           <p className="ex-headline">{countdown.headline}</p>
           <p className="ex-focus">{countdown.focus}</p>
           <p className="ex-when">
@@ -274,6 +268,7 @@ export function ExamView() {
         </section>
       )}
 
+      </div>
       {/* ── papers ────────────────────────────────────────────────── */}
       <section className="ex-panel">
         <div className="ex-panelhead"><h3>Papers</h3></div>
@@ -293,11 +288,12 @@ export function ExamView() {
           ))}
         </div>
 
-        <input className="ex-input" placeholder="Subject" value={draft.subject} onChange={(ev) => setDraft({ ...draft, subject: ev.target.value })} />
-        <input className="ex-input" type="datetime-local" value={draft.at} onChange={(ev) => setDraft({ ...draft, at: ev.target.value })} />
+        <input className="ex-input" aria-label="Subject" placeholder="Subject" value={draft.subject} onChange={(ev) => setDraft({ ...draft, subject: ev.target.value })} />
+        <input className="ex-input" type="datetime-local" aria-label="Date and time" value={draft.at} onChange={(ev) => setDraft({ ...draft, at: ev.target.value })} />
         <textarea
           className="ex-input ex-area"
-          rows={5}
+          rows={9}
+          aria-label="Syllabus"
           placeholder="Syllabus — units, topics, whatever the department actually published. Questions are generated only from this, so the more precise it is, the less the questions drift off-paper."
           value={draft.syllabus}
           onChange={(ev) => setDraft({ ...draft, syllabus: ev.target.value })}
@@ -308,12 +304,12 @@ export function ExamView() {
           </button>
         </div>
 
-        {error && <p className="ex-error">{error}</p>}
         <p className="ex-hint">
           Nothing here hides pages or locks anything down. It changes what SAGE does overnight, and
           what it puts in front of you first — the rest of the app is still yours.
         </p>
       </section>
+      </div>
     </div>
   );
 }

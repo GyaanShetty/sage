@@ -28,15 +28,19 @@
  * else is coloured, so the red actually reads as a warning.
  */
 
-import { useCallback, useMemo, useState } from "react";
-import { Loader2, Plus, RefreshCw, Wand2, Copy } from "lucide-react";
-import { useLive } from "@/lib/live";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Copy, MailSearch, Pencil, Plus, RefreshCw, Trash2, Wand2, X } from "lucide-react";
+import { Box, PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
+import { notifyDataChanged, useLive } from "@/lib/live";
 import { asArray } from "@/lib/as-array";
 import {
   Donut, MonthHistogram, DailyBars, Radar, rupees as money, shadeFor,
   type Slice, type MonthBar, type Day, type Axis,
 } from "./charts";
 import "./budget.css";
+
+interface Expense { id: string; amount: number; merchant: string; category: string; date: string; recurring: boolean }
 
 type Bucket = "needs" | "wants" | "savings";
 
@@ -64,7 +68,8 @@ interface Analytics {
   medianMonth: number;
   thisMonthTotal: number;
 }
-interface Plan { month: string; income: number; basis: string; lines: LineStatus[] }
+interface Line { id: string; category: string; bucket: Bucket; limit: number }
+interface Plan { month: string; income: number; basis: string; lines: Line[] }
 
 const rupees = money;
 
@@ -93,8 +98,17 @@ const thisMonth = () => {
  * plan is filled; the future half of the plan line is dashed so a month
  * in progress does not look like a month that stopped.
  */
-function SpendCurve({ curve, w = 920, h = 190 }: { curve: Curve[]; w?: number; h?: number }) {
-  if (curve.length < 2) return <p className="bg-quiet">No days yet this month</p>;
+function SpendCurve({ curve, h = 230 }: { curve: Curve[]; h?: number }) {
+  // Drawn at the width it is shown at, so the figures on it are never stretched.
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(880);
+  useEffect(() => {
+    if (!box.current) return;
+    const seen = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))));
+    seen.observe(box.current);
+    return () => seen.disconnect();
+  }, []);
+  if (curve.length < 2) return <div ref={box}><p className="bg-quiet">No days yet this month.</p></div>;
   const pad = { l: 46, r: 12, t: 10, b: 20 };
   const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
   const top = Math.max(1, ...curve.map((c) => Math.max(c.spent, c.planned)));
@@ -116,7 +130,8 @@ function SpendCurve({ curve, w = 920, h = 190 }: { curve: Curve[]; w?: number; h
   const ticks = [0, 0.5, 1].map((f) => ({ v: top * f, yy: y(top * f) }));
 
   return (
-    <svg className="bg-curve" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none"
+    <div ref={box}>
+    <svg className="bg-curve" width={w} height={h} viewBox={`0 0 ${w} ${h}`}
          role="img" aria-label="Cumulative spend against an even month">
       {ticks.map((t, i) => (
         <g key={i}>
@@ -134,6 +149,7 @@ function SpendCurve({ curve, w = 920, h = 190 }: { curve: Curve[]; w?: number; h
         <text key={c.day} x={x(c.day)} y={h - 6} className="bg-axis" textAnchor="middle">{c.day}</text>
       ))}
     </svg>
+    </div>
   );
 }
 
@@ -155,6 +171,9 @@ export function BudgetView() {
   const [cat, setCat] = useState("food");
   const [cats, setCats] = useState<string[]>([]);
   const [income, setIncome] = useState("");
+  const [spent, setSpent] = useState<Expense[]>([]);
+  /** The plan while it is being changed. Null when it is only being read. */
+  const [draft, setDraft] = useState<Plan | null>(null);
 
   const load = useCallback(async () => {
     /*
@@ -183,6 +202,7 @@ export function BudgetView() {
     setPlan(b?.data?.plan ?? null);
     setStatus(b?.data?.status ?? null);
     setCurve(asArray<Curve>(b?.data?.curve));
+    setSpent(asArray<Expense>(e?.data?.expenses));
     const known = asArray<string>(e?.data?.categories);
     if (known.length) { setCats(known); if (!known.includes(cat)) setCat(known[0]); }
     setLoaded(true);
@@ -200,8 +220,25 @@ export function BudgetView() {
       body: JSON.stringify({ month, ...body }),
     }).then((x) => x.json()).catch(() => null);
     setBusy(null);
-    if (!r?.ok) { setErr(r?.error ?? "That didn't go through"); return; }
+    if (!r?.ok) { setErr(r?.error ?? "That did not go through"); return false; }
     await load();
+    return true;
+  };
+
+  const patch = (id: string, change: Partial<Line>) => setDraft((d) => d && ({ ...d, lines: d.lines.map((l) => (l.id === id ? { ...l, ...change } : l)) }));
+  /** Adding a line starts an edit, so an unbudgeted category is one press from having one. */
+  const addLine = (category = "", limit = 0) => setDraft((d) => {
+    const from = d ?? plan;
+    return from && ({ ...from, lines: [...from.lines, { id: crypto.randomUUID(), category, bucket: "wants" as Bucket, limit }] });
+  });
+  const keep = async () => {
+    if (!draft) return;
+    if (await act("save", { income: draft.income, basis: "custom", lines: draft.lines })) setDraft(null);
+  };
+  const forget = async (id: string) => {
+    setSpent((list) => list.filter((x) => x.id !== id));
+    await fetch(`/api/expenses?id=${id}`, { method: "DELETE" }).catch(() => null);
+    notifyDataChanged("expenses");
   };
 
   const logExpense = async () => {
@@ -217,7 +254,7 @@ export function BudgetView() {
     }).catch(() => null);
     setBusy(null);
     setAmount(""); setMerchant("");
-    await load();
+    notifyDataChanged("expenses");
   };
 
   /* Worst first. A budget page sorted alphabetically makes you read all
@@ -250,372 +287,179 @@ export function BudgetView() {
     ? (status.totalSpent / status.elapsed) * status.days
     : 0;
 
-  return (
-    <div className="bg">
-      {/* ── month and the headline ──────────────────────────────── */}
-      <header className="bg-top">
-        <div className="bg-month">
-          <button onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="Previous month">‹</button>
-          <h1>{monthLabel(month)}</h1>
-          <button onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="Next month">›</button>
-          {month !== thisMonth() && (
-            <button className="bg-today" onClick={() => setMonth(thisMonth())}>This month</button>
-          )}
-        </div>
+  const over = status && status.leftToSpend < 0;
+  const last = monthLabel(shiftMonth(month, -1)).split(" ")[0];
+  const digits = (v: string) => Number(v.replace(/[^\d]/g, "")) || 0;
 
-        {status && (
-          <div className="bg-heads">
-            <div className="bg-head">
-              <span className="bg-k">Left to spend</span>
-              <strong className={status.leftToSpend < 0 ? "over" : undefined}>
-                {rupees(status.leftToSpend)}
-              </strong>
-              <span className="bg-sub">{status.days - status.elapsed} days left</span>
-            </div>
-            <div className="bg-head">
-              <span className="bg-k">Spent</span>
-              <strong>{rupees(status.totalSpent)}</strong>
-              <span className="bg-sub">of {rupees(status.totalBudget)} budgeted</span>
-            </div>
-            <div className="bg-head">
-              <span className="bg-k">On this pace</span>
-              <strong className={pace > status.totalBudget ? "over" : undefined}>
-                {rupees(pace)}
-              </strong>
-              <span className="bg-sub">
-                {pace > status.totalBudget
-                  ? `${rupees(pace - status.totalBudget)} over`
-                  : `${rupees(status.totalBudget - pace)} under`}
-              </span>
-            </div>
-          </div>
-        )}
-      </header>
+  return (
+    <div className="pg bg">
+      <PageHead
+        title={!loaded ? "Reading the month" : status ? `${rupees(Math.abs(status.leftToSpend))} ${over ? "over" : "left to spend"}` : `No plan for ${monthLabel(month)}`}
+        facts={[
+          status && `${rupees(status.totalSpent)} of ${rupees(status.totalBudget)} gone`,
+          status && status.days > status.elapsed && `${status.days - status.elapsed} days to go`,
+          status && pace > 0 && (pace > status.totalBudget ? `Heading ${rupees(pace - status.totalBudget)} over` : `Heading ${rupees(status.totalBudget - pace)} under`),
+        ]}
+      >
+        <button className="act icon" onClick={() => { setDraft(null); setMonth((m) => shiftMonth(m, -1)); }} aria-label="Previous month"><ChevronLeft aria-hidden /></button>
+        <button className="act" onClick={() => setMonth(thisMonth())} disabled={month === thisMonth()}>{monthLabel(month)}</button>
+        <button className="act icon" onClick={() => { setDraft(null); setMonth((m) => shiftMonth(m, 1)); }} aria-label="Next month"><ChevronRight aria-hidden /></button>
+        {plan && !draft && <button className="act" onClick={() => setDraft(plan)}><Pencil aria-hidden /> Edit the plan</button>}
+      </PageHead>
 
       {err && <p className="bg-err" role="status">{err}</p>}
 
-      {/* ── no plan yet ─────────────────────────────────────────── */}
+      {loaded && !reachable && (
+        <Standby title="The budget did not answer" actions={<button className="act" onClick={() => { setLoaded(false); void load(); }}><RefreshCw aria-hidden /> Try again</button>}>
+          The database took longer than twelve seconds. Your month is fine; it just could not be read.
+        </Standby>
+      )}
+
       {loaded && reachable && !plan && (
-        <section className="bg-seed">
-          <h2>No plan for {monthLabel(month)}</h2>
-          <p>
-            Seed one from your income on the 50/30/20 rule — needs, wants,
-            savings — then edit any line. Or copy last month&rsquo;s.
-          </p>
-          <div className="bg-seed-row">
-            <input
-              className="bg-in" inputMode="numeric" placeholder="Monthly income ₹"
-              value={income} onChange={(e) => setIncome(e.target.value)}
-              aria-label="Monthly income"
-            />
-            <button
-              className="bg-btn primary"
-              disabled={busy !== null || !Number(income)}
-              onClick={() => act("seed", { action: "seed", income: Number(income) })}
-            >
-              {busy === "seed" ? <Loader2 className="size-3.5 bg-spin" /> : <Wand2 className="size-3.5" />}
-              Seed 50/30/20
-            </button>
-            <button
-              className="bg-btn"
-              disabled={busy !== null}
-              onClick={() => act("copy", { action: "copy", from: shiftMonth(month, -1) })}
-            >
-              {busy === "copy" ? <Loader2 className="size-3.5 bg-spin" /> : <Copy className="size-3.5" />}
-              Copy {monthLabel(shiftMonth(month, -1)).split(" ")[0]}
-            </button>
-          </div>
-        </section>
+        <Standby title="Start from your income" actions={
+          <form className="bg-start" onSubmit={(e) => { e.preventDefault(); void act("seed", { action: "seed", income: digits(income) }); }}>
+            <input className="fld" inputMode="numeric" placeholder="Monthly income in rupees" value={income} onChange={(e) => setIncome(e.target.value)} aria-label="Monthly income" />
+            <button className="act go" disabled={busy !== null || !digits(income)}>{busy === "seed" ? <i className="spin-b" /> : <Wand2 aria-hidden />} Make a plan</button>
+            <button type="button" className="act" disabled={busy !== null} onClick={() => void act("copy", { action: "copy", from: shiftMonth(month, -1) })}>{busy === "copy" ? <i className="spin-b" /> : <Copy aria-hidden />} Copy {last}</button>
+          </form>
+        }>
+          Half on needs, thirty per cent on wants, the rest saved. It is a first guess, and every line can be changed after.
+        </Standby>
       )}
 
-      {/* ── the curve ───────────────────────────────────────────── */}
-      {plan && (
-        <section className="bg-card bg-wide">
-          <div className="bg-card-hd">
-            <h2>Spend against an even month</h2>
-            <span className="bg-legend">
-              <i className="k-spent" /> actual
-              <i className="k-plan" /> plan
-            </span>
-          </div>
-          <SpendCurve curve={curve} />
-          <p className="bg-note">
-            The shaded gap is how far ahead of — or behind — an evenly paced
-            month you are today.
-          </p>
-        </section>
-      )}
-
-      {/* ── where it goes ───────────────────────────────────────── */}
-      {an && an.categories.length > 0 && (
-        <section className="bg-card">
-          <div className="bg-card-hd">
-            <h2>Where it goes</h2>
-            <span className="bg-sub">this month</span>
-          </div>
-          <Donut
-            total={an.thisMonthTotal}
-            slices={an.categories.map<Slice>((c) => ({
-              label: c.category,
-              value: c.spent,
-              /* A category over its own line is the only slice allowed
-                 the accent — everything else is ranked grey. */
-              over: overBudget.has(c.category),
-            }))}
-          />
-        </section>
-      )}
-
-      {/* ── budget as a shape ───────────────────────────────────── */}
-      {radarAxes.length >= 3 && (
-        <section className="bg-card">
-          <div className="bg-card-hd">
-            <h2>Against your limits</h2>
-            <span className="bg-sub">biggest five</span>
-          </div>
-          {/*
-            The radar plus its own table.
-            A spider chart is a shape, and a shape tells you the pattern
-            but never the number. The table beside it is the direct
-            labelling the shape cannot carry — and it fills a card that
-            was otherwise a small pentagon in a lot of black.
-          */}
-          <div className="bg-radar-wrap">
-            <Radar axes={radarAxes} />
-            <ul className="bg-rd-key">
-              {radarAxes.map((a) => {
-                const pct = a.limit > 0 ? (a.actual / a.limit) * 100 : 0;
-                return (
-                  <li key={a.label} className={pct > 100 ? "over" : undefined}>
-                    <span className="k">{a.label}</span>
-                    <span className="v num">{rupees(a.actual)}</span>
-                    <span className="l num">/ {rupees(a.limit)}</span>
-                    <b className="num">{Math.round(pct)}%</b>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      {/* ── the year ────────────────────────────────────────────── */}
-      {an && an.months.length > 1 && (
-        <section className="bg-card bg-wide">
-          <div className="bg-card-hd">
-            <h2>Month by month</h2>
-            <span className="bg-sub">
-              {an.medianMonth > 0 ? `typical month ${rupees(an.medianMonth)}` : "building history"}
-            </span>
-          </div>
-          <MonthHistogram months={an.months} median={an.medianMonth} />
-        </section>
-      )}
-
-      {/* ── day by day ──────────────────────────────────────────── */}
-      {an && an.days.length > 0 && (
-        <section className="bg-card bg-wide">
-          <div className="bg-card-hd">
-            <h2>Day by day</h2>
-            <span className="bg-sub">weekends marked · spikes outlined</span>
-          </div>
-          <DailyBars days={an.days} />
-        </section>
-      )}
-
-      {/* ── who you paid ────────────────────────────────────────── */}
-      {an && an.merchants.length > 0 && (
-        <section className="bg-card">
-          <div className="bg-card-hd"><h2>Biggest payees</h2></div>
-          <div className="bg-rank">
-            {an.merchants.map((m, i) => (
-              <div className="bg-rank-row" key={m.merchant}>
-                <span className="bg-rank-n num">{i + 1}</span>
-                <span className="bg-rank-m">{m.merchant}</span>
-                <span className="bg-rank-b">
-                  <i style={{
-                    width: `${(m.spent / Math.max(1, an.merchants[0].spent)) * 100}%`,
-                    background: shadeFor(i),
-                  }} />
-                </span>
-                <span className="bg-rank-v num">{rupees(m.spent)}</span>
-                <span className="bg-rank-c num">×{m.count}</span>
+      {draft && (
+        <Box title="The plan" n={`${rupees(draft.lines.reduce((n, l) => n + l.limit, 0))} of ${rupees(draft.income)} given a job`}>
+          <div className="bg-edit">
+            <div className="bg-er bg-eh"><span>Category</span><span>Kind</span><span>Limit</span><span /></div>
+            {draft.lines.map((l) => (
+              <div className="bg-er" key={l.id}>
+                <input className="fld" value={l.category} onChange={(e) => patch(l.id, { category: e.target.value })} placeholder="Name" aria-label="Category" />
+                <select className="fld" value={l.bucket} onChange={(e) => patch(l.id, { bucket: e.target.value as Bucket })} aria-label={`Kind of ${l.category || "line"}`}>{(["needs", "wants", "savings"] as const).map((b) => <option key={b}>{b}</option>)}</select>
+                <input className="fld" inputMode="numeric" value={l.limit || ""} onChange={(e) => patch(l.id, { limit: digits(e.target.value) })} placeholder="0" aria-label={`Limit for ${l.category || "line"}`} />
+                <button className="act icon" onClick={() => setDraft({ ...draft, lines: draft.lines.filter((x) => x.id !== l.id) })} aria-label={`Remove ${l.category || "line"}`}><Trash2 aria-hidden /></button>
               </div>
             ))}
           </div>
-        </section>
+          <div className="bg-row">
+            <button className="act" onClick={() => addLine()}><Plus aria-hidden /> Add a line</button>
+            <label>Income <input className="fld" inputMode="numeric" value={draft.income || ""} onChange={(e) => setDraft({ ...draft, income: digits(e.target.value) })} /></label>
+            <button className="act" onClick={() => setDraft(null)}><X aria-hidden /> Leave it as it was</button>
+            <button className="act go" onClick={() => void keep()} disabled={busy !== null}>{busy === "save" ? <i className="spin-b" /> : <Check aria-hidden />} Save the plan</button>
+          </div>
+        </Box>
       )}
 
-      {/* ── already committed ───────────────────────────────────── */}
-      {an && an.recurring.length > 0 && (
-        <section className="bg-card">
-          <div className="bg-card-hd">
-            <h2>Committed each month</h2>
-            <span className="bg-sub num">{rupees(an.recurringTotal)}</span>
-          </div>
-          <p className="bg-note">
-            Subscriptions and standing charges — the part of next month that is
-            already decided.
-          </p>
-          <div className="bg-rank">
-            {an.recurring.map((m, i) => (
-              <div className="bg-rank-row" key={m.merchant}>
-                <span className="bg-rank-n num">{i + 1}</span>
-                <span className="bg-rank-m">{m.merchant}</span>
-                <span className="bg-rank-b">
-                  <i style={{
-                    width: `${(m.spent / Math.max(1, an.recurring[0].spent)) * 100}%`,
-                    background: shadeFor(i),
-                  }} />
-                </span>
-                <span className="bg-rank-v num">{rupees(m.spent)}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <div className="bg-cols">
+        {plan && (
+          <Box title="Spending against an even month" className="bg-w8" n={<span className="bg-legend"><i className="k-spent" /> spent <i className="k-plan" /> even pace</span>}>
+            <SpendCurve curve={curve} />
+          </Box>
+        )}
 
-      {/* ── quick entry ─────────────────────────────────────────── */}
-      <section className="bg-card">
-        <div className="bg-card-hd"><h2>Log an expense</h2></div>
-        <div className="bg-quick">
-          <input
-            className="bg-in amt" inputMode="decimal" placeholder="₹"
-            value={amount} onChange={(e) => setAmount(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") logExpense(); }}
-            aria-label="Amount"
-          />
-          <input
-            className="bg-in" placeholder="Where" value={merchant}
-            onChange={(e) => setMerchant(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") logExpense(); }}
-            aria-label="Merchant"
-          />
-          <select className="bg-in" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
-            {(cats.length ? cats : ["food", "transport", "shopping", "bills", "other"]).map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-          <button className="bg-btn primary" onClick={logExpense} disabled={busy === "log"}>
-            {busy === "log" ? <Loader2 className="size-3.5 bg-spin" /> : <Plus className="size-3.5" />}
-            Log
-          </button>
-          {/* Scanning reads receipts out of Gmail. It costs a model call, so
-              it is a button rather than something that happens on load. */}
-          <button
-            className="bg-btn"
-            disabled={busy === "scan"}
-            onClick={async () => {
-              setBusy("scan"); setErr(null);
-              const r = await fetch("/api/expenses", {
-                method: "POST", headers: { "content-type": "application/json" },
-                body: JSON.stringify({ action: "scan" }),
-              }).then((x) => x.json()).catch(() => null);
-              setBusy(null);
-              if (r?.data) setErr(`Found ${r.data.added ?? 0} in your mail`);
-              await load();
-            }}
-          >
-            {busy === "scan" ? <Loader2 className="size-3.5 bg-spin" /> : <RefreshCw className="size-3.5" />}
-            Scan mail
-          </button>
-        </div>
-      </section>
+        {status && status.buckets.length > 0 && (
+          <Box title="Needs, wants, savings" className="bg-w4" n="mark is the target">
+            <div className="bg-buckets">
+              {status.buckets.map((b) => (
+                <div className="bg-bucket" key={b.bucket}>
+                  <span>{b.bucket}</span><b>{Math.round(b.actualPct)}%</b>
+                  <span className="bg-btrack">
+                    <i style={{ width: `${Math.min(100, b.actualPct)}%` }} className={b.bucket === "savings" ? (b.actualPct >= b.targetPct ? "good" : "") : b.actualPct > b.targetPct ? "over" : ""} />
+                    <u style={{ left: `${Math.min(100, b.targetPct)}%` }} />
+                  </span>
+                </div>
+              ))}
+            </div>
+            {status.notes.length > 0 && <ul className="bg-notes">{status.notes.map((nt, i) => <li key={i}>{nt}</li>)}</ul>}
+          </Box>
+        )}
 
-      {/* ── the lines ───────────────────────────────────────────── */}
-      {status && lines.length > 0 && (
-        <section className="bg-card bg-wide">
-          <div className="bg-card-hd">
-            <h2>By category</h2>
-            <span className="bg-sub">worst first</span>
-          </div>
-          <div className="bg-lines">
+        {status && lines.length > 0 && (
+          <Box title="By category" n="worst first" className="bg-w8">
             {lines.map((l) => (
               <div className={`bg-line ${l.state}`} key={l.id}>
-                <span className="bg-line-c">{l.category}</span>
+                <span>{l.category}</span>
                 <span className="bg-line-b">
-                  {/* The limit is the track; the fill is spend. A second,
-                      lighter mark shows where this pace lands by month end,
-                      which is the part you can still change. */}
-                  <i className="fill" style={{ width: `${Math.min(100, l.usedPct)}%` }} />
-                  {l.projected > l.limit && l.limit > 0 && (
-                    <u className="proj" style={{ left: `${Math.min(99, (l.limit / Math.max(l.projected, 1)) * 100)}%` }} />
-                  )}
+                  {/* A second mark shows where this pace lands by the end of
+                      the month, which is the part you can still change. */}
+                  <i style={{ width: `${Math.min(100, l.usedPct)}%` }} />
+                  {l.projected > l.limit && l.limit > 0 && <u style={{ left: `${Math.min(99, (l.limit / Math.max(l.projected, 1)) * 100)}%` }} title={`Heading for ${rupees(l.projected)}`} />}
                 </span>
-                <span className="bg-line-n num">{rupees(l.spent)}</span>
-                <span className="bg-line-l num">/ {rupees(l.limit)}</span>
-                <span className={`bg-line-p num ${l.state}`}>{Math.round(l.usedPct)}%</span>
+                <b>{rupees(l.spent)}</b><span>of {rupees(l.limit)}</span><em>{Math.round(l.usedPct)}%</em>
+              </div>
+            ))}
+            {status.unbudgeted.length > 0 && (
+              <div className="bg-unb">
+                <span>{rupees(status.unbudgetedTotal)} went on things with no line:</span>
+                {status.unbudgeted.map((u) => <button className="act" key={u.category} onClick={() => addLine(u.category, Math.ceil(u.spent / 100) * 100)} title="Give it a line"><Plus aria-hidden /> {u.category} {rupees(u.spent)}</button>)}
+              </div>
+            )}
+          </Box>
+        )}
+
+        <Box title="Log an expense" className="bg-w4">
+          <form className="bg-quick" onSubmit={(e) => { e.preventDefault(); void logExpense(); }}>
+            <input className="fld" inputMode="decimal" placeholder="Rupees" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount" />
+            <select className="fld" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">{(cats.length ? cats : ["food", "transport", "shopping", "bills", "other"]).map((c) => <option key={c}>{c}</option>)}</select>
+            <input className="fld bg-full" placeholder="Where" value={merchant} onChange={(e) => setMerchant(e.target.value)} aria-label="Where" />
+            <button className="act go" disabled={busy === "log"}>{busy === "log" ? <i className="spin-b" /> : <Plus aria-hidden />} Log it</button>
+            {/* It costs a model call, so it is a press and not something the page does by itself. */}
+            <button type="button" className="act" disabled={busy === "scan"} onClick={async () => {
+              setBusy("scan"); setErr(null);
+              const r = await fetch("/api/expenses", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "scan" }) }).then((x) => x.json()).catch(() => null);
+              setBusy(null);
+              setErr(r?.data ? `${r.data.added ?? 0} found in your mail` : r?.error ?? "Your mail could not be read");
+              notifyDataChanged("expenses");
+            }}>{busy === "scan" ? <i className="spin-b" /> : <MailSearch aria-hidden />} Scan mail</button>
+          </form>
+          <div className="bg-recent">
+            {!spent.length && loaded && <p className="bg-quiet">Nothing logged yet.</p>}
+            {spent.slice(0, 7).map((x) => (
+              <div key={x.id}>
+                <span>{x.merchant}<i>{x.category}{x.recurring ? ", every month" : ""}, {new Date(x.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</i></span>
+                <b>{rupees(x.amount)}</b>
+                <button onClick={() => void forget(x.id)} aria-label={`Remove ${x.merchant}`} title="Remove"><Trash2 aria-hidden /></button>
               </div>
             ))}
           </div>
-        </section>
-      )}
+        </Box>
 
-      {/* ── buckets ─────────────────────────────────────────────── */}
-      {status && status.buckets.length > 0 && (
-        <section className="bg-card">
-          <div className="bg-card-hd"><h2>Needs, wants, savings</h2></div>
-          <div className="bg-buckets">
-            {status.buckets.map((b) => (
-              <div className="bg-bucket" key={b.bucket}>
-                <span className="bg-bk">{b.bucket}</span>
-                <span className="bg-btrack">
-                  <i style={{ width: `${Math.min(100, b.actualPct)}%` }}
-                     className={b.bucket === "savings" && b.actualPct >= b.targetPct ? "good" : undefined} />
-                  {/* The target as a notch on the track, so "ahead" and
-                      "behind" are a position rather than two numbers. */}
-                  <u style={{ left: `${Math.min(100, b.targetPct)}%` }} />
-                </span>
-                <span className="bg-bn num">{Math.round(b.actualPct)}%</span>
-                <span className="bg-bt num">target {Math.round(b.targetPct)}%</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+        {an && an.categories.length > 0 && (
+          <Box title="Where it goes" n={monthLabel(month).split(" ")[0]} className="bg-w6">
+            <Donut total={an.thisMonthTotal} slices={an.categories.map<Slice>((c) => ({ label: c.category, value: c.spent, over: overBudget.has(c.category) }))} />
+          </Box>
+        )}
 
-      {/* ── what the plan does not know about ───────────────────── */}
-      {status && status.unbudgeted.length > 0 && (
-        <section className="bg-card">
-          <div className="bg-card-hd">
-            <h2>Unbudgeted</h2>
-            <span className="bg-sub num">{rupees(status.unbudgetedTotal)}</span>
-          </div>
-          <p className="bg-note">Spend with no line in the plan. Add a line, or let it be.</p>
-          <div className="bg-unb">
-            {status.unbudgeted.map((u) => (
-              <span className="bg-chip" key={u.category}>
-                {u.category} <b className="num">{rupees(u.spent)}</b>
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
+        {radarAxes.length >= 3 && (
+          <Box title="Against your limits" n="the biggest five" className="bg-w6">
+            <div className="bg-radar-wrap">
+              <Radar axes={radarAxes} />
+              <ul className="bg-rd-key">
+                {radarAxes.map((a) => {
+                  const pct = a.limit > 0 ? (a.actual / a.limit) * 100 : 0;
+                  return <li key={a.label} className={pct > 100 ? "over" : undefined}><span className="k">{a.label}</span><span className="v num">{rupees(a.actual)}</span><b className="num">{Math.round(pct)}%</b></li>;
+                })}
+              </ul>
+            </div>
+          </Box>
+        )}
 
-      {status && status.notes.length > 0 && (
-        <section className="bg-card">
-          <div className="bg-card-hd"><h2>Worth knowing</h2></div>
-          <ul className="bg-notes">
-            {status.notes.map((nt, i) => <li key={i}>{nt}</li>)}
-          </ul>
-        </section>
-      )}
+        {an && an.days.length > 0 && <Box title="Day by day" n="weekends marked" className="bg-w6"><DailyBars days={an.days} /></Box>}
+        {an && an.months.length > 1 && <Box title="Month by month" n={an.medianMonth > 0 ? `${rupees(an.medianMonth)} is usual` : null} className="bg-w6"><MonthHistogram months={an.months} median={an.medianMonth} /></Box>}
 
-      {!loaded && <p className="bg-quiet">Reading the month…</p>}
-      {loaded && !reachable && (
-        <section className="bg-seed">
-          <h2>Couldn&rsquo;t reach the budget</h2>
-          <p>
-            The database didn&rsquo;t answer in twelve seconds. Nothing here is
-            wrong with your month — SAGE just could not read it.
-          </p>
-          <div className="bg-seed-row">
-            <button className="bg-btn" onClick={() => { setLoaded(false); void load(); }}>
-              <RefreshCw className="size-3.5" /> Try again
-            </button>
-          </div>
-        </section>
-      )}
+        {an && an.merchants.length > 0 && <Box title="Who you paid" className="bg-w6"><Rank rows={an.merchants} /></Box>}
+        {an && an.recurring.length > 0 && <Box title="Already spoken for each month" n={rupees(an.recurringTotal)} className="bg-w6"><Rank rows={an.recurring} /></Box>}
+      </div>
+    </div>
+  );
+}
+
+function Rank({ rows }: { rows: { merchant: string; spent: number; count: number }[] }) {
+  const top = Math.max(1, ...rows.map((r) => r.spent));
+  return (
+    <div className="bg-rank">
+      {rows.map((m, i) => (
+        <div key={m.merchant}><span>{m.merchant}</span><i style={{ width: `${(m.spent / top) * 100}%`, background: shadeFor(i) }} /><b>{rupees(m.spent)}</b><em>{m.count > 1 ? `${m.count} times` : "once"}</em></div>
+      ))}
     </div>
   );
 }

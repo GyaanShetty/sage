@@ -1,12 +1,13 @@
 "use client";
 
+import { Box, PageHead } from "@/components/page";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Check, ChevronDown, FileText, History, Loader2, Pencil, Play, Plus, Trash2, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { staggerContainer, fadeRise } from "@/lib/motion";
+import "../automations.css";
 
 export type WhenKind = "task_overdue" | "aqi_above" | "crypto_move" | "low_steps" | "unread_email";
 
@@ -181,33 +182,15 @@ export function AutomationsView({ automations, health }: { automations: Automati
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-6">
-      <motion.div variants={staggerContainer} initial="hidden" animate="visible">
-        <motion.div variants={fadeRise} className="flex items-baseline justify-between">
-          <div>
-            <p className="hud-label">AUTONOMOUS DIRECTIVES</p>
-            <h1 className="brand-title mt-1 text-[26px] md:text-[32px]">Automations</h1>
-            <p className="hud-label mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>{health.enabled}/{health.total} ARMED</span>
-              <span>·</span>
-              <span>{health.runs24h} RUN{health.runs24h === 1 ? "" : "S"} / 24H</span>
-              {health.failed24h > 0 && (
-                <>
-                  <span>·</span>
-                  <span className="flex items-center gap-1 !text-neutral-400">
-                    <AlertTriangle className="size-3" /> {health.failed24h} FAILED
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-          <button
-            onClick={() => setShowForm((s) => !s)}
-            className="hud-label flex items-center gap-2 border border-border-glass px-4 py-2 transition-colors hover:border-border-glass-strong hover:!text-foreground"
-          >
-            <Plus className="size-3.5" /> NEW DIRECTIVE
-          </button>
-        </motion.div>
+    <div className="pg">
+      <PageHead
+        title={!health.total ? "Nothing runs by itself yet" : health.failed24h ? `${health.failed24h} failed in the last day` : `${health.enabled} of ${health.total} switched on`}
+        facts={health.total ? [`${health.runs24h} run${health.runs24h === 1 ? "" : "s"} today`, health.failed24h > 0 && `${health.enabled} of ${health.total} switched on`] : ["Tell SAGE what to do and when, once."]}
+      >
+        <button onClick={() => setShowForm((v) => !v)} className={`act${showForm ? "" : " go"}`} aria-expanded={showForm}>
+          <Plus aria-hidden /> New automation
+        </button>
+      </PageHead>
 
         <AnimatePresence>
           {showForm && (
@@ -217,7 +200,7 @@ export function AutomationsView({ automations, health }: { automations: Automati
               exit={{ opacity: 0, height: 0 }}
               className="overflow-hidden"
             >
-              <div className="mono-grid mt-5 grid-cols-1">
+              <div className="mono-grid grid-cols-1">
                 <div className="space-y-4 p-5">
                   <div className="flex flex-wrap gap-2">
                     {PRESETS.map((preset) => (
@@ -287,12 +270,7 @@ export function AutomationsView({ automations, health }: { automations: Automati
           )}
         </AnimatePresence>
 
-        <motion.div variants={fadeRise} className="mono-grid mt-5 grid-cols-1">
-          {automations.length === 0 && (
-            <p className="p-10 text-center text-sm text-subtle">
-              NO DIRECTIVES DEPLOYED. SAGE AWAITS ORDERS.
-            </p>
-          )}
+        <div className="mono-grid grid-cols-1" hidden={!automations.length}>
           {automations.map((automation) => (
             <div key={automation.id} className="group p-5">
               <div className="flex items-center gap-4">
@@ -458,8 +436,21 @@ export function AutomationsView({ automations, health }: { automations: Automati
               )}
             </div>
           ))}
-        </motion.div>
-      </motion.div>
+      </div>
+
+      {!showForm && (
+        <Box title={automations.length ? "Ready to switch on" : "Start with one of these"} n={`${PRESETS.length} written already`}>
+          <div className="pg-cards">
+            {PRESETS.map((p) => (
+              <button key={p.name} className="au-preset lock" onClick={() => { setName(p.name); setTime(p.time); setWhen("daily"); setDirective(p.directive); setShowForm(true); }}>
+                <b>{p.name}</b>
+                <span>{p.directive}</span>
+                <i>Daily, {p.time} UTC</i>
+              </button>
+            ))}
+          </div>
+        </Box>
+      )}
     </div>
   );
 }
@@ -485,7 +476,7 @@ function Artifacts({ items }: { items?: { kind: string; label: string; href: str
           >
             <FileText className="size-3 shrink-0" />
             <span className="truncate">{a.label}</span>
-            <span className="shrink-0 font-mono text-[9px] uppercase opacity-60">{a.kind}</span>
+            <span className="shrink-0 font-mono text-[10.5px] uppercase opacity-60">{a.kind}</span>
           </Link>
         ))}
       </span>

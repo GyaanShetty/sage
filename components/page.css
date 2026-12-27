@@ -1,0 +1,123 @@
+/* What every page is made of. */
+
+.pg { min-height: 100%; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+.pg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; min-height: 34px; }
+.pg-said { min-width: 0; }
+.pg-head h1 { margin: 0; font: 400 21px/1.25 var(--mono); color: var(--ink); text-wrap: balance; }
+.pg-head p { margin: 3px 0 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font: 400 12px/1.5 var(--mono); color: var(--muted); }
+.pg-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Two columns, and the second drops under the first when there is no room. */
+.pg-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 14px; align-items: start; }
+.pg-half { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.pg-stack { display: grid; gap: 14px; min-width: 0; align-content: start; }
+.pg [hidden] { display: none !important; }
+.pg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; align-items: stretch; }
+.pg-fill { flex: 1; display: grid; min-height: 0; }
+
+.pg-box { min-width: 0; border: 1px solid var(--line); background: var(--panel); padding: 12px 14px 14px; }
+.pg-box-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.pg-box-h h2 { margin: 0; font: 500 13px/1.4 var(--mono); color: var(--ink); }
+.pg-box-h span { font: 400 12px/1.4 var(--mono); color: var(--muted); }
+
+.act {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 13px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: 400 12px/1 var(--mono); text-decoration: none;
+  transition: color .14s, border-color .14s, background .14s;
+}
+.act svg { width: 14px; height: 14px; }
+.act:hover:not(:disabled) { color: var(--ink); border-color: var(--arc-2); background: var(--arc-4); }
+.act.go { color: var(--arc); border-color: var(--arc-2); background: var(--arc-4); }
+.act.go:hover:not(:disabled) { background: var(--arc-3); color: #fff; }
+.act.on { color: var(--ink); background: var(--arc-4); border-color: var(--arc-2); }
+.act:disabled { opacity: .45; cursor: default; }
+.act:focus-visible { outline: 1px solid var(--arc); outline-offset: 2px; }
+.act.icon { width: 32px; padding: 0; }
+
+/* A row of choices where one is on. */
+.pick { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-2); }
+.pick button { height: 30px; padding: 0 12px; border: 0; background: none; color: var(--muted); font: 400 12px/1 var(--mono); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: color .14s, background .14s; }
+.pick button + button { border-left: 1px solid var(--line); }
+.pick button:hover { color: var(--ink); }
+.pick button[aria-pressed="true"] { color: var(--arc); background: var(--arc-4); }
+.pick button b { font-weight: 400; color: var(--muted); }
+.pick button:focus-visible { outline: 1px solid var(--arc); outline-offset: -3px; }
+
+.fld { height: 32px; min-width: 0; padding: 0 11px; border: 1px solid var(--line-2); background: var(--deep); color: var(--ink); font: 400 13px/1.4 var(--mono); outline: none; }
+textarea.fld { height: auto; padding: 9px 11px; resize: vertical; line-height: 1.55; }
+.fld::placeholder { color: var(--muted); }
+.fld:focus { border-color: var(--arc-2); }
+
+/* ── nothing here yet ────────────────────────────────────────────────────── */
+
+.stby { position: relative; flex: 1; min-height: 320px; display: grid; place-items: center; overflow: hidden; }
+.stby canvas { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: radial-gradient(farthest-side, #000 60%, transparent); mask-image: radial-gradient(farthest-side, #000 60%, transparent); }
+.stby-in { position: relative; display: grid; justify-items: center; gap: 12px; max-width: 420px; padding: 24px; text-align: center; }
+.stby-in h2 { margin: 0; font: 400 17px/1.35 var(--mono); color: var(--ink); }
+.stby-in p { margin: 0; font: 400 12.5px/1.65 var(--mono); color: var(--muted); }
+.stby-do { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+@media (max-width: 1000px) { .pg-split, .pg-half { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  .pg { padding: 12px 12px 90px; }
+  .act, .fld, .pick button { height: 40px; }
+  textarea.fld { height: auto; }
+  .act.icon { width: 40px; }
+  .fld { font-size: 16px; }
+}
+html[data-look="field"] .pg-head h1 { font-size: clamp(28px, 4vw, 44px); font-weight: 500; letter-spacing: -.025em; line-height: 1.08; }
+html[data-look="field"] :is(.pg-box, .act, .pick, .fld) { border-radius: 9px; }
+html[data-look="field"] .pick { overflow: hidden; }
+
+/* ── the older headings and buttons, drawn the same way ──────────────────── */
+main .sectitle { display: flex; align-items: baseline; gap: 12px; }
+main .sectitle :is(.sn, .line) { display: none; }
+main .sectitle h2 { flex: 1; margin: 0; font: 500 13px/1.4 var(--mono) !important; letter-spacing: 0; text-transform: none; color: var(--ink); }
+main .sectitle .tag { border: 0; padding: 0; background: none; font: 400 12px/1.4 var(--mono); letter-spacing: 0; color: var(--muted); }
+main .cc-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border: 1px solid var(--line-2); background: transparent;
+  color: var(--ink-2); font: 400 12px/1 var(--mono); letter-spacing: 0; text-transform: none; cursor: pointer; transition: color .14s, border-color .14s, background .14s;
+}
+main .cc-btn:hover:not(:disabled) { color: var(--ink); border-color: var(--arc-2); background: var(--arc-4); }
+main .cc-btn.cc-scan { color: var(--arc); border-color: var(--arc-2); background: var(--arc-4); }
+main .cc-btn:disabled { opacity: .45; cursor: default; }
+
+/* One typeface everywhere, in the terminal look. The other look sets its own. */
+html:not([data-look="field"]) main.hud-grid :not(svg, svg *) { font-family: var(--mono) !important; }
+
+/* Pages that draw their own cards: flat, square, and in ordinary case. */
+main .pg :is(h1, h2, h3, h4, span, b, i, label, button, legend, div, text, th) { text-transform: none; }
+html:not([data-look="field"]) main .pg :is(
+  .cal-day, .cp-panel, .cp-text, .cp-btn, .dj-card, .ex-panel, .ex-input, .ex-btn, .fy-panel, .fy-input, .fy-text, .hl-card, .hl-quick,
+  .hl-addform select, .hl-addform input, .hl-ask input, .hl-hint code, .dr-card, .mb-step, .mb-next, .pu-card, .pu-field select, .pu-field input,
+  .pu-btn, .pu-row input, .pu-code, .rs-main, .rs-attach, .rs-ask textarea, .rs-ask button, .pane
+) { border-radius: 0; }
+main .pg :is(.cp-btn, .ex-btn, .pu-btn, .mb-next, .rs-attach, .hl-quick, .fy-btn) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 0 13px; border: 1px solid var(--line-2); background: transparent; box-shadow: none;
+  color: var(--ink-2); font: 400 12px/1.2 var(--mono); letter-spacing: 0; cursor: pointer; transition: color .14s, border-color .14s, background .14s;
+}
+main .pg :is(.cp-btn, .ex-btn, .pu-btn, .mb-next, .rs-attach, .hl-quick, .fy-btn):hover:not(:disabled) { color: var(--ink); border-color: var(--arc-2); background: var(--arc-4); }
+main .pg :is(.mb-next, .cp-btn.primary, .ex-btn.primary, .pu-btn.primary) { color: var(--arc); border-color: var(--arc-2); background: var(--arc-4); }
+
+/* A pane on a page is the same block as everything else on it. */
+main .pg .pane, main .pg .pane:has(.pane-s.live) { border: 1px solid var(--line); background: var(--panel); clip-path: none; box-shadow: none; }
+main .pg .pane-s.live { text-shadow: none; }
+main .pg .pane::before, main .pg .pane::after, main .pg .pane-chamfer, main .pg .pane-n { display: none; }
+main .pg .pane-hd { padding: 11px 14px 6px; background: none; border: 0; }
+main .pg .pane-t { font-size: 13px; line-height: 1.4; letter-spacing: 0; color: var(--ink); font-weight: 500; }
+main .pg .pane-s, main .pg .pane-s.live { margin-left: auto; font-size: 12px; line-height: 1.4; letter-spacing: 0; color: var(--muted); }
+main .pg .pane-s::before { display: none; }
+main .pg .pane-body { padding: 0 6px 10px; }
+main .pg .pane :is(.tstat-k, .ir-k, .ir-v, .ir-s, .dnt-l, .inst-stack-key span, .trow-k, .trow-v) { font-size: 12px; letter-spacing: 0; }
+main .pg .pane .ir-k { color: var(--ink-3); }
+main .pg .pane .tstat-v { font-size: 25px; }
+
+/* The magnify button took a gap in the title row that was only filled on
+   hover. It sits over the row now, and the status steps aside for it. */
+main .pg .pane-hd { position: relative; }
+main .pg .pane-zoom { position: absolute; right: 8px; top: 50%; translate: 0 -40%; padding: 4px 6px; font-size: 13px; }
+main .pg .pane-zoom.pane-add { right: 32px; }
+main .pg .pane-zoom:focus-visible { opacity: 1; outline: 1px solid var(--arc); }
+main .pg .pane-s { transition: translate .16s var(--ease); }
+main .pg .pane:hover .pane-s, main .pg .pane:focus-within .pane-s { translate: -20px 0; }
+main .pg .pane:has(.pane-add):hover .pane-s { translate: -46px 0; }

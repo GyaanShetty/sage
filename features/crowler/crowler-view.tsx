@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Search, X } from "lucide-react";
@@ -222,7 +223,10 @@ python3.12 -m venv .venv
 export function CrowlerView() {
   const [turn, setTurn] = useState(0);
   const feed = useFeed<Overview>(`/api/crowler?limit=12${turn ? `&t=${turn}` : ""}`, { everyMs: 15 * 60_000 });
-  const [open, setOpen] = useState<string | null>(null);
+  const asked = useSearchParams().get("s")?.toUpperCase() ?? null;
+  const [open, setOpen] = useState<string | null>(asked);
+  // The Core can send you here for a second stock while this page is up.
+  useEffect(() => { if (asked) setOpen(asked); }, [asked]);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<{ symbol: string; close: number | null }[] | null>(null);
   const [busy, setBusy] = useState(false);

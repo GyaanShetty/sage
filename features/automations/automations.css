@@ -1,0 +1,5 @@
+.au-preset { display: grid; align-content: start; gap: 7px; padding: 13px 14px; text-align: left; cursor: pointer; border: 1px solid var(--line); background: var(--deep); color: var(--muted); font: 400 12px/1.6 var(--mono); }
+.au-preset b { font-weight: 500; font-size: 13px; color: var(--ink); }
+.au-preset i { font-style: normal; color: var(--arc); }
+.au-preset:hover { background: var(--arc-4); }
+.au-preset:focus-visible { outline: 0; }

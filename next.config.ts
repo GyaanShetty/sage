@@ -69,6 +69,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/skills", destination: "/education", permanent: false },
+      { source: "/gods-eye", destination: "/atlas", permanent: false },
       { source: "/boards", destination: "/board", permanent: false },
     ];
   },

@@ -96,10 +96,10 @@ test("a sentence reaches the page it names", () => {
   assert.equal(to("open markets"), "/markets");
   assert.equal(to("take me to my budget please"), "/budget");
   assert.equal(to("Hey Sage, show me the stock crowler"), "/crowler");
-  assert.equal(to("go to god's eye"), "/gods-eye");
+  assert.equal(to("go to god's eye"), "/atlas", "the two maps are one");
   assert.equal(to("open up the whiteboard"), "/board");
   assert.equal(to("show me what my inbox looks like"), "/mail");
-  assert.equal(to("open gods-eye"), "/gods-eye");
+  assert.equal(to("open gods-eye"), "/atlas");
   assert.equal(to("dash"), "/dashboard");
   assert.equal(to("streaks"), "/habits");
   assert.equal(to("open the pod bay doors"), null, "a phrase that names nothing must not go anywhere");

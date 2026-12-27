@@ -1,10 +1,11 @@
 "use client";
 
+import "@/components/page.css";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ThreadRow } from "@/infrastructure/db/threads";
 
@@ -26,21 +27,9 @@ export function ThreadList({ threads, activeId }: { threads: ThreadRow[]; active
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-[var(--rule-strong)]">
-      {/* The rail names the column, so the sidebar reads as part of the
-          instrument rather than as an unlabelled list floating at the edge. */}
-      <div className="rail border-b border-[var(--rule)] px-3 py-2.5">
-        <span className="k">SESSIONS</span>
-        <span className="sep" />
-        <span className="v">{threads.length}</span>
-      </div>
       <div className="p-3">
-        <button
-          onClick={newChat}
-          disabled={creating}
-          className="flex h-8 w-full items-center justify-center gap-2 border border-[var(--rule)] font-[family-name:var(--mono)] text-[9px] uppercase tracking-[0.16em] text-subtle transition-colors hover:border-[var(--signal-dim)] hover:text-[var(--signal)]"
-        >
-          {creating ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
-          NEW SESSION
+        <button onClick={newChat} disabled={creating} className="act go w-full">
+          {creating ? <i className="spin-b" /> : <Plus aria-hidden />} New chat
         </button>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 pb-3">

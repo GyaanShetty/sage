@@ -8,7 +8,6 @@ export const dynamic = "force-dynamic";
 /** Risk profile + rebalancing plan for the current book. */
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const cookie = req.headers.get("cookie") ?? "";
 
   // optional targets: ?targets=BTC:40,ETH:30,NVDA:30
   const targets: Record<string, number> = {};
@@ -18,7 +17,7 @@ export async function GET(req: Request) {
   }
 
   const [{ positions }, snaps] = await Promise.all([
-    getPositions(url.origin, cookie),
+    getPositions(),
     listSnapshots(180),
   ]);
 

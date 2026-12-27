@@ -1,10 +1,13 @@
 "use client";
 
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { BoardSummary } from "@/core/board/types";
 import { TZ } from "@/lib/config";
+import { Plus } from "lucide-react";
 import "./board.css";
 
 /** The board index. New board first, then most recently worked on. */
@@ -46,22 +49,20 @@ export function BoardIndex({ initial }: { initial: BoardSummary[] }) {
   };
 
   return (
-    <div style={{ padding: 12, display: "grid", gap: 10 }}>
-      <header style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-        <h1 style={{ margin: 0, fontSize: 15, letterSpacing: "0.14em", textTransform: "uppercase" }}>Boards</h1>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", color: "var(--subtle)", textTransform: "uppercase" }}>
-          {boards.length} saved · draw, note, attach, connect
-        </span>
-      </header>
+    <div className="pg">
+      <PageHead title={boards.length ? `${boards.length} board${boards.length === 1 ? "" : "s"}` : "No boards yet"} facts={["Draw, write, drop files in, and join them up."]}>
+        <button className="act go" onClick={() => void create()} disabled={busy}>{busy ? <i className="spin-b" /> : <Plus aria-hidden />} New board</button>
+      </PageHead>
 
-      {note && <div style={{ color: "var(--down)", fontSize: 12 }}>{note}</div>}
+      {note && <p role="alert" style={{ color: "var(--down)", fontSize: 13 }}>{note}</p>}
 
-      <div className="bd-ix">
-        <button className="new" onClick={() => void create()} disabled={busy}>
-          <span className="ti">{busy ? "Creating…" : "+ New board"}</span>
-          <span className="mt">Infinite canvas</span>
-        </button>
+      {!boards.length && (
+        <Standby title="An endless sheet of paper" actions={<button className="act go" onClick={() => void create()} disabled={busy}>Open the first one</button>}>
+          It keeps everything you put down, and it never runs out of room.
+        </Standby>
+      )}
 
+      <div className="bd-ix" hidden={!boards.length}>
         {boards.map((b) => (
           <Link key={b.id} href={`/board/${b.id}`}>
             <span className="ti">{b.title}</span>

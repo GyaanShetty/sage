@@ -1,5 +1,7 @@
 "use client";
 
+import { Reactor } from "@/components/reactor";
+import "../chat.css";
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
@@ -8,7 +10,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Mic } from "lucide-react";
 import { useVoice } from "@/features/voice/use-voice";
 import { cn } from "@/lib/utils";
-import { fadeRise } from "@/lib/motion";
 import { APP_NAME } from "@/lib/config";
 import { TypingIndicator } from "./typing-indicator";
 import { Markdown } from "./markdown";
@@ -36,6 +37,13 @@ function planFromParts(message: UIMessageType): PlanState | null {
   }
   return plan;
 }
+
+const ASKS = [
+  "What does today look like?",
+  "What is late, and what should go first?",
+  "Where did my money go this month?",
+  "What moved on the NSE and why?",
+];
 
 export function ChatView({
   threadId,
@@ -102,27 +110,14 @@ export function ChatView({
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl px-6 py-8">
           {messages.length === 0 && (
-            <motion.div
-              variants={fadeRise}
-              initial="hidden"
-              animate="visible"
-              className="rt-idle"
-            >
-              <div className="rail">
-                <span className="sig">{APP_NAME}</span>
-                <span className="k">RESEARCH TERMINAL</span>
-                <span className="sep" />
-                <span className="v">READY</span>
+            <div className="rt-start">
+              <Reactor className="rt-core" level={0.25} kick={input.length} />
+              <h1>What do you need?</h1>
+              <p>{APP_NAME} already has your tasks, calendar, habits, money and notes to hand.</p>
+              <div className="rt-asks">
+                {ASKS.map((q) => <button key={q} className="act" onClick={() => sendMessage({ text: q })}>{q}</button>)}
               </div>
-              <ul className="rt-caps">
-                <li><span className="sig-dot on" /> AI ENGINE READY</li>
-                <li><span className="sig-dot" /> MEMORY RECALL ARMED</li>
-                <li><span className="sig-dot" /> TOOLS AVAILABLE</li>
-              </ul>
-              <p className="rt-hint">
-                State a query. {APP_NAME} recalls what it already knows about you before it answers.
-              </p>
-            </motion.div>
+            </div>
           )}
 
           <div className="flex flex-col gap-6">
@@ -138,7 +133,7 @@ export function ChatView({
                       every turn says what it is and who produced it. */}
                   <div className="rail">
                     <span className={message.role === "user" ? "k" : "sig"}>
-                      {message.role === "user" ? "QUERY" : APP_NAME}
+                      {message.role === "user" ? "You" : APP_NAME}
                     </span>
                     <span className="sep" />
                   </div>
@@ -198,7 +193,7 @@ export function ChatView({
                 }
               }}
               rows={1}
-              placeholder="STATE QUERY"
+              aria-label="Message" placeholder="Ask, or tell it to do something"
               className="rt-input max-h-40 flex-1 resize-none bg-transparent text-[15px] outline-none"
             />
             {voice.supported && (

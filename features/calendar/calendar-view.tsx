@@ -1,9 +1,9 @@
 "use client";
 
+import { PageHead } from "@/components/page";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import {
-  AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Clock, Loader2,
-  MapPin, Plus, Trash2, X,
+  AlertTriangle, ChevronLeft, ChevronRight, Clock, Loader2, MapPin, Plus, Trash2, X,
 } from "lucide-react";
 import { layoutSpans } from "./layout";
 import { cn } from "@/lib/utils";
@@ -182,7 +182,9 @@ function WeekGrid({
   useEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
-    const target = nowMinutes > OPEN_AT_MIN ? nowMinutes - 60 : OPEN_AT_MIN;
+    // Late in the day, start from whatever is first on it if that still leaves
+    // the current hour in view.
+    const target = Math.max(OPEN_AT_MIN, Math.min(nowMinutes - 60, DAY_END - el.clientHeight / PX_PER_MIN));
     el.scrollTop = Math.max(0, target * PX_PER_MIN);
     // Once, on mount — re-scrolling as the clock ticks would yank the view
     // out from under him mid-read.
@@ -208,7 +210,7 @@ function WeekGrid({
         })}
       </div>
 
-      <div className="wk-body" ref={bodyRef} style={{ height: "min(62vh, 720px)", overflowY: "auto" }}>
+      <div className="wk-body" ref={bodyRef}>
         <div className="wk-canvas" style={{ height, position: "relative" }}>
         <div className="wk-gutter">
           {hours.map((m) => (
@@ -395,35 +397,22 @@ export function CalendarView() {
     .toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
   return (
-    <div className="cal-wrap">
-      <div className="cc-head">
-        <div className="sectitle" style={{ marginBottom: 0 }}>
-          <span className="sn"><CalendarDays className="size-3.5" /></span>
-          <h2>Calendar</h2><span className="line" />
-          {loading && <span className="tag">LOADING</span>}
+    <div className="pg calp">
+      <PageHead title={monthLabel} facts={[loading ? "Reading your calendars" : `${selectedEvents.length || "Nothing"} on ${new Date(`${selected}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}`]}>
+        <button onClick={() => step(-1)} aria-label="Previous month" className="act icon"><ChevronLeft aria-hidden /></button>
+        <button onClick={() => { const t = new Date(); setYear(t.getFullYear()); setMonth(t.getMonth()); setSelected(todayKey()); }} className="act">Today</button>
+        <button onClick={() => step(1)} aria-label="Next month" className="act icon"><ChevronRight aria-hidden /></button>
+        <div className="pick" role="group" aria-label="View">
+          <button onClick={() => setView("week")} aria-pressed={view === "week"}>Week</button>
+          <button onClick={() => setView("month")} aria-pressed={view === "month"}>Month</button>
         </div>
-        <div className="cal-nav">
-          <button onClick={() => step(-1)} title="Previous month"><ChevronLeft className="size-4" /></button>
-          <span className="cal-month">{monthLabel}</span>
-          <button onClick={() => step(1)} title="Next month"><ChevronRight className="size-4" /></button>
-          <button
-            onClick={() => { const t = new Date(); setYear(t.getFullYear()); setMonth(t.getMonth()); setSelected(todayKey()); }}
-            className="cal-today"
-          >
-            TODAY
-          </button>
-          <div className="cal-views">
-            <button onClick={() => setView("week")} className={cn(view === "week" && "on")}>WEEK</button>
-            <button onClick={() => setView("month")} className={cn(view === "month" && "on")}>MONTH</button>
-          </div>
-        </div>
-      </div>
+      </PageHead>
 
       {error && <p className="cal-err"><AlertTriangle className="inline size-3.5" /> {error}</p>}
 
       {feeds.length > 0 && (
         <div className="cal-feeds">
-          <span className="cal-feedlbl">READING</span>
+          <span className="cal-feedlbl">Reading</span>
           <span className="cal-feed own">Google</span>
           {feeds.map((f) => (
             <span key={f.label} className={cn("cal-feed", !f.enabled && "off", f.error && "bad")}>
@@ -433,6 +422,7 @@ export function CalendarView() {
         </div>
       )}
 
+      <div className="pg-split">
       {view === "week" ? (
         <WeekGrid
           days={weekOf(selected)}
@@ -484,7 +474,7 @@ export function CalendarView() {
           <span className="cal-daycount">
             {selectedEvents.length === 0 ? "nothing scheduled" : `${selectedEvents.length} event${selectedEvents.length === 1 ? "" : "s"}`}
           </span>
-          <button onClick={() => setFormOpen((s) => !s)} className="cc-btn cc-scan">
+          <button onClick={() => setFormOpen((s) => !s)} className="act go">
             {formOpen ? <X className="size-3.5" /> : <Plus className="size-3.5" />} {formOpen ? "Cancel" : "Add"}
           </button>
         </div>
@@ -521,7 +511,7 @@ export function CalendarView() {
               />
               All day
             </label>
-            <button onClick={() => void create()} disabled={saving || !draft.summary.trim()} className="cc-btn cc-scan">
+            <button onClick={() => void create()} disabled={saving || !draft.summary.trim()} className="act go">
               {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />} Add
             </button>
           </div>
@@ -554,8 +544,9 @@ export function CalendarView() {
 
         <p className="cal-hint">
           <Clock className="inline size-3" /> Every timed event here gets a nudge {lead} minutes
-          before it starts — subscribed calendars included.
+          before it starts, subscribed calendars included.
         </p>
+      </div>
       </div>
     </div>
   );

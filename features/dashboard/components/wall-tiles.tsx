@@ -250,10 +250,10 @@ export function ActivityTile({ n }: { n?: number }) {
           a minimum height, holding space it has nothing to put in. */}
       {rows.length > 0 && <div className="acts">
         {rows.map((d) => (
-          <div className="act" key={d.day}>
-            <span className="act-n">{d.count}</span>
-            <span className="act-b" style={{ height: `${(d.count / peak) * 100}%` }} />
-            <span className="act-k">{label(d.day)}</span>
+          <div className="wact" key={d.day}>
+            <span className="wact-n">{d.count}</span>
+            <span className="wact-b" style={{ height: `${(d.count / peak) * 100}%` }} />
+            <span className="wact-k">{label(d.day)}</span>
           </div>
         ))}
       </div>}

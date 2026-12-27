@@ -1,11 +1,12 @@
 "use client";
 
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Papers } from "./papers";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileText, Globe, Link2, Loader2, Trash2, Upload, AlertCircle } from "lucide-react";
-import { staggerContainer, fadeRise } from "@/lib/motion";
+import { FileText, Globe, Loader2, Trash2, Upload, AlertCircle } from "lucide-react";
 import { GlassPanel } from "@/components/ui/glass-panel";
 
 export interface SourceItem {
@@ -62,39 +63,11 @@ export function KnowledgeView({ sources }: { sources: SourceItem[] }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-10">
-      <motion.div variants={staggerContainer} initial="hidden" animate="visible">
-        <motion.h1 variants={fadeRise} className="brand-title text-[26px] md:text-[32px]">Knowledge</motion.h1>
-        <motion.p variants={fadeRise} className="mt-1 text-sm text-muted">
-          Feed SAGE articles and PDFs — then just ask about them in chat.
-        </motion.p>
-
-        <motion.div variants={fadeRise} className="mt-6 flex gap-2">
-          <div className="flex flex-1 items-center gap-2 rounded-xl border border-border-glass bg-glass px-4 transition-colors focus-within:border-border-glass-strong">
-            <Link2 className="size-4 shrink-0 text-subtle" />
-            <input
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addUrl()}
-              placeholder="Paste an article URL…"
-              className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle"
-            />
-          </div>
-          <button
-            onClick={addUrl}
-            disabled={busy || !url.trim()}
-            className="flex h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-medium text-white shadow-[0_0_16px_var(--accent-glow)] transition-opacity disabled:opacity-40"
-          >
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Globe className="size-4" />}
-            Ingest
-          </button>
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={busy}
-            className="flex h-11 items-center gap-2 rounded-xl border border-border-glass bg-glass px-4 text-sm text-muted transition-colors hover:border-border-glass-strong hover:text-foreground"
-          >
-            <Upload className="size-4" /> PDF
-          </button>
+    <div className="pg">
+      <PageHead title={sources.length ? `${sources.length} thing${sources.length === 1 ? "" : "s"} read` : "Nothing read yet"} facts={["Ask about any of it in Chat.", sources.some((x) => x.status === "processing") && `${sources.filter((x) => x.status === "processing").length} being read now`]}>
+          <input className="fld kn-url" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addUrl()} placeholder="Paste an article link" aria-label="Article link" />
+          <button onClick={addUrl} disabled={busy || !url.trim()} className="act go">{busy ? <i className="spin-b" /> : <Globe aria-hidden />} Read it</button>
+          <button onClick={() => fileRef.current?.click()} disabled={busy} className="act"><Upload aria-hidden /> PDF</button>
           <input
             ref={fileRef}
             type="file"
@@ -102,27 +75,14 @@ export function KnowledgeView({ sources }: { sources: SourceItem[] }) {
             hidden
             onChange={(e) => e.target.files?.[0] && addFile(e.target.files[0])}
           />
-        </motion.div>
+      </PageHead>
 
-        {error && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-3 flex items-center gap-2 text-sm text-neutral-400"
-          >
-            <AlertCircle className="size-4" /> {error}
-          </motion.p>
-        )}
+      {error && <p role="alert" className="flex items-center gap-2 text-sm text-[var(--down)]"><AlertCircle className="size-4" /> {error}</p>}
 
-        <Papers />
-
-        <div className="mt-8 flex flex-col gap-3">
+      <div className="pg-split">
+        <div className={sources.length ? "pg-cards" : "pg-stack"}>
           <AnimatePresence initial={false}>
-            {sources.length === 0 && (
-              <motion.p variants={fadeRise} className="py-16 text-center text-sm text-subtle">
-                Nothing ingested yet.
-              </motion.p>
-            )}
+            {sources.length === 0 && <Standby key="none" title="The shelf is empty">Paste a link, drop a PDF, or find a paper. It is read once and can be quoted from then on.</Standby>}
             {sources.map((source) => (
               <motion.div
                 key={source.id}
@@ -141,7 +101,7 @@ export function KnowledgeView({ sources }: { sources: SourceItem[] }) {
                     <p className="truncate text-sm">{source.title}</p>
                     <p className="text-xs text-subtle">
                       {source.status === "ready"
-                        ? `${source.metadata?.chunkCount ?? "?"} chunks`
+                        ? source.metadata?.chunkCount ? `${source.metadata.chunkCount} passages` : "Read"
                         : source.status}
                     </p>
                   </div>
@@ -149,6 +109,7 @@ export function KnowledgeView({ sources }: { sources: SourceItem[] }) {
                     <Loader2 className="size-4 animate-spin text-accent" />
                   )}
                   <button
+                    aria-label={`Remove ${source.title}`}
                     onClick={() => remove(source.id)}
                     className="rounded-md p-1.5 text-subtle opacity-0 transition-all hover:bg-glass-strong hover:text-neutral-400 group-hover:opacity-100"
                   >
@@ -159,7 +120,8 @@ export function KnowledgeView({ sources }: { sources: SourceItem[] }) {
             ))}
           </AnimatePresence>
         </div>
-      </motion.div>
+        <Papers />
+      </div>
     </div>
   );
 }

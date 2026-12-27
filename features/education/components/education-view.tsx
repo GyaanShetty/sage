@@ -1,7 +1,9 @@
 "use client";
 
+import { Box, PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, GraduationCap, Loader2, NotebookPen, Plus, Trash2, X } from "lucide-react";
+import { Check, Loader2, NotebookPen, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import "@/features/dashboard/command.css";
 import { StudyLog } from "./study-log";
@@ -99,49 +101,16 @@ export function EducationView() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="hud-label">SKILL LEDGER</p>
-          <h1 className="brand-title mt-1 text-[26px] md:text-[32px]">Education</h1>
-          <p className="mt-1 max-w-lg text-sm text-muted">
-            What you know, how well, and what you meant to know by now. Categories are
-            yours to invent — nothing here is a fixed syllabus.
-          </p>
-        </div>
-        <button
-          onClick={() => setAdding((a) => !a)}
-          className="hud-label flex items-center gap-2 border border-border-glass px-4 py-2 transition-colors hover:border-border-glass-strong hover:!text-foreground"
-        >
-          <Plus className="size-3.5" /> ADD SKILL
-        </button>
-      </div>
-
-      {summary && summary.total > 0 && (
-        <div className="rp-stats mt-5">
-          <div className="rp-stat">
-            <div className="rp-stat-v num">{summary.total}</div>
-            <div className="rp-stat-k">Skills tracked</div>
-          </div>
-          <div className="rp-stat">
-            <div className="rp-stat-v num">{summary.averageLevel}</div>
-            <div className="rp-stat-k">Average level</div>
-            <div className="rp-stat-s">of 5</div>
-          </div>
-          <div className="rp-stat">
-            <div className="rp-stat-v num">{summary.gaps.length}</div>
-            <div className="rp-stat-k">Below target</div>
-          </div>
-          <div className="rp-stat">
-            <div className="rp-stat-v num">{summary.rusty.length}</div>
-            <div className="rp-stat-k">Going rusty</div>
-            <div className="rp-stat-s">3+ weeks untouched</div>
-          </div>
-        </div>
-      )}
+    <div className="pg">
+      <PageHead
+        title={!summary?.total ? "Skills" : summary.gaps.length ? `${summary.gaps.length} below where you want them` : "Every skill at its target"}
+        facts={[!!summary?.total && `${summary.total} tracked`, !!summary?.total && `${summary.averageLevel} of 5 on average`, !!summary?.rusty.length && `${summary.rusty.length} untouched for three weeks`]}
+      >
+        <button onClick={() => setAdding((a) => !a)} className={`act${adding ? "" : " go"}`} aria-expanded={adding}><Plus aria-hidden /> Add skill</button>
+      </PageHead>
 
       {adding && (
-        <div className="mono-grid mt-4 grid-cols-1">
+        <div className="mono-grid grid-cols-1">
           <div className="flex flex-wrap items-center gap-2 p-4">
             <input
               autoFocus
@@ -175,37 +144,24 @@ export function EducationView() {
 
       {skills === null && <Acquiring label="SKILL TREE" className="mt-8" />}
       {skills?.length === 0 && !adding && (
-        <div className="mt-16 text-center text-sm text-subtle">
-          <GraduationCap className="mx-auto mb-3 size-6 opacity-40" />
-          Nothing tracked yet. Add DSA, DBMS, Operating Systems — or whatever you are
-          actually working on.
-        </div>
+        <Standby title="Nothing tracked yet" actions={["DSA", "DBMS", "Operating systems", "System design"].map((n) => (
+          <button key={n} className="act" onClick={() => { setDraft({ name: n, category: "Core", target: 3 }); setAdding(true); }}>{n}</button>
+        ))}>
+          Say how well you know a thing and how well you mean to. SAGE keeps the gap in view, and tells you when one is going rusty.
+        </Standby>
       )}
 
       {summary && summary.gaps.length > 0 && (
-        <div className="mono-grid mt-5 grid-cols-1">
-          <div className="p-4">
-            <p className="hud-label">BIGGEST GAPS TO TARGET</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {summary.gaps.map((g) => (
-                <span key={g.id} className="ed-gap">
-                  {g.name}
-                  <b>+{g.gap}</b>
-                </span>
-              ))}
-            </div>
+        <Box title="Furthest from target">
+          <div className="flex flex-wrap gap-2">
+            {summary.gaps.map((g) => <span key={g.id} className="ed-gap">{g.name}<b>+{g.gap}</b></span>)}
           </div>
-        </div>
+        </Box>
       )}
 
+      <div className="pg-half">
       {grouped.map(([category, list]) => (
-        <div key={category} className="mt-5">
-          <div className="sectitle" style={{ marginBottom: 8 }}>
-            <span className="sn">{category.slice(0, 3).toUpperCase()}</span>
-            <h2>{category}</h2>
-            <span className="line" />
-            <span className="tag">{list.length}</span>
-          </div>
+        <Box key={category} title={category} n={list.length}>
           <div className="mono-grid grid-cols-1">
             {list.map((s) => (
               <div key={s.id} className="group p-3">
@@ -268,8 +224,9 @@ export function EducationView() {
               </div>
             ))}
           </div>
-        </div>
+        </Box>
       ))}
+      </div>
     </div>
   );
 }

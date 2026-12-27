@@ -1,0 +1,134 @@
+/* ── the world map ──────────────────────────────────────────────────────────
+   The map is the page and the panels float on it. On a phone there is no room
+   to float, so they follow underneath. */
+
+.wm { position: relative; height: 100%; min-height: 560px; overflow: hidden; background: #050607; }
+.wm .atlas-bare { position: absolute; inset: 0; height: auto; border: 0; background: none; display: block; }
+.wm .atlas-bare > .atlas-map { position: absolute; inset: 0; }
+.wm .atlas-map.leaflet-container { background: #050607; }
+
+/* The street map is drawn for daylight. Turned over and drained, it is a chart. */
+.wm .leaflet-tile-pane { filter: none; }
+.wm .leaflet-tile-pane > .leaflet-layer { filter: invert(1) grayscale(1) brightness(.62) contrast(1.35); }
+.wm .leaflet-orbit-pane > .leaflet-layer { filter: none; }
+.wm [data-ground="lights"] .leaflet-orbit-pane { filter: brightness(1.15) contrast(1.1) saturate(.75); }
+.wm [data-ground="today"] .leaflet-orbit-pane { filter: brightness(.62) contrast(1.15) saturate(.7); }
+
+.wm-p { background: rgb(8 10 12 / .76); border: 1px solid var(--line-2); backdrop-filter: blur(9px) saturate(1.2); -webkit-backdrop-filter: blur(9px) saturate(1.2); padding: 12px 13px; }
+.wm-col, .wm-find, .wm-foot, .wm-credit { position: absolute; z-index: 600; }
+.wm-col { top: 14px; bottom: 74px; width: 272px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: none; pointer-events: none; }
+.wm-col::-webkit-scrollbar { display: none; }
+.wm-col > * { pointer-events: auto; flex: none; }
+.wm-left { left: 14px; }
+.wm-right { right: 14px; width: 244px; }
+
+.wm-big { margin: 0; display: flex; align-items: baseline; gap: 10px; font: 300 46px/1 var(--mono); letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wm-big span { font: 400 13px/1.3 var(--mono); letter-spacing: 0; color: var(--ink-2); }
+.wm-say { margin: 8px 0 0; font: 400 12px/1.55 var(--mono); color: var(--ink-3); }
+.wm-list > .wm-say { margin: 0; }
+.wm-bad { color: var(--down); }
+
+.wm-day { margin: 12px 0 0; }
+.wm-day svg { display: block; width: 100%; height: 54px; border-bottom: 1px solid var(--line-2); overflow: visible; }
+.wm-day rect { fill: rgb(var(--arc-rgb) / .55); cursor: pointer; }
+.wm-day rect.hot { fill: var(--arc); }
+.wm-day rect:hover { fill: #fff; }
+.wm-day figcaption { display: flex; justify-content: space-between; margin-top: 5px; font: 400 11px/1 var(--mono); color: var(--muted); }
+
+.wm-list h2 { margin: 0 0 6px; font: 500 12.5px/1.4 var(--mono); color: var(--ink); }
+.wm-list > :is(button, div) { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 7px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; color: var(--ink-2); font: 400 12px/1.4 var(--mono); }
+.wm-list > button { cursor: pointer; transition: color .14s, background .14s; }
+.wm-list > button:hover { color: var(--ink); background: linear-gradient(90deg, var(--arc-4), transparent); }
+.wm-list > button[aria-pressed="true"] { color: var(--arc); }
+.wm-list b { flex: none; min-width: 30px; font: 400 15px/1.2 var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wm-list b.hot { color: var(--arc); }
+.wm-list span { min-width: 0; }
+.wm-list span i { display: block; font-style: normal; font-size: 11px; color: var(--muted); }
+
+.wm-find { top: 14px; left: 50%; width: min(400px, calc(100% - 580px)); transform: translateX(-50%); display: grid; gap: 6px; }
+.wm-q { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 6px 0 13px; }
+.wm-q:focus-within { border-color: var(--arc-2); }
+.wm-q > svg { width: 15px; height: 15px; color: var(--muted); flex: none; }
+.wm-q input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); font: 400 13px/1 var(--mono); }
+.wm-q input::placeholder { color: var(--ink-3); }
+:is(.wm-q, .wm-route, .wm-where) button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: none; color: var(--ink-3); cursor: pointer; }
+:is(.wm-q, .wm-route, .wm-where) button:hover { color: var(--arc); }
+:is(.wm-q, .wm-route, .wm-where) button svg { width: 15px; height: 15px; }
+.wm-find .wm-list { max-height: 280px; overflow-y: auto; padding: 4px 13px; }
+.wm-find .wm-list > button:first-child { border-top: 0; }
+.wm-new { display: flex; gap: 7px; padding: 8px; }
+.wm-new .fld { flex: 1; }
+.wm-route { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 13px; min-height: 42px; font: 400 12.5px/1.4 var(--mono); color: var(--ink-2); }
+.wm-route > svg { width: 15px; height: 15px; color: var(--arc); }
+.wm-route span { flex: 1; }
+.wm-route b { font-weight: 400; color: var(--arc); }
+
+/* Each swatch is a picture of what it turns the ground into. */
+.wm-ground { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.wm-ground button { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink-3); font: 400 11px/1.2 var(--mono); cursor: pointer; text-align: left; }
+.wm-ground i { height: 40px; border: 1px solid var(--line-2); background-size: cover; background-position: center; transition: border-color .14s; }
+.wm-ground [data-g="streets"] i { background-image: url(https://tile.openstreetmap.org/4/11/7.png); filter: invert(1) grayscale(1) brightness(.75); }
+.wm-ground [data-g="lights"] i { background-image: url(https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/2012-01-01/GoogleMapsCompatible_Level8/4/7/11.jpg); }
+.wm-ground [data-g="today"] i { background-image: url(https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/2004-12-01/GoogleMapsCompatible_Level8/4/7/11.jpg); }
+.wm-ground button:hover { color: var(--ink); }
+.wm-ground button[aria-pressed="true"] { color: var(--arc); }
+.wm-ground button[aria-pressed="true"] i { border-color: var(--arc); }
+.wm-ground [data-g="streets"][aria-pressed="true"] i { border-color: #000; outline: 1px solid #000; }
+
+.wm-layers button { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--muted); font: 400 12px/1 var(--mono); cursor: pointer; text-align: left; transition: color .14s; }
+.wm-layers button > svg { width: 14px; height: 14px; }
+.wm-layers button > span { flex: 1; }
+.wm-layers em { font-style: normal; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.wm-layers button:hover { color: var(--ink); }
+.wm-layers button[aria-pressed="true"] { color: var(--ink); }
+.wm-layers button[aria-pressed="true"] > svg, .wm-layers button[aria-pressed="true"] em { color: var(--arc); }
+
+.wm-foot { left: 14px; right: 14px; bottom: 24px; display: flex; align-items: stretch; justify-content: space-between; gap: 8px; pointer-events: none; }
+.wm-foot > * { pointer-events: auto; }
+.wm-clocks { display: flex; padding: 0; }
+.wm-clocks button { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border: 0; background: none; color: var(--ink-3); font: 400 12px/1 var(--mono); cursor: pointer; }
+.wm-clocks button + button { border-left: 1px solid var(--line); }
+.wm-clocks svg { width: 13px; height: 13px; color: var(--ink-2); }
+.wm-clocks [data-dark] svg { color: var(--arc); }
+.wm-clocks b { font: 400 15px/1 var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.wm-clocks button:hover { color: var(--ink); background: var(--arc-4); }
+.wm-where { display: flex; align-items: center; gap: 9px; padding: 0 6px 0 13px; font: 400 12px/1 var(--mono); color: var(--ink-3); white-space: pre; font-variant-numeric: tabular-nums; }
+.wm-where > svg { width: 14px; height: 14px; }
+.wm-credit { right: 14px; bottom: 5px; margin: 0; font: 400 10.5px/1.2 var(--mono); color: var(--muted); }
+.wm-credit a { color: inherit; }
+
+/* A sight on the middle of the map: what the coordinates below are reading. */
+.wm-sight { position: absolute; z-index: 550; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px; pointer-events: none; opacity: .75; }
+.wm-sight::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px dashed rgb(var(--arc-rgb) / .4); animation: wm-turn 40s linear infinite; }
+.wm-sight i { position: absolute; background: var(--arc); }
+.wm-sight i:nth-child(1) { left: 50%; top: -5px; width: 1px; height: 13px; } .wm-sight i:nth-child(2) { left: 50%; bottom: -5px; width: 1px; height: 13px; }
+.wm-sight i:nth-child(3) { top: 50%; left: -5px; height: 1px; width: 13px; } .wm-sight i:nth-child(4) { top: 50%; right: -5px; height: 1px; width: 13px; }
+@keyframes wm-turn { to { transform: rotate(1turn); } }
+
+/* ── what is drawn on it ─────────────────────────────────────────────────── */
+.atlas-quake { stroke: rgb(var(--arc-rgb) / .8); fill: rgb(var(--arc-rgb)); }
+.atlas-quake.big { stroke: #fff; fill: var(--arc); }
+.atlas-night { stroke: rgb(var(--arc-rgb) / .45); stroke-dasharray: 2 5; fill: #000; fill-opacity: .42; }
+[data-ground="lights"] .atlas-night { fill-opacity: 0; }
+.atlas-storm i { display: block; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--arc); border-right-color: transparent; border-left-color: transparent; animation: wm-turn 3s linear infinite reverse; }
+.atlas-bare .atlas-plane { color: rgb(255 255 255 / .8); }
+.atlas-bare .atlas-sat { color: rgb(var(--arc-rgb) / .8); }
+@media (prefers-reduced-motion: reduce) { .wm-sight::before, .atlas-storm i { animation: none; } }
+
+@media (max-width: 1100px) {
+  .wm-clocks button:nth-child(n+4) { display: none; }
+}
+@media (max-width: 860px) {
+  .wm { height: auto; min-height: 100%; overflow: visible; }
+  .wm .atlas-bare { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 12px 90px; }
+  .wm .atlas-bare > .atlas-map { position: relative; inset: auto; height: 54vh; margin: 0 -12px; }
+  .wm-col, .wm-find, .wm-foot, .wm-credit { position: static; inset: auto; width: auto; transform: none; overflow: visible; }
+  .wm-find { order: 1; margin-top: -54px; position: relative; z-index: 600; }
+  .wm-foot { order: 2; flex-direction: column; } .wm-left { order: 3; } .wm-right { order: 4; } .wm-credit { order: 5; }
+  .wm-clocks { overflow-x: auto; } .wm-clocks button { flex: 1; justify-content: center; } .wm-clocks span { display: none; }
+  .wm-clocks button:nth-child(n+4) { display: flex; }
+  .wm-where { height: 42px; justify-content: flex-end; } .wm-where span { flex: 1; }
+  .wm-sight { top: calc(27vh); }
+  .wm-q input { font-size: 16px; }
+  .wm-layers button { height: 40px; }
+}

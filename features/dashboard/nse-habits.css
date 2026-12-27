@@ -4,7 +4,7 @@
 .nse { display: flex; flex-direction: column; gap: 7px; }
 .nse :is(ul, h4), .hbp { list-style: none; margin: 0; padding: 0; }
 .nse .up { color: var(--up); } .nse .down { color: var(--down); }
-.nse h4 { padding-bottom: 3px; font-size: 9px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+.nse h4 { padding-bottom: 3px; font-size: 10.5px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
 .nse-br { display: flex; align-items: center; gap: 8px; }
 .nse-br > div { flex: 1; display: flex; gap: 1px; height: 6px; } .nse-br i { background: var(--ink-4); } .nse-br i.up { background: var(--up); } .nse-br i.down { background: var(--down); }
 .nse-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }

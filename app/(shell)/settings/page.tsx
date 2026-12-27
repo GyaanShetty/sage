@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SettingsView } from "@/features/settings/components/settings-view";
+import { signedOut } from "@/core/ops/pulse";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 
 export const metadata: Metadata = {
@@ -13,9 +14,13 @@ export const dynamic = "force-dynamic";
 async function connections(): Promise<Record<string, string>> {
   const { data } = await db
     .from("Integration")
-    .select("provider, status")
+    .select("provider, status, expiresAt, refreshToken")
     .eq("userId", DEFAULT_USER_ID);
-  return Object.fromEntries((data ?? []).map((r) => [r.provider as string, r.status as string]));
+  const now = new Date();
+  return Object.fromEntries((data ?? []).map((r) => {
+    const row = { provider: r.provider as string, status: r.status as string, expiresAt: (r.expiresAt as string | null) ?? null, renews: !!r.refreshToken };
+    return [row.provider, signedOut(row, now) ? "expired" : "active"];
+  }));
 }
 
 export default async function SettingsPage() {

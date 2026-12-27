@@ -1,24 +1,11 @@
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { trashRow } from "@/core/ops/trash";
 import { getMarkets } from "@/infrastructure/markets";
+import { fetchQuote } from "@/infrastructure/markets/quotes";
+import { rupeeRates } from "@/infrastructure/markets/fx";
+import { book, type Holding, type Mark, type Position, type Totals } from "./book";
 
-export interface Holding {
-  id: string;
-  symbol: string;      // BTC, ETH, AAPL, ^NSEI…
-  kind: "crypto" | "stock";
-  qty: number;
-  avgCost: number;     // per unit, in the price currency
-  thesis?: string | null;
-}
-
-export interface Position extends Holding {
-  price: number | null;
-  value: number | null;
-  cost: number;
-  pnl: number | null;
-  pnlPct: number | null;
-  change24h: number | null;
-}
+export type { Holding, Position, Totals } from "./book";
 
 const H_TYPE = "portfolio.holding";
 
@@ -85,43 +72,19 @@ export async function bulkImport(rows: Partial<Holding>[]): Promise<{ added: num
   return { added, merged };
 }
 
-/** Price a stock symbol via the internal quotes endpoint. */
-async function stockPrices(symbols: string[], origin: string, cookie: string): Promise<Record<string, { price: number; changePct: number }>> {
-  if (!symbols.length) return {};
-  try {
-    const j = await fetch(`${origin}/api/market/quotes?symbols=${encodeURIComponent(symbols.join(","))}`, { headers: { cookie } })
-      .then((r) => r.json());
-    const out: Record<string, { price: number; changePct: number }> = {};
-    for (const q of (j.data ?? []) as { symbol: string; price: number; changePct: number }[]) out[q.symbol.toUpperCase()] = { price: q.price, changePct: q.changePct };
-    return out;
-  } catch { return {}; }
-}
-
-/** Live positions with P&L. `origin`/`cookie` let us reach the quotes route for stocks. */
-export async function getPositions(origin: string, cookie: string): Promise<{ positions: Position[]; totals: { value: number; cost: number; pnl: number; pnlPct: number } }> {
+/** Every holding with its live price, and the total in rupees. */
+export async function getPositions(): Promise<{ positions: Position[]; totals: Totals }> {
   const holdings = await listHoldings();
-  const coins = await getMarkets().catch(() => null);
-  const coinMap: Record<string, { price: number; change24h: number }> = {};
-  for (const c of coins ?? []) coinMap[c.symbol.toUpperCase()] = { price: c.price, change24h: c.change24h };
+  const shares = [...new Set(holdings.filter((h) => h.kind === "stock").map((h) => h.symbol.toUpperCase()))];
+  const [coins, quotes, rates] = await Promise.all([
+    holdings.some((h) => h.kind === "crypto") ? getMarkets().catch(() => null) : null,
+    Promise.all(shares.map((s) => fetchQuote(s))),
+    rupeeRates(),
+  ]);
 
-  const stockSyms = holdings.filter((h) => h.kind === "stock").map((h) => h.symbol);
-  const stocks = await stockPrices(stockSyms, origin, cookie);
-
-  const positions: Position[] = holdings.map((h) => {
-    const q = h.kind === "crypto" ? coinMap[h.symbol.toUpperCase()] : undefined;
-    const s = h.kind === "stock" ? stocks[h.symbol.toUpperCase()] : undefined;
-    const price = q?.price ?? s?.price ?? null;
-    const change24h = q?.change24h ?? s?.changePct ?? null;
-    const cost = h.qty * h.avgCost;
-    const value = price != null ? h.qty * price : null;
-    const pnl = value != null ? value - cost : null;
-    const pnlPct = pnl != null && cost > 0 ? (pnl / cost) * 100 : null;
-    return { ...h, price, value, cost, pnl, pnlPct, change24h };
-  });
-
-  const value = positions.reduce((a, p) => a + (p.value ?? 0), 0);
-  const cost = positions.reduce((a, p) => a + p.cost, 0);
-  const pnl = value - cost;
-  const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
-  return { positions, totals: { value, cost, pnl, pnlPct } };
+  const marks = new Map<string, Mark>();
+  for (const c of coins ?? []) marks.set(`crypto:${c.symbol.toUpperCase()}`, { price: c.price, changePct: c.change24h, currency: "USD" });
+  // Keyed by what was asked for: the feed can answer under a different spelling.
+  quotes.forEach((q, i) => { if (q) marks.set(`stock:${shares[i]}`, { price: q.price, changePct: q.changePct, currency: q.currency }); });
+  return book(holdings, marks, rates);
 }

@@ -16,7 +16,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, X, Sparkles } from "lucide-react";
+import { X, Sparkles } from "lucide-react";
 import "./intel.css";
 
 interface Profile {
@@ -59,7 +59,7 @@ function Chart({ s }: { s: Series }) {
   return (
     <div className="sd-chart">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-        <polyline points={path} fill="none" stroke={up ? "#a1a1a1" : "#929292"} strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
+        <polyline points={path} fill="none" stroke={up ? "var(--up)" : "var(--down)"} strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
       </svg>
       <span className="sd-ax hi">{money(high, s.currency)}</span>
       <span className="sd-ax lo">{money(low, s.currency)}</span>
@@ -200,7 +200,7 @@ export function SymbolDrawer({ symbol, onClose }: { symbol: string; onClose: () 
         <div className="sd-why">
           {!why && (
             <button className="mk-btn" onClick={explain} disabled={whyBusy}>
-              {whyBusy ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />} WHY IS IT MOVING
+              {whyBusy ? <i className="spin-b" /> : <Sparkles className="size-3" />} Why is it moving
             </button>
           )}
           {why && <div className="mk-prose">{why.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>}

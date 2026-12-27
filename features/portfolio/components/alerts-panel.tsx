@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BellRing, Plus, Trash2, FlaskConical, Loader2 } from "lucide-react";
+import { Plus, Trash2, FlaskConical } from "lucide-react";
+import { Box } from "@/components/page";
+import { Metric } from "./metric";
+import { priced, rupees } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { asArray } from "@/lib/as-array";
 
@@ -10,12 +13,11 @@ interface Alert {
   value: number; enabled: boolean; description: string;
 }
 interface WhatIf {
-  symbol: string; amount: number; units: number; entryPrice: number; entryDay: string;
+  symbol: string; amount: number; units: number | null; currency: string; entryPrice: number; entryDay: string;
   exitPrice: number; exitDay: string; finalValue: number; pnl: number; pnlPct: number;
   maxDrawdownPct: number; peakValue: number; peakDay: string;
 }
 
-const money = (n: number) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
 
 /** Price alerts plus a "what if I'd bought" back-test, side by side. */
 export function AlertsPanel() {
@@ -65,70 +67,58 @@ export function AlertsPanel() {
   };
 
   return (
-    <div className="pp-grid2">
-      <div className="pp-card">
-        <div className="pp-head"><BellRing className="size-3.5" /><h3>PRICE ALERTS</h3><span className="pp-line" /></div>
+    <>
+      <Box title="Tell me when" className="bk-w6">
         <div className="pp-form">
-          <input placeholder="Symbol" value={a.symbol} onChange={(e) => setA({ ...a, symbol: e.target.value })} style={{ textTransform: "uppercase" }} />
+          <input placeholder="Symbol" value={a.symbol} onChange={(e) => setA({ ...a, symbol: e.target.value })} />
           <select value={a.kind} onChange={(e) => setA({ ...a, kind: e.target.value })}><option value="crypto">Crypto</option><option value="stock">Stock</option></select>
           <select value={a.condition} onChange={(e) => setA({ ...a, condition: e.target.value })}>
             <option value="above">rises above</option><option value="below">falls below</option>
             <option value="pct_up">gains %/day</option><option value="pct_down">drops %/day</option>
           </select>
           <input type="number" placeholder="Value" value={a.value} onChange={(e) => setA({ ...a, value: e.target.value })} onKeyDown={(e) => e.key === "Enter" && add()} />
-          <button onClick={add} disabled={busy} className="cc-btn cc-scan"><Plus className="size-3.5" /> Add</button>
+          <button onClick={add} disabled={busy} className="act go"><Plus className="size-3.5" /> Add</button>
         </div>
         <div className="pp-rows">
           {alerts.map((x) => (
             <div key={x.id} className="pp-row">
-              <button onClick={() => toggle(x)} className={cn("pp-toggle", x.enabled && "on")} title={x.enabled ? "Disable" : "Enable"}><i /></button>
+              <button onClick={() => toggle(x)} className={cn("pp-toggle", x.enabled && "on")} role="switch" aria-checked={x.enabled} aria-label={x.description}><i /></button>
               <span className="pp-rsym" style={{ flex: 1 }}>{x.description}</span>
-              <button onClick={() => del(x.id)} className="cc-del"><Trash2 className="size-3.5" /></button>
+              <button onClick={() => del(x.id)} className="bk-x" aria-label="Remove" title="Remove"><Trash2 className="size-3.5" /></button>
             </div>
           ))}
-          {!alerts.length && <p className="pp-dim">No alerts. SAGE checks these on the cron tick and pushes when one trips.</p>}
+          {!alerts.length && <p className="pp-dim">Nothing watched. A price that crosses a line you set here arrives as a notification.</p>}
         </div>
-      </div>
+      </Box>
 
-      <div className="pp-card">
-        <div className="pp-head"><FlaskConical className="size-3.5" /><h3>WHAT IF I&rsquo;D BOUGHT</h3><span className="pp-line" /></div>
+      <Box title="What if I had bought" className="bk-w6">
         <div className="pp-form">
-          <input placeholder="Symbol" value={w.symbol} onChange={(e) => setW({ ...w, symbol: e.target.value })} style={{ textTransform: "uppercase" }} />
-          <input type="number" placeholder="Amount $" value={w.amount} onChange={(e) => setW({ ...w, amount: e.target.value })} />
+          <input placeholder="Symbol" value={w.symbol} onChange={(e) => setW({ ...w, symbol: e.target.value })} />
+          <input type="number" placeholder="Amount in rupees" value={w.amount} onChange={(e) => setW({ ...w, amount: e.target.value })} />
           <select value={w.range} onChange={(e) => setW({ ...w, range: e.target.value })}>
             {["1mo", "3mo", "6mo", "1y", "2y", "5y"].map((r) => <option key={r} value={r}>{r} ago</option>)}
           </select>
-          <button onClick={runWhatIf} disabled={wBusy || !w.symbol.trim()} className="cc-btn cc-scan">
-            {wBusy ? <Loader2 className="size-3.5 animate-spin" /> : <FlaskConical className="size-3.5" />} Run
+          <button onClick={runWhatIf} disabled={wBusy || !w.symbol.trim()} className="act go">
+            {wBusy ? <i className="spin-b" /> : <FlaskConical className="size-3.5" />} Run
           </button>
         </div>
         {wErr && <p className="pp-dim">{wErr}</p>}
         {wi && (
           <>
             <div className="pp-metrics">
-              <Metric k="WORTH NOW" v={money(wi.finalValue)} sub={`from ${money(wi.amount)}`} />
-              <Metric k="P&L" v={`${wi.pnl >= 0 ? "+" : ""}${wi.pnlPct.toFixed(1)}%`} sub={money(wi.pnl)} tone={wi.pnl < 0 ? "warn" : undefined} />
-              <Metric k="PEAK" v={money(wi.peakValue)} sub={wi.peakDay} />
-              <Metric k="WORST DIP" v={`${wi.maxDrawdownPct.toFixed(1)}%`} sub="along the way" tone={wi.maxDrawdownPct < -25 ? "warn" : undefined} />
+              <Metric k="Worth now" v={rupees(wi.finalValue)} sub={`from ${rupees(wi.amount)}`} />
+              <Metric k="Gain" v={`${wi.pnl >= 0 ? "+" : ""}${wi.pnlPct.toFixed(1)}%`} sub={rupees(wi.pnl)} tone={wi.pnl < 0 ? "warn" : undefined} />
+              <Metric k="At its best" v={rupees(wi.peakValue)} sub={wi.peakDay} />
+              <Metric k="Worst dip" v={`${wi.maxDrawdownPct.toFixed(1)}%`} sub="along the way" tone={wi.maxDrawdownPct < -25 ? "warn" : undefined} />
             </div>
-            <p className="pp-dim" style={{ marginTop: 10 }}>
-              {wi.units.toFixed(4)} units at {wi.entryPrice.toFixed(2)} on {wi.entryDay}, now {wi.exitPrice.toFixed(2)}.
+            <p className="pp-dim">
+              {wi.units == null ? "Bought" : `${wi.units.toFixed(wi.units < 10 ? 4 : 1)} of them`} at {priced(wi.entryPrice, wi.currency)} on {wi.entryDay}, now {priced(wi.exitPrice, wi.currency)}.
               Ignores fees, taxes and dividends.
             </p>
           </>
         )}
-        {!wi && !wErr && !wBusy && <p className="pp-dim">Price a hypothetical against real history.</p>}
-      </div>
-    </div>
-  );
-}
-
-function Metric({ k, v, sub, tone }: { k: string; v: string; sub: string; tone?: "warn" }) {
-  return (
-    <div className={cn("pp-metric", tone)}>
-      <span className="pp-mk">{k}</span>
-      <span className="pp-mv">{v}</span>
-      <span className="pp-ms">{sub}</span>
-    </div>
+        {!wi && !wErr && !wBusy && <p className="pp-dim">Any symbol, any amount, priced against what really happened.</p>}
+      </Box>
+    </>
   );
 }

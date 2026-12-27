@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
-import { addTrade, deleteTrade, listTrades, realizeFifo, listIncome, addIncome, deleteIncome, taxReport, financialYear, type Trade } from "@/core/portfolio/trades";
+import { rupeeRates } from "@/infrastructure/markets/fx";
+import { addTrade, deleteTrade, listTrades, inRupees, realizeFifo, listIncome, addIncome, deleteIncome, taxReport, financialYear, type Trade } from "@/core/portfolio/trades";
 
 export const dynamic = "force-dynamic";
 
 /** Trade log + realized P&L + income + capital-gains report. */
 export async function GET(req: Request) {
   const fy = new URL(req.url).searchParams.get("fy") ?? financialYear(new Date());
-  const [trades, income] = await Promise.all([listTrades(), listIncome()]);
-  const realized = realizeFifo(trades);
+  const [trades, income, rates] = await Promise.all([listTrades(), listIncome(), rupeeRates()]);
+  const { trades: same, skipped } = inRupees(trades, rates);
+  const realized = realizeFifo(same);
   const report = taxReport(realized, income, fy);
 
   // every FY that has activity, newest first — for the report's year picker
@@ -20,7 +22,7 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     ok: true,
-    data: { trades, income, realized, realizedTotal, incomeTotal, report, years },
+    data: { trades, income, realized, realizedTotal, incomeTotal, report, years, skipped },
   });
 }
 

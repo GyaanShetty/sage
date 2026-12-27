@@ -15,10 +15,12 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { Pane, Row, Stat, Empty } from "@/components/pane";
 import { TileGuard } from "@/components/tile-guard";
-import { Acquiring } from "@/components/ui/acquiring";
-import { Area, BarRows, Diverging, Donut, Gauge, Heat, Histogram, Radial, Stack } from "@/components/instruments";
+import { Area, BarRows, Diverging, Donut, Gauge, Heat, Histogram, Radial } from "@/components/instruments";
 import { asArray } from "@/lib/as-array";
 import { lastDays } from "@/lib/config";
 import {
@@ -38,7 +40,7 @@ interface Exam { id: string; subject: string; at: string; doneAt?: string | null
    shared ramp prevents. */
 const TONE_VAR: Record<string, string> = TONE_CSS;
 
-const hours = (min: number) => (min >= 60 ? `${(min / 60).toFixed(1)}H` : `${Math.round(min)}M`);
+const hours = (min: number) => (min >= 60 ? `${(min / 60).toFixed(1)}h` : `${Math.round(min)}m`);
 const pct = (f: number) => `${Math.round(f * 100)}%`;
 
 export function StudyView() {
@@ -83,59 +85,66 @@ export function StudyView() {
   const days30 = useMemo(() => lastDays(30), []);
   const days84 = useMemo(() => lastDays(84), []);
 
-  if (subjects === null) return <div className="wall"><Acquiring label="SUBJECTS" /></div>;
+  const current = subjects?.find((s) => s.id === tab);
+  const week = weeklyActual(sessions);
+  const soon = exams.filter((e) => !e.doneAt && new Date(e.at).getTime() > Date.now()).sort((a, b) => a.at.localeCompare(b.at))[0];
 
-  const current = subjects.find((s) => s.id === tab);
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    const v = name.trim();
+    if (v) { void post({ name: v }); setName(""); }
+    setAdding(false);
+  };
+  /* A field on the page rather than window.prompt: an installed app can
+     suppress a browser dialog outright, and then adding does nothing. */
+  const form = (
+    <form className="sv-new" onSubmit={add}>
+      <input className="fld" autoFocus={adding} value={name} onChange={(e) => setName(e.target.value)}
+        placeholder="Subject name" aria-label="New subject name"
+        onKeyDown={(e) => { if (e.key === "Escape") { setAdding(false); setName(""); } }}
+        onBlur={() => { if (!name.trim()) setAdding(false); }} />
+      <button className="act go" disabled={busy || !name.trim()}><Plus aria-hidden /> Add</button>
+    </form>
+  );
 
   return (
-    <div className="wall-shell study">
-      <div className="wall-tabs">
-        <button className={tab === "all" ? "on" : ""} onClick={() => setTab("all")}>
-          <em>0</em> ALL SUBJECTS
-        </button>
-        {subjects.map((s, i) => (
-          <button key={s.id} className={tab === s.id ? "on" : ""} onClick={() => setTab(s.id)}
-            style={{ ["--c" as string]: TONE_VAR[s.tone] ?? "var(--signal)" }}>
-            <em>{i + 1}</em> {s.name.toUpperCase()}
-          </button>
-        ))}
-        {/* An inline field, not window.prompt — a browser dialog in the
-            middle of a terminal is jarring, and in an installed PWA it can be
-            suppressed outright, which makes the only way to add a subject
-            silently do nothing. */}
-        {adding ? (
-          <form
-            className="wall-tab-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const v = name.trim();
-              if (v) { void post({ name: v }); setName(""); }
-              setAdding(false);
-            }}
-          >
-            <input
-              autoFocus value={name} onChange={(e) => setName(e.target.value)}
-              placeholder="SUBJECT NAME" aria-label="New subject name"
-              onKeyDown={(e) => { if (e.key === "Escape") { setAdding(false); setName(""); } }}
-              onBlur={() => { if (!name.trim()) setAdding(false); }}
-            />
-          </form>
-        ) : (
-          <button className="wall-tab-add" onClick={() => setAdding(true)}>+ SUBJECT</button>
-        )}
-      </div>
+    <div className="pg study">
+      <PageHead
+        title={subjects === null ? "Opening your subjects" : !subjects.length ? "Nothing being tracked yet"
+          : current ? `${current.name}, ${pct(completion(current))} done` : week > 0 ? `${hours(week)} a week across ${subjects.length} ${subjects.length === 1 ? "subject" : "subjects"}` : `${subjects.length} ${subjects.length === 1 ? "subject" : "subjects"}, nothing logged lately`}
+        facts={[
+          soon && `${soon.subject} exam in ${Math.ceil((new Date(soon.at).getTime() - Date.now()) / 86_400_000)} days`,
+          sessions.length > 0 && `${sessions.length} sessions in four months`,
+        ]}
+      >
+        {(subjects?.length ?? 0) > 0 && (adding ? form : <button className="act" onClick={() => setAdding(true)}><Plus aria-hidden /> Add a subject</button>)}
+      </PageHead>
 
-      {tab === "all"
-        ? <Overview subjects={subjects} sessions={sessions} exams={exams} days30={days30} days84={days84} />
-        : current
-          ? <SubjectWall
-              subject={current}
-              sessions={sessions.filter((x) => x.subjectId === current.id)}
-              exam={exams.find((e) => e.id === current.examId) ?? null}
-              exams={exams}
-              days30={days30} days84={days84} post={post} busy={busy}
-            />
-          : null}
+      {subjects && subjects.length > 0 && (
+        <div className="pick sv-pick" role="group" aria-label="Subject">
+          <button aria-pressed={!current} onClick={() => setTab("all")}>All of them</button>
+          {subjects.map((s) => (
+            <button key={s.id} aria-pressed={tab === s.id} onClick={() => setTab(s.id)}>
+              <i style={{ background: TONE_VAR[s.tone] ?? "var(--signal)" }} /> {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {subjects?.length === 0 && (
+        <Standby title="Add your first subject" actions={form}>
+          Each one gets its syllabus, its timetable and the hours that went in, so what is finished and what was only sat through stay two different numbers.
+        </Standby>
+      )}
+      {subjects && subjects.length > 0 && (current
+        ? <SubjectWall
+            subject={current}
+            sessions={sessions.filter((x) => x.subjectId === current.id)}
+            exam={exams.find((e) => e.id === current.examId) ?? null}
+            exams={exams}
+            days30={days30} days84={days84} post={post} busy={busy}
+          />
+        : <Overview subjects={subjects} sessions={sessions} exams={exams} days30={days30} days84={days84} />)}
     </div>
   );
 }
@@ -145,14 +154,6 @@ export function StudyView() {
 function Overview({
   subjects, sessions, exams, days30, days84,
 }: { subjects: Subject[]; sessions: Session[]; exams: Exam[]; days30: string[]; days84: string[] }) {
-  if (!subjects.length) {
-    return (
-      <div className="wall">
-        <Empty reason="No subjects yet — add one to start tracking units, time and schedule" action="Add a subject" />
-      </div>
-    );
-  }
-
   const per = subjects.map((s) => {
     const mine = sessions.filter((x) => x.subjectId === s.id);
     const exam = exams.find((e) => e.id === s.examId) ?? null;
@@ -171,25 +172,24 @@ function Overview({
   const heat = minutesByDay(sessions, days84);
 
   return (
-    <div className="wall">
-      <div className="wall-pack">
-        <div className="t-3x2"><TileGuard name="TOTAL"><Pane n={1} title="The term so far" status={`${subjects.length} SUBJECTS`} live>
+    <div className="sv-pack">
+        <div className="t-3x2"><TileGuard name="TOTAL"><Pane n={1} title="The term so far" status={`${subjects.length} subjects`} live>
           <div className="km">
-            <Stat v={hours(totalMin)} k="LOGGED" />
-            <Stat v={pct(per.reduce((n, p) => n + p.done, 0) / per.length)} k="SYLLABUS" />
-            <Stat v={hours(per.reduce((n, p) => n + p.weekly, 0))} k="PER WEEK" />
+            <Stat v={hours(totalMin)} k="logged" />
+            <Stat v={pct(per.reduce((n, p) => n + p.done, 0) / per.length)} k="syllabus" />
+            <Stat v={hours(per.reduce((n, p) => n + p.weekly, 0))} k="a week" />
           </div>
         </Pane></TileGuard></div>
 
-        <div className="t-3x2"><TileGuard name="SHARE"><Pane n={2} title="Where the time goes" status="BY SUBJECT">
+        <div className="t-3x2"><TileGuard name="SHARE"><Pane n={2} title="Where the time goes" status="by subject">
           <Donut slices={per.map((p) => ({ label: p.subject.name, value: p.minutes }))} />
         </Pane></TileGuard></div>
 
-        <div className="t-3x2"><TileGuard name="COMPLETION"><Pane n={3} title="Syllabus done" status="WEIGHTED">
-          <Radial data={per.map((p) => p.done)} labels={per.map((p) => p.subject.name.slice(0, 6).toUpperCase())} />
+        <div className="t-3x2"><TileGuard name="COMPLETION"><Pane n={3} title="Syllabus done" status="weighted">
+          <Radial data={per.map((p) => p.done)} labels={per.map((p) => p.subject.name.slice(0, 8))} />
         </Pane></TileGuard></div>
 
-        <div className="t-3x2"><TileGuard name="PACE"><Pane n={4} title="Ahead or behind" status="VS THE CLOCK"
+        <div className="t-3x2"><TileGuard name="PACE"><Pane n={4} title="Ahead or behind" status="against the clock"
           alert={per.some((p) => (p.drift ?? 0) < -0.2) ? "signal" : undefined}>
           {per.some((p) => p.drift !== null)
             ? <Diverging rows={per.filter((p) => p.drift !== null)
@@ -197,28 +197,19 @@ function Overview({
             : <Empty reason="Pace needs an exam date and a syllabus" />}
         </Pane></TileGuard></div>
 
-        <div className="t-6x2"><TileGuard name="DAILY"><Pane n={5} title="Minutes a day" status="30 DAYS" live>
+        <div className="sv-wide"><TileGuard name="DAILY"><Pane n={5} title="Minutes a day" status="30 days" live>
           {sessions.length
             ? <Area data={allMinutes} height={70} />
-            : <Empty reason="Nothing logged in the last 30 days — open a subject tab to log time" />}
+            : <Empty reason="Nothing logged in the last 30 days" />}
         </Pane></TileGuard></div>
 
-        <div className="t-6x2"><TileGuard name="HEAT"><Pane n={6} title="Study heat" status="12 WEEKS">
+        <div className="t-4x2"><TileGuard name="HEAT"><Pane n={6} title="Study heat" status="12 weeks">
           {sessions.length
             ? <Heat days={heat} weeks={12} />
-            : <Empty reason="No study logged in the last 12 weeks — open a subject tab to log time" />}
+            : <Empty reason="No study logged in the last 12 weeks" />}
         </Pane></TileGuard></div>
 
-        <div className="t-4x2"><TileGuard name="BALANCE"><Pane n={7} title="Balance" status="MINUTES">
-          <Stack parts={per.map((p) => ({ label: p.subject.name, value: p.minutes, tone: TONE_VAR[p.subject.tone] }))} height={14} />
-          <div className="st-legend">
-            {per.map((p) => (
-              <span key={p.subject.id}><i style={{ background: TONE_VAR[p.subject.tone] }} />{p.subject.name} · {hours(p.minutes)}</span>
-            ))}
-          </div>
-        </Pane></TileGuard></div>
-
-        <div className="t-4x2"><TileGuard name="TARGET"><Pane n={8} title="Planned against actual" status="HOURS / WEEK">
+        <div className="t-4x2"><TileGuard name="TARGET"><Pane n={8} title="Planned against actual" status="hours a week">
           <BarRows rows={per.map((p) => ({
             label: p.subject.name.slice(0, 14),
             value: Math.round(p.weekly / 60),
@@ -227,27 +218,19 @@ function Overview({
           }))} />
         </Pane></TileGuard></div>
 
-        <div className="t-4x2"><TileGuard name="WEEKDAY"><Pane n={9} title="Which days" status="ALL SUBJECTS">
+        <div className="t-4x2"><TileGuard name="WEEKDAY"><Pane n={9} title="Which days" status="all subjects">
           <Radial data={minutesByWeekday(sessions)} labels={[...WEEKDAYS]} />
         </Pane></TileGuard></div>
 
-        <div className="t-6x2"><TileGuard name="LENGTHS"><Pane n={10} title="Session lengths" status={`${sessions.length} SESSIONS`}>
+        <div className="t-4x2"><TileGuard name="LENGTHS"><Pane n={10} title="Session lengths" status={`${sessions.length} sessions`}>
           {sessions.length
             ? <Histogram values={sessions.map((s) => s.minutes)} height={70} />
             : <Empty reason="No sessions logged yet" />}
         </Pane></TileGuard></div>
 
-        <div className="t-6x2"><TileGuard name="CUMULATIVE"><Pane n={11} title="Hours, cumulative" status="30 DAYS">
-          {/* The shape of a term: flat stretches are the weeks that got away. */}
-          {sessions.length
-            ? <Area data={allMinutes.reduce<number[]>((acc, v) => [...acc, (acc[acc.length - 1] ?? 0) + v], [])}
-                height={70} baseline={false} />
-            : <Empty reason="The curve starts with your first logged session — open a subject tab to log time" />}
-        </Pane></TileGuard></div>
-
-        <div className="t-12x2"><TileGuard name="TABLE"><Pane n={12} title="Every subject" status={`${subjects.length} TRACKED`}>
+        <div className="sv-wide"><TileGuard name="TABLE"><Pane n={12} title="Every subject" status={`${subjects.length} tracked`}>
           <div className="sv-table">
-            <div className="sv-th"><span>SUBJECT</span><span>UNITS</span><span>DONE</span><span>LOGGED</span><span>PER WK</span><span>TARGET</span><span>PACE</span><span>EXAM</span></div>
+            <div className="sv-th"><span>Subject</span><span>Units</span><span>Done</span><span>Logged</span><span>A week</span><span>Target</span><span>Pace</span><span>Exam</span></div>
             {per.map((p) => {
               const exam = exams.find((e) => e.id === p.subject.examId);
               const d = exam ? Math.ceil((new Date(exam.at).getTime() - Date.now()) / 86_400_000) : null;
@@ -258,17 +241,24 @@ function Overview({
                   <span>{pct(p.done)}</span>
                   <span>{hours(p.minutes)}</span>
                   <span>{hours(p.weekly)}</span>
-                  <span>{p.subject.targetHoursPerWeek}H</span>
+                  <span>{p.subject.targetHoursPerWeek}h</span>
                   <span className={p.drift === null ? "" : p.drift >= 0 ? "up" : "down"}>
                     {p.drift === null ? "—" : `${p.drift >= 0 ? "+" : ""}${Math.round(p.drift * 100)}%`}
                   </span>
-                  <span>{d === null ? "—" : `${d}D`}</span>
+                  <span>{d === null ? "—" : `${d}d`}</span>
                 </div>
               );
             })}
           </div>
         </Pane></TileGuard></div>
-      </div>
+
+        <div className="t-4x2"><TileGuard name="CUMULATIVE"><Pane n={11} title="Hours, cumulative" status="30 days">
+          {/* The shape of a term: flat stretches are the weeks that got away. */}
+          {sessions.length
+            ? <Area data={allMinutes.reduce<number[]>((acc, v) => [...acc, (acc[acc.length - 1] ?? 0) + v], [])}
+                height={70} baseline={false} />
+            : <Empty reason="The curve starts with your first logged session" />}
+        </Pane></TileGuard></div>
     </div>
   );
 }
@@ -297,15 +287,14 @@ function SubjectWall({
   const cumulative = daily.reduce<number[]>((acc, v) => [...acc, (acc[acc.length - 1] ?? 0) + v], []);
 
   return (
-    <div className="wall">
-      <div className="wall-pack">
-        <div className="t-3x4"><TileGuard name="PROGRESS"><Pane n={1} title={subject.name} status={subject.code ?? "SYLLABUS"} live>
+    <div className="sv-pack">
+        <div className="t-3x4"><TileGuard name="PROGRESS"><Pane n={1} title={subject.name} status={subject.code ?? "syllabus"} live>
           <div className="sv-hero">
-            <Gauge value={Math.round(done * 100)} max={100} label="DONE" unit="%" tone={tone} size={104} />
+            <Gauge value={Math.round(done * 100)} max={100} label="done" unit="%" tone={tone} size={104} />
             <div className="sv-hero-side">
-              <Stat v={`${subject.units.filter((u) => u.doneAt).length}/${subject.units.length}`} k="UNITS" />
-              <Stat v={hours(totalMin)} k="LOGGED" />
-              {examDays !== null && <Stat v={`${Math.max(0, examDays)}D`} k="TO EXAM" tone={examDays <= 7 ? "down" : undefined} />}
+              <Stat v={`${subject.units.filter((u) => u.doneAt).length}/${subject.units.length}`} k="units" />
+              <Stat v={hours(totalMin)} k="logged" />
+              {examDays !== null && <Stat v={`${Math.max(0, examDays)}d`} k="to the exam" tone={examDays <= 7 ? "down" : undefined} />}
             </div>
           </div>
         </Pane></TileGuard></div>
@@ -316,14 +305,14 @@ function SubjectWall({
           <UnitEditor subject={subject} tone={tone} post={post} busy={busy} />
         </Pane></TileGuard></div>
 
-        <div className="t-3x4"><TileGuard name="WHERE"><Pane n={3} title="Time per unit" status="MINUTES">
+        <div className="t-3x4"><TileGuard name="WHERE"><Pane n={3} title="Time per unit" status="minutes">
           {byUnit.some((r) => r.minutes > 0)
             ? <BarRows rows={byUnit.map((r) => ({ label: r.unit.name.slice(0, 14), value: r.minutes, tone: r.unit.doneAt ? "ok" : "warm" }))} />
             : <Empty reason="No sessions logged against a unit yet" />}
         </Pane></TileGuard></div>
 
         <div className="t-3x4"><TileGuard name="SCHEDULE"><Pane
-          n={4} title="Timetable" status={`${(scheduledMinutes(subject) / 60).toFixed(1)}H/WK`}
+          n={4} title="Timetable" status={`${(scheduledMinutes(subject) / 60).toFixed(1)}h a week`}
         >
           <SlotAdd subjectId={subject.id} post={post} busy={busy} />
           {subject.slots.length === 0
@@ -337,7 +326,7 @@ function SubjectWall({
                     <Row key={s.id}
                       k={`${WEEKDAYS[s.weekday]} ${clockOf(s.startMin)}`}
                       v={<>
-                        {s.minutes}M
+                        {s.minutes}m
                         <button className="sv-x" disabled={busy}
                           onClick={() => void post({ action: "slot.remove", subjectId: subject.id, slotId: s.id })}>×</button>
                       </>}
@@ -354,7 +343,7 @@ function SubjectWall({
                     const d = j?.data;
                     window.dispatchEvent(new CustomEvent("sage:toast", {
                       detail: {
-                        title: "STUDY → TASKS",
+                        title: "Filed as tasks",
                         body: d?.created
                           ? `${d.created} filed${d.skipped ? `, ${d.skipped} already there` : ""}`
                           : d?.skipped
@@ -364,11 +353,11 @@ function SubjectWall({
                     }));
                   }}
                 >
-                  FILE TODAY&apos;S SLOTS AS TASKS →
+                  File today&apos;s slots as tasks
                 </button>
                 {next && (
                   <div className="sv-next">
-                    NEXT · {WEEKDAYS[next.slot.weekday]} {clockOf(next.slot.startMin)} —{" "}
+                    Next is {WEEKDAYS[next.slot.weekday]} {clockOf(next.slot.startMin)},{" "}
                     {next.inMinutes < 60 ? `in ${next.inMinutes}m` : `in ${Math.round(next.inMinutes / 60)}h`}
                   </div>
                 )}
@@ -376,31 +365,31 @@ function SubjectWall({
             )}
         </Pane></TileGuard></div>
 
-        <div className="t-6x2"><TileGuard name="DAILY"><Pane n={5} title="Minutes a day" status="30 DAYS" live>
+        <div className="t-6x2"><TileGuard name="DAILY"><Pane n={5} title="Minutes a day" status="30 days" live>
           {sessions.length
             ? <Area data={daily} height={72} tone={tone} />
             : <Empty reason={`Nothing logged against ${subject.name} yet`} action="Log a session" href="#study-log" />}
         </Pane></TileGuard></div>
 
-        <div className="t-6x2"><TileGuard name="CUMULATIVE"><Pane n={6} title="Hours, cumulative" status="30 DAYS">
+        <div className="t-6x2"><TileGuard name="CUMULATIVE"><Pane n={6} title="Hours, cumulative" status="30 days">
           {sessions.length
             ? <Area data={cumulative} height={72} tone={tone} baseline={false} />
             : <Empty reason="The curve starts with your first logged session" action="Log a session" href="#study-log" />}
         </Pane></TileGuard></div>
 
-        <div className="t-4x2"><TileGuard name="PACE"><Pane n={7} title="Against the clock" status={exam ? "VS EXAM" : "NO EXAM SET"}
+        <div className="t-4x2"><TileGuard name="PACE"><Pane n={7} title="Against the clock" status={exam ? "against the exam" : "no exam set"}
           alert={drift !== null && drift < -0.2 ? "signal" : undefined}>
           {drift === null
             ? <Empty reason="Pace needs both an exam date and units to measure" />
             : (() => {
               /*
                * The word comes from the number shown, not the number behind
-               * it. A drift of -0.4% rounds to 0% and was labelled BEHIND —
-               * "0% BEHIND" is a reading that argues with itself, and on the
+               * it. A drift of -0.4% rounds to 0% and was labelled behind:
+               * "0% behind" is a reading that argues with itself, and on the
                * day you set an exam it is the first thing the pane says.
                */
               const shown = Math.round(drift * 100);
-              const word = shown === 0 ? "ON TRACK" : shown > 0 ? "AHEAD" : "BEHIND";
+              const word = shown === 0 ? "on track" : shown > 0 ? "ahead" : "behind";
               return (
                 <>
                   <Stat
@@ -408,25 +397,25 @@ function SubjectWall({
                     k={word}
                     tone={shown === 0 ? undefined : shown > 0 ? "up" : "down"}
                   />
-                  <Diverging rows={[{ label: "SYLLABUS", value: shown }]} />
+                  <Diverging rows={[{ label: "syllabus", value: shown }]} />
                 </>
               );
             })()}
         </Pane></TileGuard></div>
 
-        <div className="t-4x2"><TileGuard name="TARGET"><Pane n={8} title="This week" status={`TARGET ${subject.targetHoursPerWeek}H`}>
-          <Gauge value={Math.round(weekly / 60)} max={Math.max(1, subject.targetHoursPerWeek)} label="PER WEEK" unit="H" tone={tone} />
+        <div className="t-4x2"><TileGuard name="TARGET"><Pane n={8} title="This week" status={`target ${subject.targetHoursPerWeek}h`}>
+          <Gauge value={Math.round(weekly / 60)} max={Math.max(1, subject.targetHoursPerWeek)} label="a week" unit="h" tone={tone} />
         </Pane></TileGuard></div>
 
-        <div className="t-4x2"><TileGuard name="WEEKDAY"><Pane n={9} title="Which days" status="ALL TIME">
+        <div className="t-4x2"><TileGuard name="WEEKDAY"><Pane n={9} title="Which days" status="all time">
           <Radial data={minutesByWeekday(sessions)} labels={[...WEEKDAYS]} tone={tone} />
         </Pane></TileGuard></div>
 
-        <div className="t-6x2"><TileGuard name="HEAT"><Pane n={10} title="Study heat" status="12 WEEKS">
+        <div className="t-6x2"><TileGuard name="HEAT"><Pane n={10} title="Study heat" status="12 weeks">
           <Heat days={minutesByDay(sessions, days84)} weeks={12} tone={tone} />
         </Pane></TileGuard></div>
 
-        <div className="t-6x2"><TileGuard name="LENGTHS"><Pane n={11} title="Session lengths" status={`${sessions.length} SESSIONS`}>
+        <div className="t-6x2"><TileGuard name="LENGTHS"><Pane n={11} title="Session lengths" status={`${sessions.length} sessions`}>
           {sessions.length
             ? <Histogram values={sessions.map((s) => s.minutes)} height={72} />
             : <Empty reason="No sessions logged yet" />}
@@ -443,18 +432,18 @@ function SubjectWall({
           <QuickLog subject={subject} post={post} busy={busy} />
           <div className="sv-log">
             {sessions.length === 0
-              ? <p className="sv-hint">Nothing logged yet — SAGE can take these by voice too: &ldquo;I did an hour of {subject.name} on paging&rdquo;.</p>
+              ? <p className="sv-hint">Nothing logged yet. You can say it too: &ldquo;I did an hour of {subject.name} on paging&rdquo;.</p>
               : sessions.slice(0, 12).map((x) => (
                   <Row key={x.id}
                     k={<>{new Date(x.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                       {x.unitId && <em className="sv-unit-tag">{subject.units.find((u) => u.id === x.unitId)?.name ?? ""}</em>}</>}
-                    v={`${x.minutes}M`}
+                    v={`${x.minutes}m`}
                   />
                 ))}
           </div>
         </Pane></TileGuard></div>
 
-        <div className="t-3x3"><TileGuard name="BURNUP"><Pane n={13} title="Syllabus burn-up" status="UNITS DONE">
+        <div className="t-3x3"><TileGuard name="BURNUP"><Pane n={13} title="Syllabus burn-up" status="units done">
           {/*
             Units ticked over time, from each unit's own doneAt. A step up per
             unit, weighted the same way the percentage is — so this chart and
@@ -466,7 +455,7 @@ function SubjectWall({
             : <Empty reason="Tick a unit and this fills in" />}
         </Pane></TileGuard></div>
 
-        <div className="t-3x3"><TileGuard name="SETTINGS"><Pane n={14} title="Subject" status="SETTINGS">
+        <div className="t-3x3"><TileGuard name="SETTINGS"><Pane n={14} title="Subject" status="settings">
           <Row k="Weekly target" v={
             <input className="sv-num" type="number" min={0} max={60} defaultValue={subject.targetHoursPerWeek}
               onBlur={(e) => void post({ id: subject.id, targetHoursPerWeek: Number(e.target.value) })} />
@@ -488,8 +477,8 @@ function SubjectWall({
               ))}
             </span>
           } />
-          <Row k="Scheduled" v={`${(scheduledMinutes(subject) / 60).toFixed(1)}H / WEEK`} />
-          <Row k="Actual" v={`${(weekly / 60).toFixed(1)}H / WEEK`} tone={weekly >= targetMin ? "up" : "down"} />
+          <Row k="Scheduled" v={`${(scheduledMinutes(subject) / 60).toFixed(1)}h a week`} />
+          <Row k="Actual" v={`${(weekly / 60).toFixed(1)}h a week`} tone={weekly >= targetMin ? "up" : "down"} />
           <Row k="Units done" v={`${subject.units.filter((u) => u.doneAt).length} of ${subject.units.length}`} />
           {/*
             The paper this is building towards.
@@ -508,18 +497,17 @@ function SubjectWall({
               board. */}
           <Row k="Board" v={
             subject.boardId
-              ? <a className="pane-go" href={`/board/${subject.boardId}`}>OPEN →</a>
+              ? <a className="pane-go" href={`/board/${subject.boardId}`}>Open</a>
               : <button className="sv-linkbtn" disabled={busy} onClick={async () => {
                   const j = await fetch("/api/board", {
                     method: "POST", headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ title: `${subject.name} — notes` }),
+                    body: JSON.stringify({ title: `${subject.name} notes` }),
                   }).then((r) => r.json()).catch(() => null);
                   const id = j?.data?.id;
                   if (id) await post({ id: subject.id, boardId: id });
-                }}>CREATE →</button>
+                }}>Create</button>
           } />
         </Pane></TileGuard></div>
-      </div>
     </div>
   );
 }
@@ -704,7 +692,7 @@ function ExamLink({
     return (
       <span className="sv-confirm">
         <b className="sv-examdate">{new Date(linked.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</b>
-        <button className="sv-linkbtn" disabled={busy} onClick={() => setCreating(true)}>CHANGE</button>
+        <button className="sv-linkbtn" disabled={busy} onClick={() => setCreating(true)}>Change</button>
       </span>
     );
   }

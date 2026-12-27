@@ -93,7 +93,7 @@ export function ResearchPanel({ seed }: { seed?: string[] }) {
 
   return (
     <div className="mb-synsec">
-      <span className="lbl !text-[9px]"><Search className="inline size-3" /> DIG INTO SOMETHING</span>
+      <span className="lbl !text-[10.5px]"><Search className="inline size-3" /> DIG INTO SOMETHING</span>
 
       <form
         onSubmit={(e) => { e.preventDefault(); void run(q); }}
@@ -109,7 +109,7 @@ export function ResearchPanel({ seed }: { seed?: string[] }) {
         <button
           type="submit"
           disabled={busy || !q.trim()}
-          className="shrink-0 py-2 text-[10px] uppercase tracking-wider text-muted transition-colors hover:text-foreground disabled:opacity-40"
+          className="shrink-0 py-2 text-[10.5px] uppercase tracking-wider text-muted transition-colors hover:text-foreground disabled:opacity-40"
         >
           {busy ? <Loader2 className="size-3.5 animate-spin" /> : "Research"}
         </button>
@@ -139,7 +139,7 @@ export function ResearchPanel({ seed }: { seed?: string[] }) {
             <button
               onClick={() => void saveNote()}
               disabled={noteState === "saving" || noteState === "saved"}
-              className="flex shrink-0 items-center gap-1.5 border border-border-glass px-2 py-1 text-[10px] uppercase tracking-wider text-muted transition-colors hover:border-border-glass-strong hover:text-foreground disabled:opacity-50"
+              className="flex shrink-0 items-center gap-1.5 border border-border-glass px-2 py-1 text-[10.5px] uppercase tracking-wider text-muted transition-colors hover:border-border-glass-strong hover:text-foreground disabled:opacity-50"
             >
               {noteState === "saved" ? <><Check className="size-3" /> Saved</>
                 : noteState === "saving" ? <><Loader2 className="size-3 animate-spin" /> Saving</>
@@ -156,11 +156,11 @@ export function ResearchPanel({ seed }: { seed?: string[] }) {
 
           {brief.soWhat.length > 0 && (
             <div className="mt-3">
-              <span className="lbl !text-[9px]"><TrendingUp className="inline size-3" /> WHAT IT MEANS FOR YOU</span>
+              <span className="lbl !text-[10.5px]"><TrendingUp className="inline size-3" /> WHAT IT MEANS FOR YOU</span>
               <ul className="mb-synlist mt-1">
                 {brief.soWhat.map((s, i) => <li key={i}>{s}</li>)}
               </ul>
-              <div className="mt-1 flex gap-3 text-[10px] uppercase tracking-wider text-subtle">
+              <div className="mt-1 flex gap-3 text-[10.5px] uppercase tracking-wider text-subtle">
                 <Link href="/portfolio" className="hover:text-foreground">Portfolio →</Link>
                 <Link href="/markets" className="hover:text-foreground">Markets →</Link>
               </div>
@@ -205,7 +205,7 @@ export function ResearchPanel({ seed }: { seed?: string[] }) {
 
           {brief.sources.length > 0 && (
             <div className="mt-3">
-              <span className="lbl !text-[9px]">SOURCES</span>
+              <span className="lbl !text-[10.5px]">SOURCES</span>
               <div className="mt-1 flex flex-col gap-0.5">
                 {brief.sources.map((s) => (
                   <a

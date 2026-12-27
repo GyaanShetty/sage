@@ -1,8 +1,10 @@
 "use client";
 
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Brain, Loader2, RotateCcw, Sparkles, Check } from "lucide-react";
+import { Loader2, RotateCcw, Sparkles, Check } from "lucide-react";
 import "@/features/dashboard/command.css";
 
 interface Card { id: string; front: string; back: string; source: string }
@@ -43,16 +45,15 @@ export function ReviewView() {
   const finished = cards && i >= cards.length;
 
   return (
-    <div className="rv-wrap">
-      <div className="cc-head">
-        <div className="sectitle" style={{ marginBottom: 0 }}><span className="sn">RV</span><h2>Review</h2><span className="line" /><span className="tag">{total} CARDS · SPACED REPETITION</span></div>
-        <button onClick={generate} disabled={genning} className="cc-btn cc-scan">{genning ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} Generate from today</button>
-      </div>
+    <div className="pg">
+      <PageHead title={!cards ? "Review" : cards.length - i > 0 ? `${cards.length - i} to go` : "Nothing due"} facts={[`${total} card${total === 1 ? "" : "s"} in the deck`, doneCount > 0 && `${doneCount} done just now`]}>
+        <button onClick={generate} disabled={genning} className="act go">{genning ? <i className="spin-b" /> : <Sparkles aria-hidden />} Make cards from today</button>
+      </PageHead>
 
       {cards === null && <div className="mb-load"><Loader2 className="size-5 animate-spin" /></div>}
 
       {cards && cards.length === 0 && (
-        <div className="cc-zero"><Brain className="size-6 opacity-40" /><p>Nothing due right now. SAGE builds cards from your morning reading and notes each day — or hit <b>Generate from today</b>.</p></div>
+        <Standby title="All caught up">New cards come from your morning reading and your notes, once a day. Each one returns just before you would have forgotten it.</Standby>
       )}
 
       {card && !finished && (
@@ -85,7 +86,7 @@ export function ReviewView() {
       )}
 
       {finished && cards.length > 0 && (
-        <div className="cc-zero"><Check className="size-7" style={{ color: "var(--live)" }} /><p>Done — {doneCount} card{doneCount === 1 ? "" : "s"} reviewed. Sharp as ever, sir.</p><button onClick={load} className="cc-btn">Reload</button></div>
+        <Standby title={`${doneCount} card${doneCount === 1 ? "" : "s"} done`} actions={<button onClick={load} className="act">Check for more</button>}>They come back when they are due.</Standby>
       )}
     </div>
   );

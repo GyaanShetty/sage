@@ -1,269 +1,71 @@
-/* ══ BUDGET ═══════════════════════════════════════════════════════════════
- *
- * A page rather than the console's instrument panel: this one is read
- * sitting still, deciding something, so it gets air and real type sizes.
- * It keeps the same palette and the same rule about colour — red only
- * where something is over or heading over, green only where savings are
- * being met. Everything else is grey, which is what lets the red mean
- * anything at all.
- */
+/* ── the budget ───────────────────────────────────────────────────────────── */
 
-.bg {
-  --bg-rule: rgba(255, 255, 255, .08);
-  --bg-rule-hi: rgba(255, 255, 255, .16);
-  --bg-t1: #ffffff;
-  --bg-t2: rgba(255, 255, 255, .74);
-  --bg-t3: rgba(255, 255, 255, .46);
-  --bg-t4: rgba(255, 255, 255, .26);
-  --bg-mono: var(--font-mono-f), ui-monospace, monospace;
+.bg { --bg-rule: var(--line); --bg-rule-hi: var(--line-2); --bg-t1: var(--ink); --bg-t2: var(--ink-2); --bg-t3: var(--ink-3); --bg-t4: var(--muted); --bg-mono: var(--mono); font-variant-numeric: tabular-nums; }
+.bg .num { font-variant-numeric: tabular-nums; }
+.bg-cols { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.bg-w8 { grid-column: span 8; } .bg-w6 { grid-column: span 6; } .bg-w4 { grid-column: span 4; }
+.bg-err { margin: 0; font: 400 12.5px/1.5 var(--mono); color: var(--arc); }
+.bg-quiet { margin: 0; font: 400 12.5px/1.6 var(--mono); color: var(--muted); }
+.bg-start { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .bg-start .fld { width: 230px; }
 
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 12px;
-  padding: 16px 18px 28px;
-  max-width: 1500px;
-  font-variant-numeric: tabular-nums;
-}
-.bg > * { grid-column: span 6; }
-.bg-wide { grid-column: span 12; }
-.bg-top { grid-column: span 12; }
-
-/* ── month and headline ─────────────────────────────────────────────── */
-
-.bg-month { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
-.bg-month h1 {
-  margin: 0; font-size: 22px; font-weight: 300; letter-spacing: .02em;
-  color: var(--bg-t1);
-}
-.bg-month button {
-  background: none; border: 0; cursor: pointer; padding: 0 4px;
-  font-size: 18px; line-height: 1; color: var(--bg-t4);
-}
-.bg-month button:hover { color: var(--bg-t1); }
-.bg-today {
-  font-family: var(--bg-mono); font-size: 9px !important;
-  letter-spacing: .16em; text-transform: uppercase;
-  border: 1px solid var(--bg-rule-hi) !important;
-  padding: 3px 8px !important; color: var(--bg-t3) !important;
-}
-
-.bg-heads { display: flex; gap: 0; flex-wrap: wrap; }
-.bg-head {
-  display: flex; flex-direction: column; gap: 2px;
-  padding: 0 22px 0 0; margin-right: 22px;
-  border-right: 1px solid var(--bg-rule);
-}
-.bg-head:last-child { border-right: 0; }
-.bg-k {
-  font-family: var(--bg-mono); font-size: 9px;
-  letter-spacing: .18em; text-transform: uppercase; color: var(--bg-t4);
-}
-/* The one big number on the page. Everything else is support. */
-.bg-head strong {
-  font-family: var(--bg-mono); font-size: 27px; font-weight: 300;
-  line-height: 1.1; color: var(--bg-t1);
-}
-.bg-head strong.over { color: var(--down); }
-.bg-sub {
-  font-family: var(--bg-mono); font-size: 9px;
-  letter-spacing: .1em; color: var(--bg-t3);
-}
-
-/* ── cards ──────────────────────────────────────────────────────────── */
-
-.bg-card {
-  border: 1px solid var(--bg-rule);
-  background: rgba(8, 8, 8, .7);
-  padding: 12px 14px 14px;
-  min-width: 0;
-}
-.bg-card-hd {
-  display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px;
-}
-.bg-card-hd h2 {
-  margin: 0;
-  font-family: var(--bg-mono); font-size: 10px; font-weight: 500;
-  letter-spacing: .2em; text-transform: uppercase; color: var(--bg-t2);
-}
-.bg-card-hd .bg-sub { margin-left: auto; }
-.bg-note {
-  margin: 8px 0 0;
-  font-size: 11.5px; line-height: 1.45; color: var(--bg-t3);
-}
-.bg-quiet {
-  grid-column: span 12; margin: 0;
-  font-family: var(--bg-mono); font-size: 10px;
-  letter-spacing: .16em; text-transform: uppercase; color: var(--bg-t4);
-}
-.bg-err {
-  grid-column: span 12; margin: 0;
-  font-family: var(--bg-mono); font-size: 10px;
-  letter-spacing: .14em; color: var(--down);
-}
-
-/* ── the curve ──────────────────────────────────────────────────────── */
-
-.bg-curve { width: 100%; height: 190px; display: block; }
+.bg-curve { display: block; max-width: 100%; }
 .bg-grid { stroke: rgba(255, 255, 255, .07); stroke-width: 1; }
-.bg-axis { fill: rgba(255, 255, 255, .3); font-family: var(--bg-mono); font-size: 8px; }
+.bg-axis { fill: var(--muted); font-family: var(--bg-mono); font-size: 10.5px; }
 /* The gap between actual and plan IS the reading, so it is filled. Red
    when ahead of pace, neutral when behind — being under budget is not an
    achievement worth a colour, it is just the normal case. */
 .bg-band.over { fill: var(--down); opacity: .16; }
-.bg-band.under { fill: #ffffff; opacity: .06; }
+.bg-band.under { fill: var(--arc); opacity: .12; }
 .bg-plan {
   stroke: rgba(255, 255, 255, .34); stroke-width: 1;
   stroke-dasharray: 3 3;
 }
-.bg-spent { stroke: var(--bg-t1); stroke-width: 1.6; }
-.bg-now { fill: var(--bg-t1); }
+.bg-spent { stroke: var(--arc); stroke-width: 1.6; }
+.bg-now { fill: var(--arc); }
 
-.bg-legend {
-  margin-left: auto; display: flex; align-items: center; gap: 6px;
-  font-family: var(--bg-mono); font-size: 8.5px;
-  letter-spacing: .14em; text-transform: uppercase; color: var(--bg-t4);
-}
-.bg-legend i { display: inline-block; width: 12px; height: 2px; margin-left: 8px; }
-.bg-legend .k-spent { background: var(--bg-t1); }
-.bg-legend .k-plan { background: rgba(255, 255, 255, .34); }
+.bg-legend { display: inline-flex; align-items: center; gap: 7px; }
+.bg-legend i { width: 14px; height: 2px; background: var(--arc); } .bg-legend .k-plan { margin-left: 8px; background: var(--ink-4); }
 
-/* ── buttons and inputs ─────────────────────────────────────────────── */
+/* Changing the plan. */
+.bg-er { display: grid; grid-template-columns: minmax(0, 1fr) 130px 150px 32px; gap: 8px; padding: 4px 0; align-items: center; }
+.bg-eh { font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.bg-er .fld { width: 100%; }
+.bg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.bg-row label { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font: 400 12px/1 var(--mono); color: var(--muted); } .bg-row label .fld { width: 130px; }
 
-.bg-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 12px;
-  background: none; border: 1px solid var(--bg-rule-hi); cursor: pointer;
-  font-family: var(--bg-mono); font-size: 9.5px;
-  letter-spacing: .16em; text-transform: uppercase; color: var(--bg-t2);
-  transition: color 120ms, border-color 120ms, background-color 120ms;
-}
-.bg-btn:hover:not(:disabled) { color: var(--bg-t1); border-color: rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .05); }
-.bg-btn:disabled { opacity: .4; cursor: default; }
-/* One primary per group, marked by the accent edge rather than a fill —
-   a filled button on this ground would be the brightest thing here. */
-.bg-btn.primary { border-color: var(--down); color: var(--bg-t1); }
-.bg-btn.primary:hover:not(:disabled) { background: rgba(229, 72, 77, .12); }
-.bg-spin { animation: bg-rot 1s linear infinite; }
-@keyframes bg-rot { to { transform: rotate(360deg) } }
-@media (prefers-reduced-motion: reduce) { .bg-spin { animation: none } }
+.bg-line { display: grid; grid-template-columns: 130px minmax(0, 1fr) 84px 96px 48px; align-items: center; gap: 12px; min-height: 34px; border-top: 1px solid var(--line); font: 400 12.5px/1.3 var(--mono); color: var(--ink-3); }
+.pg-box-h + .bg-line { border-top: 0; }
+.bg-line > span:first-child { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
+.bg-line b { font-weight: 400; color: var(--ink); text-align: right; } .bg-line em { font-style: normal; text-align: right; }
+.bg-line-b { position: relative; height: 10px; background: repeating-linear-gradient(90deg, var(--line-2) 0 4px, transparent 4px 6px); }
+.bg-line-b i { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, rgb(var(--arc-rgb) / .62) 0 4px, transparent 4px 6px); }
+.bg-line.watch .bg-line-b i { background: repeating-linear-gradient(90deg, var(--arc) 0 4px, transparent 4px 6px); }
+.bg-line.over .bg-line-b i { background: repeating-linear-gradient(90deg, var(--down) 0 4px, transparent 4px 6px); }
+.bg-line-b u { position: absolute; top: -4px; width: 1px; height: 18px; background: var(--down); }
+.bg-line.over em { color: var(--down); } .bg-line.watch em { color: var(--arc); }
+.bg-unb { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font: 400 12px/1.4 var(--mono); color: var(--ink-3); }
 
-.bg-in {
-  min-width: 0; padding: 7px 9px;
-  background: rgba(0, 0, 0, .5); border: 1px solid var(--bg-rule);
-  outline: none; color: var(--bg-t1);
-  font-family: var(--bg-mono); font-size: 11px;
-}
-.bg-in:focus { border-color: var(--bg-rule-hi); }
-.bg-in::placeholder { color: var(--bg-t4); }
-.bg-in.amt { max-width: 110px; }
+.bg-buckets { display: grid; gap: 15px; }
+.bg-bucket { display: grid; grid-template-columns: 1fr auto; gap: 6px; font: 400 12.5px/1.3 var(--mono); color: var(--ink-3); text-transform: capitalize; }
+.bg-bucket b { font-weight: 400; color: var(--ink); }
+.bg-btrack { grid-column: 1 / -1; position: relative; height: 12px; background: repeating-linear-gradient(90deg, var(--line-2) 0 4px, transparent 4px 6px); }
+.bg-btrack i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--arc) 0 4px, transparent 4px 6px); }
+.bg-btrack i.good { background: repeating-linear-gradient(90deg, var(--up) 0 4px, transparent 4px 6px); } .bg-btrack i.over { background: repeating-linear-gradient(90deg, var(--down) 0 4px, transparent 4px 6px); }
+.bg-btrack u { position: absolute; top: -4px; width: 2px; height: 20px; background: var(--ink); }
+.bg-notes { margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; display: grid; gap: 6px; font: 400 12.5px/1.55 var(--mono); color: var(--ink-2); }
 
-.bg-quick { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-.bg-quick .bg-in:nth-child(2) { flex: 1; min-width: 120px; }
+.bg-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .bg-quick .fld { width: 100%; } .bg-full { grid-column: 1 / -1; }
+.bg-recent { margin-top: 12px; }
+.bg-recent > div { display: grid; grid-template-columns: minmax(0, 1fr) auto 26px; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font: 400 12.5px/1.35 var(--mono); }
+.bg-recent span { min-width: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bg-recent i { display: block; font-style: normal; font-size: 11px; color: var(--muted); } .bg-recent b { font-weight: 400; color: var(--ink); }
+.bg-recent button { width: 26px; height: 26px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; } .bg-recent button:hover { color: var(--down); } .bg-recent svg { width: 13px; height: 13px; }
 
-.bg-seed { grid-column: span 12; border: 1px solid var(--bg-rule); padding: 18px; }
-.bg-seed h2 { margin: 0 0 6px; font-size: 16px; font-weight: 400; color: var(--bg-t1); }
-.bg-seed p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--bg-t3); max-width: 60ch; }
-.bg-seed-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bg-rank > div { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 74px; gap: 12px; align-items: baseline; padding: 6px 0 9px; font: 400 12.5px/1.4 var(--mono); }
+.bg-rank span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); } .bg-rank b { font-weight: 400; color: var(--ink); } .bg-rank em { font-style: normal; text-align: right; color: var(--muted); font-size: 11.5px; }
+.bg-rank i { position: absolute; left: 0; bottom: 3px; height: 2px; }
 
-/* ── category lines ─────────────────────────────────────────────────── */
-
-.bg-lines { display: flex; flex-direction: column; }
-.bg-line {
-  display: grid;
-  grid-template-columns: 130px minmax(0, 1fr) 88px 92px 48px;
-  align-items: center; gap: 10px;
-  padding: 6px 0;
-  border-top: 1px solid var(--bg-rule);
-}
-.bg-lines .bg-line:first-child { border-top: 0; }
-.bg-line-c {
-  font-size: 12.5px; color: var(--bg-t2);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.bg-line-b {
-  position: relative; display: block; height: 6px;
-  background: rgba(255, 255, 255, .07);
-}
-.bg-line-b .fill { display: block; height: 100%; background: rgba(255, 255, 255, .5); }
-.bg-line.watch .fill { background: rgba(255, 255, 255, .78); }
-.bg-line.over .fill { background: var(--down); }
-/* Where this pace lands by month end: a notch past the limit, so a line
-   that is fine today but heading over is visibly heading over. */
-.bg-line-b .proj {
-  position: absolute; top: -3px; width: 1px; height: 12px;
-  background: var(--down); text-decoration: none;
-}
-.bg-line-n { font-family: var(--bg-mono); font-size: 11.5px; color: var(--bg-t1); text-align: right; }
-.bg-line-l { font-family: var(--bg-mono); font-size: 10px; color: var(--bg-t4); }
-.bg-line-p { font-family: var(--bg-mono); font-size: 11px; text-align: right; color: var(--bg-t3); }
-.bg-line-p.over { color: var(--down); }
-.bg-line-p.watch { color: var(--bg-t1); }
-
-/* ── buckets ────────────────────────────────────────────────────────── */
-
-.bg-buckets { display: flex; flex-direction: column; gap: 9px; }
-.bg-bucket {
-  display: grid; grid-template-columns: 70px minmax(0, 1fr) 46px 86px;
-  align-items: center; gap: 10px;
-}
-.bg-bk {
-  font-family: var(--bg-mono); font-size: 9.5px;
-  letter-spacing: .16em; text-transform: uppercase; color: var(--bg-t3);
-}
-.bg-btrack {
-  position: relative; display: block; height: 8px;
-  background: rgba(255, 255, 255, .07);
-}
-.bg-btrack i { display: block; height: 100%; background: rgba(255, 255, 255, .5); }
-/* Savings is the one bucket where being ahead of target is good news, so
-   it is the one place green appears on this page. */
-.bg-btrack i.good { background: var(--up); }
-.bg-btrack u {
-  position: absolute; top: -3px; width: 1px; height: 14px;
-  background: var(--bg-t1); text-decoration: none;
-}
-.bg-bn { font-family: var(--bg-mono); font-size: 12px; color: var(--bg-t1); text-align: right; }
-.bg-bt { font-family: var(--bg-mono); font-size: 9px; color: var(--bg-t4); }
-
-/* ── unbudgeted and notes ───────────────────────────────────────────── */
-
-.bg-unb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.bg-chip {
-  padding: 4px 8px; border: 1px solid var(--bg-rule);
-  font-family: var(--bg-mono); font-size: 9.5px;
-  letter-spacing: .1em; text-transform: uppercase; color: var(--bg-t3);
-}
-.bg-chip b { color: var(--bg-t1); font-weight: 500; }
-
-.bg-notes { margin: 0; padding: 0; list-style: none; }
-.bg-notes li {
-  position: relative; padding-left: 11px;
-  font-size: 12px; line-height: 1.5; color: var(--bg-t2);
-}
-.bg-notes li + li { margin-top: 5px; }
-.bg-notes li::before {
-  content: ""; position: absolute; left: 0; top: .62em;
-  width: 4px; height: 1px; background: var(--bg-t4);
-}
-
-/* ── narrow ─────────────────────────────────────────────────────────── */
-
-@media (max-width: 1000px) {
-  .bg > *, .bg-wide { grid-column: span 12; }
-  .bg-head { border-right: 0; padding-right: 14px; margin-right: 14px; }
-  .bg-line { grid-template-columns: 96px minmax(0, 1fr) 76px 44px; }
-  /* The limit is the least useful column once space is tight: the
-     percentage already says how much of it is gone. */
-  .bg-line-l { display: none; }
-}
-
-/* ══ CHARTS ═══════════════════════════════════════════════════════════════
- *
- * Slices, bars and spokes are shaded by RANK on a grey ramp, not by
- * identity on a colour wheel — the interface has two hues and a pie
- * would need six. Identity comes from the direct labels, which is where
- * it belongs. Red marks only what is over.
- */
+@media (max-width: 1100px) { .bg-w8, .bg-w6, .bg-w4 { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .bg-line { grid-template-columns: 92px minmax(0, 1fr) 72px 44px; } .bg-line > span:nth-of-type(3) { display: none; } .bg-er { grid-template-columns: minmax(0, 1fr) 96px 90px 40px; } .bg-row label { margin-left: 0; } }
 
 /* ── donut ──────────────────────────────────────────────────────────── */
 
@@ -274,8 +76,8 @@
   font-family: var(--bg-mono); font-size: 21px; fill: var(--bg-t1);
 }
 .bg-dn-k {
-  font-family: var(--bg-mono); font-size: 8px; fill: var(--bg-t4);
-  letter-spacing: .16em; text-transform: uppercase;
+  font-family: var(--bg-mono); font-size: 10.5px; fill: var(--bg-t4);
+  letter-spacing: .04em; text-transform: uppercase;
 }
 
 .bg-dn-key { flex: 1; min-width: 150px; margin: 0; padding: 0; list-style: none; }
@@ -302,17 +104,17 @@
   display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
   margin: 0 auto;
 }
-.bg-hb i { display: block; width: 100%; background: rgba(255, 255, 255, .42); }
+.bg-hb i { display: block; width: 100%; background: rgb(var(--arc-rgb) / .5); }
 .bg-hb:hover i { background: var(--bg-t1); }
 /* The month in progress is an outline: a part-month compared against
    whole ones is the easiest wrong conclusion on this page. */
 .bg-hb.partial i {
   background: transparent;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55);
+  box-shadow: inset 0 0 0 1px rgb(var(--arc-rgb) / .7);
 }
 .bg-hb u {
   display: block; text-align: center; text-decoration: none;
-  font-family: var(--bg-mono); font-size: 8px; color: var(--bg-t4);
+  font-family: var(--bg-mono); font-size: 10.5px; color: var(--bg-t4);
 }
 /* The typical month, drawn through the bars. Without it a bar chart
    tells you March was ₹48,000 and leaves you to work out if that is a
@@ -325,8 +127,8 @@
 }
 .bg-hist-med b {
   position: absolute; right: 0; top: -13px;
-  font-family: var(--bg-mono); font-size: 8px; color: var(--bg-t3);
-  background: #080808; padding: 0 3px;
+  font-family: var(--bg-mono); font-size: 10.5px; color: var(--bg-t3);
+  background: var(--panel); padding: 0 3px;
 }
 
 /* ── daily bars ─────────────────────────────────────────────────────── */
@@ -334,10 +136,10 @@
 .bg-daily { position: relative; display: flex; flex-direction: column; }
 .bg-daily-bars { display: flex; align-items: flex-end; gap: 2px; flex: 1; min-height: 0; }
 .bg-db { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-.bg-db i { display: block; width: 100%; background: rgba(255, 255, 255, .34); }
+.bg-db i { display: block; width: 100%; background: rgb(var(--arc-rgb) / .45); }
 /* Weekends are a fact of the pattern, so they are marked rather than
    left to be counted off. */
-.bg-db.wknd i { background: rgba(255, 255, 255, .62); }
+.bg-db.wknd i { background: var(--arc); }
 .bg-db.future i { background: rgba(255, 255, 255, .08); }
 /* A day well above the daily average: outlined in the accent, because a
    single expensive Saturday is the thing a cumulative line hides. */
@@ -350,8 +152,8 @@
 }
 .bg-daily-sc {
   display: flex; justify-content: space-between; margin-top: 5px;
-  font-family: var(--bg-mono); font-size: 8px;
-  letter-spacing: .12em; text-transform: uppercase; color: var(--bg-t4);
+  font-family: var(--bg-mono); font-size: 10.5px;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--bg-t4);
 }
 
 /* ── radar ──────────────────────────────────────────────────────────── */
@@ -365,49 +167,24 @@
   fill: none; stroke: rgba(255, 255, 255, .42);
   stroke-width: 1; stroke-dasharray: 3 3;
 }
-.bg-rd-shape { fill: rgba(255, 255, 255, .13); stroke: var(--bg-t1); stroke-width: 1.5; }
+.bg-rd-shape { fill: rgb(var(--arc-rgb) / .16); stroke: var(--arc); stroke-width: 1.5; }
 .bg-rd-shape.over { fill: rgba(229, 72, 77, .14); stroke: var(--down); }
 .bg-rd-dot { fill: var(--bg-t1); }
 .bg-rd-dot.over { fill: var(--down); }
 .bg-rd-lab {
-  font-family: var(--bg-mono); font-size: 8.5px; fill: var(--bg-t3);
-  letter-spacing: .08em; text-transform: uppercase;
+  font-family: var(--bg-mono); font-size: 10.5px; fill: var(--bg-t3);
+  letter-spacing: .04em; text-transform: uppercase;
 }
 .bg-rd-lab.over { fill: var(--down); }
-.bg-rd-pct { font-size: 9.5px; fill: var(--bg-t1); }
+.bg-rd-pct { font-size: 10.5px; fill: var(--bg-t1); }
 .bg-rd-lab.over .bg-rd-pct { fill: var(--down); }
 .bg-rd-cap {
-  font-family: var(--bg-mono); font-size: 7.5px; fill: var(--bg-t4);
-  letter-spacing: .1em; text-transform: uppercase;
+  font-family: var(--bg-mono); font-size: 10.5px; fill: var(--bg-t4);
+  letter-spacing: .04em; text-transform: uppercase;
 }
 
 /* ── ranked lists ───────────────────────────────────────────────────── */
 
-.bg-rank { display: flex; flex-direction: column; }
-.bg-rank-row {
-  display: grid; grid-template-columns: 18px 118px minmax(0, 1fr) 76px 34px;
-  align-items: center; gap: 9px;
-  padding: 4px 0;
-  border-top: 1px solid var(--bg-rule);
-}
-.bg-rank .bg-rank-row:first-child { border-top: 0; }
-.bg-rank-n { font-family: var(--bg-mono); font-size: 9px; color: var(--bg-t4); }
-.bg-rank-m {
-  font-size: 11.5px; color: var(--bg-t2);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.bg-rank-b { display: block; height: 5px; background: rgba(255, 255, 255, .06); }
-.bg-rank-b i { display: block; height: 100%; }
-.bg-rank-v { font-family: var(--bg-mono); font-size: 11px; color: var(--bg-t1); text-align: right; }
-.bg-rank-c { font-family: var(--bg-mono); font-size: 9px; color: var(--bg-t4); text-align: right; }
-
-@media (max-width: 1000px) {
-  .bg-rank-row { grid-template-columns: 16px 94px minmax(0, 1fr) 68px; }
-  .bg-rank-c { display: none; }
-}
-
-/* The radar and its table. The shape carries the pattern; the table
-   carries the numbers the shape cannot. */
 .bg-radar-wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .bg-radar-wrap .bg-radar { flex: 0 0 240px; max-width: 240px; }
 .bg-rd-key { flex: 1; min-width: 170px; margin: 0; padding: 0; list-style: none; }
@@ -423,6 +200,6 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .bg-rd-key .v { font-family: var(--bg-mono); font-size: 10.5px; color: var(--bg-t1); text-align: right; }
-.bg-rd-key .l { font-family: var(--bg-mono); font-size: 9.5px; color: var(--bg-t4); }
+.bg-rd-key .l { font-family: var(--bg-mono); font-size: 10.5px; color: var(--bg-t4); }
 .bg-rd-key b { font-family: var(--bg-mono); font-size: 11px; color: var(--bg-t2); text-align: right; font-weight: 500; }
 .bg-rd-key li.over .k, .bg-rd-key li.over b { color: var(--down); }

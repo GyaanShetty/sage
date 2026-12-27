@@ -298,7 +298,7 @@ export function VoiceOverlay() {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium tracking-wide">{APP_NAME}</span>
                     {liveActive && (
-                      <span className="lbl live flex items-center gap-1 !text-[8px] !opacity-90">
+                      <span className="lbl live flex items-center gap-1 !text-[10.5px] !opacity-90">
                         <span className="live-dot size-1 animate-pulse rounded-full" /> REALTIME
                       </span>
                     )}
@@ -382,7 +382,7 @@ export function VoiceOverlay() {
                           {[...new Set(m.actions)].map((a) => (
                             <span
                               key={a}
-                              className="rounded-full border border-border-glass px-2 py-0.5 text-[10px] tracking-wide text-subtle"
+                              className="rounded-full border border-border-glass px-2 py-0.5 text-[10.5px] tracking-wide text-subtle"
                             >
                               {labelFor(a)}
                             </span>
@@ -447,7 +447,7 @@ export function VoiceOverlay() {
                     {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                   </button>
                 </form>
-                <p className="mt-1.5 text-center text-[10px] tracking-wide text-subtle">
+                <p className="mt-1.5 text-center text-[10.5px] tracking-wide text-subtle">
                   {liveActive ? "Full-duplex · speak, or type — SAGE replies aloud" : "Speak or type — SAGE replies aloud"}
                 </p>
               </div>

@@ -1,24 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import {
-  Mail, Newspaper, Coins, Cpu, TrendingUp, Code2, Check, ChevronRight,
+  Mail, Newspaper, Coins, Cpu, TrendingUp, Code2, Check,
   ExternalLink, Loader2, CheckCircle2, RotateCcw, Sparkles, Link2, Plus, FileText, CandlestickChart, Volume2, Square, Video, Play, Zap,
 } from "lucide-react";
 import Link from "next/link";
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { cn } from "@/lib/utils";
 import { sound } from "@/lib/sound";
 import { speakLowLatency, forgetRest } from "@/lib/speak";
 import { ResearchPanel } from "./research-panel";
 import "@/features/dashboard/command.css";
+import "./morning.css";
 import { TZ } from "@/lib/config";
 
 type StepKind = "gmail" | "feed" | "leetcode" | "synthesis" | "watch";
 interface Step { id: string; label: string; kind: StepKind; source?: string; icon: typeof Mail; tint: string }
 
 /*
- * Gyaan's morning block, in order.
+ * The morning, in order.
  *
  * The tints are all the same now. They were seven hues — coral, red, green,
  * white, amber, violet, red again — used to give each step an identity, which
@@ -257,45 +259,38 @@ export function MorningBlock() {
   const progress = Math.round((done.size / STEPS.length) * 100);
 
   return (
-    <div className="mb-wrap">
-      {/* rail */}
-      <aside className="mb-rail">
-        <div className="mb-railhead">
-          <p className="lbl !text-[9px]">MORNING BLOCK</p>
-          <div className="mb-progress"><span style={{ width: `${progress}%` }} /></div>
-          <p className="mb-progresstxt">{done.size}/{STEPS.length} · {new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "short" }).format(new Date())}</p>
-        </div>
+    <div className="pg mbp">
+      <PageHead
+        title={allDone ? "Morning done" : done.size ? `${STEPS.length - done.size} left this morning` : "Start with the mail"}
+        facts={[new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date()), `${done.size} of ${STEPS.length} read`]}
+      >
+        <button onClick={reset} className="act" disabled={!done.size}><RotateCcw aria-hidden /> Start over</button>
+      </PageHead>
+      <div className="mbp-run" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Morning read"><i style={{ width: `${progress}%` }} /></div>
+      <div className="mbp-cols">
+      <nav className="mbp-rail" aria-label="Steps">
         {STEPS.map((s, i) => {
           const Icon = s.icon;
           const isDone = done.has(s.id);
           return (
-            <button key={s.id} onClick={() => setActive(i)} className={cn("mb-step", i === active && "on", isDone && "done")}>
-              <span className="mb-stepic" style={{ color: isDone ? s.tint : undefined, borderColor: i === active ? s.tint : undefined }}>
-                {isDone ? <CheckCircle2 className="size-4" /> : <Icon className="size-4" />}
-              </span>
-              <span className="mb-steplbl">{s.label}</span>
-              {i === active && <ChevronRight className="ml-auto size-3.5 opacity-60" />}
+            <button key={s.id} onClick={() => setActive(i)} aria-current={i === active ? "step" : undefined} data-done={isDone || undefined}>
+              {isDone ? <CheckCircle2 aria-hidden /> : <Icon aria-hidden />}
+              <span>{s.label}</span>
             </button>
           );
         })}
-        <button onClick={reset} className="mb-reset"><RotateCcw className="size-3" /> Reset today</button>
-      </aside>
+      </nav>
 
       {/* content */}
-      <main className="mb-content">
-        <div className="mb-chead">
-          <span className="mb-cic" style={{ background: step.tint }}><step.icon className="size-4" /></span>
-          <h2>{step.label}</h2>
-          <span className="line" />
-          {done.has(step.id) && <span className="mb-badge" style={{ color: step.tint }}>DONE</span>}
-        </div>
+      <section className="pg-box mbp-main">
+        <div className="pg-box-h"><h2>{step.label}</h2>{done.has(step.id) && <span>read</span>}</div>
 
         <div className="mb-body">
-          {loading && <div className="mb-load"><Loader2 className="size-5 animate-spin" /></div>}
+          {loading && <div className="mb-load"><i className="spin-b" /></div>}
 
           {!loading && step.kind === "gmail" && (
             emails === null ? (
-              <div className="mb-empty">Gmail not connected. <a href="/api/integrations/google" className="live">Connect →</a></div>
+              <Standby title="Your mail is not connected" actions={<a className="act go" href="/api/integrations/google">Connect Gmail</a>}>The morning starts with what came in overnight. Everything after this step works without it.</Standby>
             ) : emails && emails.length ? (
               <>
                 {(["important", "normal"] as const).map((band) => {
@@ -317,12 +312,12 @@ export function MorningBlock() {
                   );
                 })}
               </>
-            ) : <div className="mb-empty">Inbox zero — nothing unread. 📭</div>
+            ) : <div className="mb-empty">Nothing unread.</div>
           )}
 
           {!loading && step.kind === "feed" && (digest || digestLoading) && (
             <div className="mb-digest">
-              <span className="lbl !text-[9px]"><Newspaper className="inline size-3" /> WHAT {step.label.toUpperCase()} IS LEADING WITH</span>
+              <span className="lbl !text-[10.5px]"><Newspaper className="inline size-3" /> WHAT {step.label.toUpperCase()} IS LEADING WITH</span>
               {digestLoading && !digest && <p className="mb-digestwait">Reading the front page…</p>}
               {digest && (
                 <>
@@ -379,7 +374,7 @@ export function MorningBlock() {
             <div className="mb-lc">
               {lc?.daily ? (
                 <a href={lc.daily.link} target="_blank" rel="noreferrer" className="mb-lccard">
-                  <span className="lbl !text-[9px]">DAILY CHALLENGE</span>
+                  <span className="lbl !text-[10.5px]">DAILY CHALLENGE</span>
                   <div className="mb-lctitle">{lc.daily.title}</div>
                   <span className={`mb-diff ${lc.daily.difficulty.toLowerCase()}`}>{lc.daily.difficulty}</span>
                   <span className="mb-go">Open on LeetCode <ExternalLink className="size-3" /></span>
@@ -393,9 +388,9 @@ export function MorningBlock() {
               )}
               {lc?.stats ? (
                 <div className="mb-stats">
-                  <div className="mb-stat"><b>{lc.stats.streak}</b><span>DAY STREAK</span></div>
-                  <div className="mb-stat"><b>{lc.stats.solved.all}</b><span>SOLVED</span></div>
-                  <div className="mb-stat"><b>{lc.stats.todaySolved}</b><span>TODAY</span></div>
+                  <div className="mb-stat"><b>{lc.stats.streak}</b><span>days in a row</span></div>
+                  <div className="mb-stat"><b>{lc.stats.solved.all}</b><span>solved</span></div>
+                  <div className="mb-stat"><b>{lc.stats.todaySolved}</b><span>today</span></div>
                 </div>
               ) : lc && !lc.hasUser ? (
                 <p className="mb-hint">Add <code>LEETCODE_USERNAME</code> to see your streak &amp; solved count.</p>
@@ -454,7 +449,7 @@ export function MorningBlock() {
 
                 {syn.connections.length > 0 && (
                   <div className="mb-synsec">
-                    <span className="lbl !text-[9px]"><Link2 className="inline size-3" /> HOW IT TOUCHES YOU</span>
+                    <span className="lbl !text-[10.5px]"><Link2 className="inline size-3" /> How it touches you</span>
                     <ul className="mb-synlist">
                       {syn.connections.map((c, i) => <li key={i}>{c}</li>)}
                     </ul>
@@ -464,7 +459,7 @@ export function MorningBlock() {
                 {syn.watch.length > 0 && (
                   <div className="mb-synsec">
                     <div className="mb-synwatchhead">
-                      <span className="lbl !text-[9px]">WATCH TODAY</span>
+                      <span className="lbl !text-[10.5px]">Watch today</span>
                       <Link href="/markets" className="mb-synmkt"><CandlestickChart className="size-3.5" /> Check Markets</Link>
                     </div>
                     <ul className="mb-synlist">
@@ -475,7 +470,7 @@ export function MorningBlock() {
 
                 {syn.actions.length > 0 && (
                   <div className="mb-synsec">
-                    <span className="lbl !text-[9px]">WHAT TO DO NEXT · ADD AS TASK OR AUTOMATE IT</span>
+                    <span className="lbl !text-[10.5px]">WHAT TO DO NEXT · ADD AS TASK OR AUTOMATE IT</span>
                     <div className="mb-synacts">
                       {syn.actions.map((a, i) => {
                         const auto = autos[a];
@@ -522,16 +517,13 @@ export function MorningBlock() {
           )}
         </div>
 
-        <div className="mb-actions">
-          {!allDone ? (
-            <button onClick={next} className="mb-next" style={{ background: step.tint }}>
-              <Check className="size-4" /> {done.has(step.id) ? "Next" : `Done — ${active < STEPS.length - 1 ? "next" : "finish"}`}
-            </button>
-          ) : (
-            <div className="mb-finish"><CheckCircle2 className="size-5" style={{ color: "var(--live)" }} /> Morning block complete, sir. Have a sharp day.</div>
-          )}
+        <div className="mb-foot">
+          {allDone
+            ? <p className="mb-snip">That is all of it. Have a sharp day.</p>
+            : <button onClick={next} className="act go"><Check aria-hidden /> {done.has(step.id) ? "Next" : active < STEPS.length - 1 ? "Read it, next" : "Read it, finish"}</button>}
         </div>
-      </main>
+      </section>
+      </div>
     </div>
   );
 }
@@ -560,10 +552,10 @@ function LeetHeatmap({ calendar }: { calendar: Record<string, number> }) {
     cols.push(col);
   }
   const level = (c: number) => (c === 0 ? 0 : c < 2 ? 1 : c < 4 ? 2 : c < 7 ? 3 : 4);
-  const shade = ["#1b1c20", "rgba(255, 255, 255,0.3)", "rgba(255, 255, 255,0.5)", "rgba(255, 255, 255,0.75)", "var(--live)"];
+  const shade = ["var(--line)", "rgb(var(--arc-rgb) / .28)", "rgb(var(--arc-rgb) / .5)", "rgb(var(--arc-rgb) / .75)", "var(--arc)"];
   return (
     <div className="mb-heat">
-      <span className="lbl !text-[9px]">ACTIVITY · LAST {weeks} WEEKS</span>
+      <span className="lbl !text-[10.5px]">The last {weeks} weeks</span>
       <div className="mb-heatgrid">
         {cols.map((col, ci) => (
           <div key={ci} className="mb-heatcol">

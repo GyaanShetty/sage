@@ -94,7 +94,7 @@ export function StudyLog({ skillId, skillName }: { skillId: string; skillName: s
   return (
     <div className="sl-wrap">
       <div className="sl-head">
-        <span className="lbl !text-[9px]">STUDY LOG · {skillName.toUpperCase()}</span>
+        <span className="lbl !text-[10.5px]">STUDY LOG · {skillName.toUpperCase()}</span>
         {stats && stats.entries > 0 && (
           <span className="sl-stat">
             {Math.round(stats.minutes / 60)}h across {stats.sessions} session{stats.sessions === 1 ? "" : "s"}
@@ -114,7 +114,7 @@ export function StudyLog({ skillId, skillName }: { skillId: string; skillName: s
       {/* Open questions first — the honest record of what is still unclear. */}
       {stats && stats.openQuestions.length > 0 && (
         <div className="sl-open">
-          <span className="lbl !text-[9px]">STILL UNANSWERED</span>
+          <span className="lbl !text-[10.5px]">STILL UNANSWERED</span>
           {stats.openQuestions.map((q) => (
             <div className="sl-openrow" key={q.id}>
               <span>{q.text}</span>

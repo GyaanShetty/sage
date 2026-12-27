@@ -1,0 +1,7 @@
+/* The empty chat: something awake, and a few ways in. */
+.rt-start { min-height: calc(100dvh - 330px); display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; }
+.rt-start canvas { width: 210px; height: 210px; margin-bottom: 8px; }
+.rt-start h1 { margin: 0; font: 400 23px/1.3 var(--mono); color: var(--ink); }
+.rt-start p { margin: 0; max-width: 52ch; font: 400 13px/1.6 var(--mono); color: var(--ink-3); }
+.rt-asks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; max-width: 640px; }
+@media (max-width: 640px) { .rt-start { min-height: calc(100dvh - 380px); } .rt-asks .act { width: 100%; height: auto; min-height: 40px; white-space: normal; line-height: 1.4; } .rt-start canvas { width: 150px; height: 150px; } }

@@ -515,14 +515,14 @@ main.hud-grid :has(> .console) > .console { flex: 1; height: auto; }
 .console .mc-dow span {
   text-align: center;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .1em; color: var(--cns-t4);
+  letter-spacing: .04em; color: var(--cns-t4);
 }
 .console .mc-grid { gap: 1px; }
 .console .mc-cell {
   position: relative;
   display: grid; place-items: center;
   aspect-ratio: 1 / .82; min-height: 0;
-  font-family: var(--cns-mono); font-size: 9px;
+  font-family: var(--cns-mono); font-size: 10.5px;
   color: var(--cns-t3);
   text-decoration: none;
   transition: background-color 110ms var(--cns-ease), color 110ms var(--cns-ease);
@@ -867,7 +867,7 @@ main.hud-grid :has(> .console) > .console { flex: 1; height: auto; }
 :is(.console, .wall) .mk-br-k {
   flex: none;
   font-family: var(--cns-mono); font-size: var(--cns-micro);
-  letter-spacing: .08em; font-variant-numeric: tabular-nums;
+  letter-spacing: .04em; font-variant-numeric: tabular-nums;
 }
 :is(.console, .wall) .mk-br-k b { font-weight: 500; }
 :is(.console, .wall) .mk-br-k b.up { color: var(--cns-green); }

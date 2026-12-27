@@ -1,5 +1,6 @@
 "use client";
 
+import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle, FileText, Image as ImageIcon, Film, Loader2, Paperclip,
@@ -225,12 +226,12 @@ export function ResearchView() {
     >
       {/* ── threads ──────────────────────────────────────────────────── */}
       <aside className="rs-side">
-        <button onClick={newThread} className="rs-new"><Plus className="size-3.5" /> New workspace</button>
+        <button onClick={newThread} className="act go"><Plus aria-hidden /> New workspace</button>
         <div className="rs-threads">
           {threads.map((t) => (
             <div key={t.id} className={cn("rs-thread", t.id === id && "on")}>
               <button onClick={() => setId(t.id)}>{t.title}</button>
-              <button onClick={() => void removeThread(t.id)} className="rs-kill" title="Delete"><Trash2 className="size-3" /></button>
+              <button onClick={() => void removeThread(t.id)} className="rs-kill" title="Delete" aria-label={`Delete ${t.title}`}><Trash2 className="size-3" /></button>
             </div>
           ))}
           {threads.length === 0 && <p className="rs-dim">No workspaces yet.</p>}
@@ -305,19 +306,14 @@ export function ResearchView() {
 
         <div className="rs-log">
           {messages.length === 0 && !streaming && (
-            <div className="rs-blank">
-              <p>Drop a folder of slides, a photo of a whiteboard, a paper, a spreadsheet.</p>
-              <p className="rs-dim">
-                Then ask across all of it. Files upload straight to storage, so size is not the
-                limit it usually is — and I&apos;ll tell you plainly when something is stored but
-                not readable.
-              </p>
-            </div>
+            <Standby title="Drop a folder of slides, a photo of a whiteboard, a paper" actions={<button className="act go" onClick={() => fileRef.current?.click()}>Choose files</button>}>
+              Then ask across all of it. Big files are fine, and anything that can be stored but not read says so.
+            </Standby>
           )}
 
           {messages.map((m) => (
             <div key={m.id} className={cn("rs-msg", m.role)}>
-              <span className="rs-who">{m.role === "user" ? "YOU" : "SAGE"}</span>
+              <span className="rs-who">{m.role === "user" ? "You" : "SAGE"}</span>
               <div className="rs-body">{m.content}</div>
             </div>
           ))}
@@ -344,8 +340,9 @@ export function ResearchView() {
             }}
             placeholder={thread?.attachments.length ? "Ask across these files…" : "Ask anything, or attach files first…"}
             rows={1}
+            aria-label="Question"
           />
-          <button onClick={() => void ask()} disabled={busy || !question.trim()}>
+          <button onClick={() => void ask()} disabled={busy || !question.trim()} aria-label="Ask">
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
           </button>
         </div>

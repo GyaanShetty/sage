@@ -1,9 +1,10 @@
 "use client";
 
+import { PageHead } from "@/components/page";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Check, ChevronDown, Code2, ExternalLink, Loader2, Play, Save, Search, Sparkles, Upload,
+  Check, ChevronDown, ExternalLink, Loader2, Play, Save, Search, Sparkles, Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import "@/features/dashboard/command.css";
@@ -221,27 +222,12 @@ export function CodeLab({ slug }: { slug?: string }) {
   };
 
   return (
-    <div className="cl-wrap">
-      <div className="cc-head">
-        <div className="sectitle" style={{ marginBottom: 0 }}>
-          <span className="sn"><Code2 className="size-3.5" /></span>
-          <h2>Code</h2><span className="line" />
-          {problem && (
-            <span className={cn("tag", DIFFICULTY[problem.difficulty])}>{problem.difficulty.toUpperCase()}</span>
-          )}
-        </div>
-      </div>
-
-      <div className="cl-pickbar">
-        <button className="cl-pickbtn" onClick={() => setPicking((v) => !v)}>
-          <Search className="size-3" /> {picking ? "CLOSE" : "PICK A PROBLEM"}
-        </button>
-        {slug && (
-          <button className="cl-pickbtn" onClick={() => router.push("/code")}>
-            TODAY&rsquo;S DAILY
-          </button>
-        )}
-      </div>
+    <div className="pg">
+      <PageHead title={problem ? problem.title : loadErr ? "Couldn't open that one" : "Opening today's problem"} facts={[problem && problem.difficulty[0] + problem.difficulty.slice(1).toLowerCase(), problem && problem.topics.slice(0, 4).join(", ")]}>
+        {problem && <a className="act" href={problem.link} target="_blank" rel="noreferrer"><ExternalLink aria-hidden /> LeetCode</a>}
+        {slug && <button className="act" onClick={() => router.push("/code")}>Today&rsquo;s problem</button>}
+        <button className="act go" onClick={() => setPicking((v) => !v)} aria-expanded={picking}><Search aria-hidden /> {picking ? "Close" : "Pick a problem"}</button>
+      </PageHead>
 
       {picking && (
         <div className="cl-picker">
@@ -290,23 +276,11 @@ export function CodeLab({ slug }: { slug?: string }) {
       )}
 
       {loadErr && <div className="cl-err">{loadErr}</div>}
-      {!problem && !loadErr && <p className="cl-dim"><Loader2 className="inline size-3 animate-spin" /> fetching today&apos;s problem…</p>}
-
       {problem && (
         <>
-          <div className="cl-head">
-            <h3 className="cl-title">{problem.title}</h3>
-            <div className="cl-topics">
-              {problem.topics.slice(0, 4).map((t) => <span className="cl-topic" key={t}>{t}</span>)}
-            </div>
-            <a className="cl-link" href={problem.link} target="_blank" rel="noreferrer">
-              <ExternalLink className="size-3" /> LEETCODE
-            </a>
-          </div>
-
           <button className="cl-fold" onClick={() => setShowStatement((v) => !v)}>
             <ChevronDown className={cn("size-3.5 transition-transform", !showStatement && "-rotate-90")} />
-            {showStatement ? "HIDE STATEMENT" : "SHOW STATEMENT"}
+            {showStatement ? "Hide the problem" : "Show the problem"}
           </button>
           {showStatement && <pre className="cl-statement">{problem.statement}</pre>}
 
@@ -321,13 +295,13 @@ export function CodeLab({ slug }: { slug?: string }) {
                   {LANGS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
                 </select>
                 <button className="cl-btn primary" onClick={execute} disabled={running || !code.trim()}>
-                  {running ? <><Loader2 className="size-3 animate-spin" /> RUNNING</> : <><Play className="size-3" /> RUN</>}
+                  {running ? <><Loader2 className="size-3 animate-spin" /> Running</> : <><Play className="size-3" /> Run</>}
                 </button>
                 <button className="cl-btn" onClick={copy} disabled={!code.trim()}>
-                  {copied ? <><Check className="size-3" /> COPIED</> : "COPY"}
+                  {copied ? <><Check className="size-3" /> Copied</> : "Copy"}
                 </button>
                 <button className="cl-btn" onClick={save} disabled={saved || !code.trim()}>
-                  {saved ? <><Check className="size-3" /> SAVED</> : <><Save className="size-3" /> SAVE</>}
+                  {saved ? <><Check className="size-3" /> Saved</> : <><Save className="size-3" /> Save</>}
                 </button>
                 {/* Solving it and filing it are one thought; they should not be
                     two screens with a copy-paste in between. */}

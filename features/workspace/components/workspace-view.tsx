@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Box, PageHead } from "@/components/page";
+import "../workspace.css";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { JSONContent } from "@tiptap/react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -16,7 +18,8 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fadeRise, staggerContainer } from "@/lib/motion";
+import { DATA_CHANGED, notifyDataChanged } from "@/lib/live";
+import { fadeRise } from "@/lib/motion";
 import { GlassPanel } from "@/components/ui/glass-panel";
 import { NoteEditor } from "./note-editor";
 import { EisenhowerMatrix } from "./matrix";
@@ -44,6 +47,10 @@ export function WorkspaceView({ tasks, notes }: { tasks: TaskRow[]; notes: NoteR
   const [journal, setJournal] = useState<NoteRow | null>(null);
   const [loadingJournal, setLoadingJournal] = useState(false);
   const router = useRouter();
+  const pending = tasks.filter((t) => t.status !== "done" && t.status !== "cancelled");
+  const openCount = pending.length;
+  const late = pending.filter((t) => t.dueAt && new Date(t.dueAt).getTime() < Date.now()).length;
+  const docs = notes.filter((n) => n.kind === "doc").length;
 
   const openJournal = async () => {
     setTab("journal");
@@ -71,44 +78,31 @@ export function WorkspaceView({ tasks, notes }: { tasks: TaskRow[]; notes: NoteR
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-10">
-      <motion.div variants={staggerContainer} initial="hidden" animate="visible">
-        <motion.h1 variants={fadeRise} className="brand-title text-[26px] md:text-[32px]">Workspace</motion.h1>
-        <EisenhowerMatrix />
-
-        <motion.div variants={fadeRise} className="mt-5 flex gap-2">
-          {(
-            [
+    <div className="pg">
+        <PageHead title={openCount ? `${openCount} open task${openCount === 1 ? "" : "s"}` : "Nothing open"} facts={[late > 0 && `${late} late`, `${docs} note${docs === 1 ? "" : "s"}`]}>
+          <div className="pick" role="group" aria-label="Show">
+            {([
               { id: "tasks", label: "Tasks", icon: ListTodo },
               { id: "notes", label: "Notes", icon: FileText },
               { id: "journal", label: "Journal", icon: BookOpen },
-            ] as const
-          ).map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => (id === "journal" ? openJournal() : (setTab(id), setOpenNote(null)))}
-              className={cn(
-                "flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-colors",
-                tab === id
-                  ? "border-border-glass-strong bg-glass-strong text-foreground"
-                  : "border-border-glass text-muted hover:text-foreground",
-              )}
-            >
-              <Icon className="size-4" /> {label}
-            </button>
-          ))}
-        </motion.div>
+            ] as const).map(({ id, label, icon: Icon }) => (
+              <button key={id} aria-pressed={tab === id} onClick={() => (id === "journal" ? openJournal() : (setTab(id), setOpenNote(null)))}>
+                <Icon size={14} aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
+        </PageHead>
 
-        <div className="mt-6">
+        <div>
           <AnimatePresence mode="wait">
             {tab === "tasks" && (
               <motion.div key="tasks" variants={fadeRise} initial="hidden" animate="visible" exit={{ opacity: 0 }}>
-                <TasksPanel tasks={tasks} />
+                <div className="pg-split"><EisenhowerMatrix /><TasksPanel tasks={tasks} /></div>
               </motion.div>
             )}
             {tab === "notes" && !openNote && (
               <motion.div key="notes" variants={fadeRise} initial="hidden" animate="visible" exit={{ opacity: 0 }}>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="pg-cards">
                   <button
                     onClick={newNote}
                     className="flex h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-glass text-subtle transition-colors hover:border-border-glass-strong hover:text-foreground"
@@ -172,7 +166,6 @@ export function WorkspaceView({ tasks, notes }: { tasks: TaskRow[]; notes: NoteR
             )}
           </AnimatePresence>
         </div>
-      </motion.div>
     </div>
   );
 }
@@ -181,6 +174,15 @@ function TasksPanel({ tasks: initial }: { tasks: TaskRow[] }) {
   const [tasks, setTasks] = useState(initial);
   const [title, setTitle] = useState("");
   const router = useRouter();
+
+  // The matrix beside this holds the same tasks, so a change in either is
+  // announced and both read again.
+  useEffect(() => setTasks(initial), [initial]);
+  useEffect(() => {
+    const again = () => router.refresh();
+    window.addEventListener(DATA_CHANGED, again);
+    return () => window.removeEventListener(DATA_CHANGED, again);
+  }, [router]);
 
   const add = async () => {
     const t = title.trim();
@@ -193,7 +195,7 @@ function TasksPanel({ tasks: initial }: { tasks: TaskRow[] }) {
     });
     const { data } = await res.json();
     setTasks((prev) => [{ ...data, status: "todo", dueAt: data.dueAt ?? null }, ...prev]);
-    router.refresh();
+    notifyDataChanged("tasks");
   };
 
   const toggle = async (task: TaskRow) => {
@@ -204,81 +206,34 @@ function TasksPanel({ tasks: initial }: { tasks: TaskRow[] }) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    router.refresh();
+    notifyDataChanged("tasks");
   };
 
   const remove = async (id: string) => {
     setTasks((prev) => prev.filter((t) => t.id !== id));
     await fetch(`/api/task/${id}`, { method: "DELETE" });
-    router.refresh();
+    notifyDataChanged("tasks");
   };
 
   const open = tasks.filter((t) => t.status !== "done" && t.status !== "cancelled");
   const done = tasks.filter((t) => t.status === "done");
 
   return (
-    <div>
-      <div className="flex items-center gap-2 rounded-xl border border-border-glass bg-glass px-4 transition-colors focus-within:border-border-glass-strong">
-        <Plus className="size-4 shrink-0 text-subtle" />
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && add()}
-          placeholder="Add a task…"
-          className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle"
-        />
-      </div>
-
-      <div className="mt-4 flex flex-col gap-2">
-        <AnimatePresence initial={false}>
-          {[...open, ...done].map((task) => (
-            <motion.div
-              key={task.id}
-              layout
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, x: -8 }}
-            >
-              <GlassPanel className="group flex items-center gap-3 px-4 py-3">
-                <button onClick={() => toggle(task)} className="shrink-0">
-                  {task.status === "done" ? (
-                    <CheckCircle2 className="size-[18px] text-accent" />
-                  ) : (
-                    <Circle className="size-[18px] text-subtle transition-colors hover:text-foreground" />
-                  )}
-                </button>
-                <span
-                  className={cn(
-                    "flex-1 truncate text-sm",
-                    task.status === "done" && "text-subtle line-through",
-                  )}
-                >
-                  {task.title}
-                </span>
-                {task.dueAt && (
-                  <span className="text-xs text-subtle">
-                    {new Date(task.dueAt).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </span>
-                )}
-                <button
-                  onClick={() => remove(task.id)}
-                  className="rounded-md p-1 text-subtle opacity-0 transition-all hover:text-neutral-400 group-hover:opacity-100"
-                >
-                  <Trash2 className="size-4" />
-                </button>
-              </GlassPanel>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        {tasks.length === 0 && (
-          <p className="py-12 text-center text-sm text-subtle">
-            No tasks. Add one above or ask SAGE in chat.
-          </p>
-        )}
-      </div>
-    </div>
+    <Box title="Everything" n={open.length}>
+      <input className="fld ws-add" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Add a task" aria-label="Add a task" />
+      <ul className="ws-list">
+        {[...open, ...done].map((task) => (
+          <li key={task.id} className={cn(task.status === "done" && "done")}>
+            <button onClick={() => toggle(task)} aria-label={task.status === "done" ? `Reopen ${task.title}` : `Finish ${task.title}`}>
+              {task.status === "done" ? <CheckCircle2 size={16} /> : <Circle size={16} />}
+            </button>
+            <span>{task.title}</span>
+            {task.dueAt && <time dateTime={task.dueAt} className={cn(task.status !== "done" && new Date(task.dueAt).getTime() < Date.now() && "late")}>{new Date(task.dueAt).toLocaleDateString("en-GB", { month: "short", day: "numeric" })}</time>}
+            <button onClick={() => remove(task.id)} className="ws-x" aria-label={`Delete ${task.title}`}><Trash2 size={14} /></button>
+          </li>
+        ))}
+      </ul>
+      {tasks.length === 0 && <p className="ws-none">Nothing here. Add one above, or tell SAGE.</p>}
+    </Box>
   );
 }

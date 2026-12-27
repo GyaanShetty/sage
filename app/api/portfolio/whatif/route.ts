@@ -1,26 +1,28 @@
 import { NextResponse } from "next/server";
 import { proxyFetch } from "@/infrastructure/http/fetch";
+import { rupeeRates } from "@/infrastructure/markets/fx";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 interface Candle { day: string; close: number }
 
-async function series(symbol: string, range: string): Promise<Candle[]> {
+async function series(symbol: string, range: string): Promise<{ candles: Candle[]; currency: string }> {
   const res = await proxyFetch(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=${range}`,
     { signal: AbortSignal.timeout(9000), headers: { "user-agent": "Mozilla/5.0" } },
   );
   if (!res.ok) throw new Error(`quote ${res.status}`);
   const j = (await res.json()) as {
-    chart?: { result?: { timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } }[] };
+    chart?: { result?: { meta?: { currency?: string }; timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } }[] };
   };
   const r = j.chart?.result?.[0];
   const ts = r?.timestamp ?? [];
   const closes = r?.indicators?.quote?.[0]?.close ?? [];
-  return ts
+  const candles = ts
     .map((t, i) => ({ day: new Date(t * 1000).toISOString().slice(0, 10), close: closes[i] }))
     .filter((c): c is Candle => typeof c.close === "number");
+  return { candles, currency: r?.meta?.currency ?? "USD" };
 }
 
 /**
@@ -37,8 +39,10 @@ export async function GET(req: Request) {
   }
 
   let candles: Candle[];
+  let currency: string;
+  const rates = await rupeeRates();
   try {
-    candles = await series(symbol, ["1mo", "3mo", "6mo", "1y", "2y", "5y"].includes(range) ? range : "1y");
+    ({ candles, currency } = await series(symbol, ["1mo", "3mo", "6mo", "1y", "2y", "5y"].includes(range) ? range : "1y"));
   } catch {
     return NextResponse.json({ ok: false, error: `Couldn't price ${symbol.toUpperCase()}.` }, { status: 400 });
   }
@@ -48,8 +52,11 @@ export async function GET(req: Request) {
 
   const entry = candles[0];
   const exit = candles[candles.length - 1];
-  const units = amount / entry.close;
-  const finalValue = units * exit.close;
+  // The amount is rupees. The growth is the same in any currency, but the number
+  // of shares it buys is not.
+  const rate = rates[currency] ?? null;
+  const units = rate ? amount / (entry.close * rate) : null;
+  const finalValue = amount * (exit.close / entry.close);
   const pnl = finalValue - amount;
   const pnlPct = (pnl / amount) * 100;
 
@@ -69,6 +76,7 @@ export async function GET(req: Request) {
       range,
       amount,
       units,
+      currency,
       entryPrice: entry.close,
       entryDay: entry.day,
       exitPrice: exit.close,
@@ -77,9 +85,9 @@ export async function GET(req: Request) {
       pnl,
       pnlPct,
       maxDrawdownPct: maxDd * 100,
-      peakValue: units * best.close,
+      peakValue: amount * (best.close / entry.close),
       peakDay: best.day,
-      curve: candles.map((c) => ({ day: c.day, value: units * c.close })),
+      curve: candles.map((c) => ({ day: c.day, value: amount * (c.close / entry.close) })),
     },
   });
 }

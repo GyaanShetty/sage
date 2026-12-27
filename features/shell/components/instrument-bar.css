@@ -6,7 +6,7 @@ html[data-look="field"] .ib { display: none; }
 .ib-re { width: 38px; height: 38px; display: block; transition: scale .3s var(--servo); }
 .ib-mark:hover .ib-re { scale: 1.14; }
 .ib-mark:active .ib-re { scale: .94; }
-.ib-mark span { font: 600 17px/1 var(--brand); letter-spacing: .1em; }
+.ib-mark span { font: 600 17px/1 var(--brand); letter-spacing: .04em; }
 
 .ib-cmd { display: flex; align-items: center; gap: 9px; flex: 0 1 420px; min-width: 150px; height: 30px; padding: 0 8px 0 10px; border: 1px solid var(--line-2); border-radius: 0; background: var(--sunken); color: var(--muted); font: 400 12.5px/1 var(--mono); cursor: text; text-align: left; }
 .ib-cmd i { font-style: normal; color: var(--arc); font-size: 16px; }

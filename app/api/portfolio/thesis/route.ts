@@ -22,8 +22,7 @@ export async function POST(req: Request) {
   const { id } = (await req.json()) as { id?: string };
   if (!id) return NextResponse.json({ ok: false, error: "id required" }, { status: 400 });
 
-  const url = new URL(req.url);
-  const { positions } = await getPositions(url.origin, req.headers.get("cookie") ?? "");
+  const { positions } = await getPositions();
   const p = positions.find((x) => x.id === id);
   if (!p) return NextResponse.json({ ok: false, error: "position not found" }, { status: 404 });
   if (!p.thesis?.trim()) {
@@ -46,8 +45,8 @@ export async function POST(req: Request) {
     prompt: [
       `Position: ${p.symbol} (${p.kind})`,
       `His thesis: "${p.thesis}"`,
-      `Quantity ${p.qty} at average cost ${p.avgCost}. Current price ${p.price ?? "unknown"}.`,
-      `Unrealised P&L: ${p.pnl?.toFixed(2) ?? "unknown"} (${p.pnlPct?.toFixed(1) ?? "?"}%). 24h move: ${p.change24h?.toFixed(1) ?? "?"}%.`,
+      `Quantity ${p.qty} at average cost ${p.avgCost}. Current price ${p.price ?? "unknown"} (both in ${p.currency}).`,
+      `Unrealised P&L in rupees: ${p.pnl?.toFixed(2) ?? "unknown"} (${p.pnlPct?.toFixed(1) ?? "?"}%). 24h move: ${p.change24h?.toFixed(1) ?? "?"}%.`,
       ``,
       `Recent headlines:\n${headlines || "(none found)"}`,
     ].join("\n"),

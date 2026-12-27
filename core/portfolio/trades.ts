@@ -1,4 +1,5 @@
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
+import { currencyOf } from "./book";
 
 export type TradeSide = "buy" | "sell";
 
@@ -18,7 +19,7 @@ export interface Income {
   id: string;
   symbol: string;
   kind: "dividend" | "staking" | "interest";
-  amount: number;
+  amount: number;     // rupees, as it landed in the bank
   date: string;
   note?: string | null;
 }
@@ -90,6 +91,23 @@ export interface RealizedLot {
   closedAt: string;
   /** Indian tax rule of thumb: equity >12m and crypto/other >36m is long-term. */
   term: "short" | "long";
+}
+
+/**
+ * The same trades with price and fees in rupees, so a sale in dollars and one
+ * in rupees can be added up. At today's rate: the log does not hold the rate on
+ * the day, and a tax return needs that one. A trade with no rate is left out
+ * and named, never counted as if it were rupees.
+ */
+export function inRupees(trades: Trade[], rates: Record<string, number>): { trades: Trade[]; skipped: string[] } {
+  const out: Trade[] = [];
+  const skipped = new Set<string>();
+  for (const t of trades) {
+    const rate = rates[currencyOf(t.symbol, t.kind)];
+    if (rate) out.push({ ...t, price: t.price * rate, fees: t.fees * rate });
+    else skipped.add(t.symbol);
+  }
+  return { trades: out, skipped: [...skipped] };
 }
 
 /**

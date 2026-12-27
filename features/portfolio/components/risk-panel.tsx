@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ShieldAlert, Scale, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
+import { Box } from "@/components/page";
+import { Metric } from "./metric";
+import { rupees } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { Acquiring } from "@/components/ui/acquiring";
 
 interface Risk {
   volatility: number | null;
@@ -22,7 +24,6 @@ interface Leg {
 }
 
 const n1 = (v: number | null) => (v == null ? "—" : v.toFixed(1));
-const money = (n: number) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
 
 /** Risk profile plus an equal-weight rebalancing plan. */
 export function RiskPanel({ reloadKey }: { reloadKey?: number }) {
@@ -42,20 +43,19 @@ export function RiskPanel({ reloadKey }: { reloadKey?: number }) {
   const drifted = legs.filter((l) => l.action !== "hold");
 
   return (
-    <div className="pp-grid2">
-      <div className="pp-card">
-        <div className="pp-head"><ShieldAlert className="size-3.5" /><h3>RISK</h3><span className="pp-line" /></div>
-        {loading && !risk && <Acquiring label="RISK METRICS" />}
+    <>
+      <Box title="Risk" className="bk-w6">
+        {loading && !risk && <p className="pp-dim"><i className="spin-b" /> Measuring the book</p>}
         {risk && (
           <>
             <div className="pp-metrics">
-              <Metric k="VOLATILITY" v={risk.volatility == null ? "—" : `${n1(risk.volatility)}%`} sub="annualised" />
-              <Metric k="MAX DRAWDOWN" v={risk.maxDrawdown == null ? "—" : `${n1(risk.maxDrawdown)}%`} sub="peak to trough" tone={risk.maxDrawdown != null && risk.maxDrawdown < -20 ? "warn" : undefined} />
-              <Metric k="TOP POSITION" v={`${n1(risk.topWeight)}%`} sub={risk.topSymbol ?? "—"} tone={risk.topWeight > 40 ? "warn" : undefined} />
-              <Metric k="IN CRYPTO" v={`${n1(risk.cryptoWeight)}%`} sub="of book" tone={risk.cryptoWeight > 60 ? "warn" : undefined} />
+              <Metric k="Volatility" v={risk.volatility == null ? "—" : `${n1(risk.volatility)}%`} sub="over a year" />
+              <Metric k="Worst fall" v={risk.maxDrawdown == null ? "—" : `${n1(risk.maxDrawdown)}%`} sub="peak to trough" tone={risk.maxDrawdown != null && risk.maxDrawdown < -20 ? "warn" : undefined} />
+              <Metric k="Largest holding" v={`${n1(risk.topWeight)}%`} sub={risk.topSymbol ?? "—"} tone={risk.topWeight > 40 ? "warn" : undefined} />
+              <Metric k="In crypto" v={`${n1(risk.cryptoWeight)}%`} sub="of the total" tone={risk.cryptoWeight > 60 ? "warn" : undefined} />
             </div>
             {risk.volatility == null && (
-              <p className="pp-dim">Volatility and drawdown need about a week of daily snapshots — {points} logged so far.</p>
+              <p className="pp-dim">Volatility and the worst fall need about a week of daily values. {points} so far.</p>
             )}
             {risk.warnings.length > 0 && (
               <div className="pp-warns">
@@ -65,16 +65,15 @@ export function RiskPanel({ reloadKey }: { reloadKey?: number }) {
               </div>
             )}
             {!risk.warnings.length && risk.volatility != null && (
-              <p className="pp-ok">Nothing alarming in the shape of the book right now.</p>
+              <p className="pp-ok">Nothing alarming in the shape of it right now.</p>
             )}
           </>
         )}
-      </div>
+      </Box>
 
-      <div className="pp-card">
-        <div className="pp-head"><Scale className="size-3.5" /><h3>REBALANCE</h3><span className="pp-line" /><span className="pp-tag">EQUAL WEIGHT</span></div>
-        {!legs.length && !loading && <p className="pp-dim">Add priced holdings to see a rebalancing plan.</p>}
-        {legs.length > 0 && !drifted.length && <p className="pp-ok">Every position is within 5% of an equal weight — nothing to do.</p>}
+      <Box title="Rebalance" n="towards equal shares" className="bk-w6">
+        {!legs.length && !loading && <p className="pp-dim">Needs at least one holding with a price.</p>}
+        {legs.length > 0 && !drifted.length && <p className="pp-ok">Every holding is within 5% of an equal share. Nothing to do.</p>}
         {drifted.length > 0 && (
           <div className="pp-legs">
             {drifted.map((l) => (
@@ -86,22 +85,12 @@ export function RiskPanel({ reloadKey }: { reloadKey?: number }) {
                   <b style={{ left: `${Math.min(100, l.targetPct)}%` }} />
                 </span>
                 <span className="pp-legpct">{l.currentPct.toFixed(0)}% → {l.targetPct.toFixed(0)}%</span>
-                <span className={cn("pp-legval", l.deltaValue >= 0 ? "pf-up" : "pf-dn")}>{money(l.deltaValue)}</span>
+                <span className={cn("pp-legval", l.deltaValue >= 0 ? "bk-up" : "bk-dn")}>{rupees(l.deltaValue)}</span>
               </div>
             ))}
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-
-function Metric({ k, v, sub, tone }: { k: string; v: string; sub: string; tone?: "warn" }) {
-  return (
-    <div className={cn("pp-metric", tone)}>
-      <span className="pp-mk">{k}</span>
-      <span className="pp-mv">{v}</span>
-      <span className="pp-ms">{sub}</span>
-    </div>
+      </Box>
+    </>
   );
 }

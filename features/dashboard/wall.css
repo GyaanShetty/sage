@@ -98,9 +98,9 @@
 /* 02 markets */
 .mk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--rule); margin-bottom: 8px; }
 .mk-cell { background: var(--panel); padding: 7px 9px; min-width: 0; overflow: hidden; }
-.mk-h { font-family: var(--mono); font-size: 8px; letter-spacing: 1.5px; color: var(--subtle); text-transform: uppercase; }
+.mk-h { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); text-transform: uppercase; }
 .mk-p { font-family: var(--mono); font-size: 13px; color: var(--foreground); font-variant-numeric: tabular-nums; margin: 2px 0; }
-.mk-c { font-family: var(--mono); font-size: 9px; }
+.mk-c { font-family: var(--mono); font-size: 10.5px; }
 .mk-c.up { color: var(--live); }
 .mk-c.down { color: var(--danger); }
 
@@ -118,15 +118,15 @@
 .hz { padding: 5px 0; border-bottom: 1px solid var(--rule); }
 .hz:last-child { border-bottom: 0; }
 .hz-h { display: flex; justify-content: space-between; align-items: baseline; }
-.hz-k { font-family: var(--mono); font-size: 8px; letter-spacing: 1.5px; color: var(--subtle); text-transform: uppercase; }
+.hz-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); text-transform: uppercase; }
 .hz-v { font-family: var(--mono); font-size: 12px; color: var(--foreground); font-variant-numeric: tabular-nums; }
 
 /* 07 activity histogram */
 .acts { display: flex; align-items: flex-end; gap: 4px; height: 100%; min-height: 54px; padding-top: 6px; }
-.act { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; min-width: 0; }
-.act-n { font-family: var(--mono); font-size: 8.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.act-b { width: 100%; background: var(--signal-faint); border-top: 1px solid var(--signal); min-height: 1px; }
-.act-k { font-family: var(--mono); font-size: 7.5px; letter-spacing: 1px; color: var(--subtle); }
+.wact { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; min-width: 0; }
+.wact-n { font-family: var(--mono); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wact-b { width: 100%; background: var(--signal-faint); border-top: 1px solid var(--signal); min-height: 1px; }
+.wact-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); }
 
 /* 12 feeds */
 .vid { display: flex; gap: 9px; padding: 6px 0; border-bottom: 1px solid var(--rule); text-decoration: none; color: inherit; }
@@ -136,27 +136,27 @@
 .vid-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vid-tx { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .vid-t { font-size: 11.5px; line-height: 1.35; color: var(--foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.vid-c { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; color: var(--subtle); text-transform: uppercase; }
+.vid-c { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); text-transform: uppercase; }
 
 /* 15 world clocks */
 .clocks { display: flex; gap: 8px; justify-content: space-around; padding-top: 4px; }
 .clk { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .clk svg { width: 52px; height: 52px; }
 .clk-t { font-family: var(--mono); font-size: 12px; color: var(--foreground); font-variant-numeric: tabular-nums; }
-.clk-k { font-family: var(--mono); font-size: 8px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
-.clk-d { font-family: var(--mono); font-size: 7.5px; letter-spacing: 1px; color: var(--subtle); }
+.clk-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--muted); text-transform: uppercase; }
+.clk-d { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); }
 
 /* 16 sky */
 .moonrow { display: flex; align-items: center; gap: 11px; padding: 4px 0 9px; }
 .moon { width: 46px; height: 46px; flex: none; }
 .moon-n { font-size: 12.5px; color: var(--foreground); }
-.moon-i { font-family: var(--mono); font-size: 8px; letter-spacing: 1.5px; color: var(--subtle); margin-top: 3px; }
+.moon-i { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); margin-top: 3px; }
 
 /* 22 command reference */
 .cref { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--rule); }
 .cref:last-child { border-bottom: 0; }
-.cref-c { font-family: var(--mono); font-size: 10px; color: var(--foreground); white-space: nowrap; }
-.cref-d { font-family: var(--mono); font-size: 7.5px; letter-spacing: 1px; color: var(--subtle); text-transform: uppercase; text-align: right; }
+.cref-c { font-family: var(--mono); font-size: 10.5px; color: var(--foreground); white-space: nowrap; }
+.cref-d { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); text-transform: uppercase; text-align: right; }
 
 /* 01 atlas — the map fills its pane rather than scrolling inside it. */
 .wall-map > .pane-body { overflow: hidden; display: flex; padding: 0; }
@@ -172,7 +172,7 @@
 .fc-btns { display: inline-flex; gap: 9px; }
 .fc-btns button {
   background: none; border: 0; cursor: pointer; color: var(--subtle);
-  font-family: var(--mono); font-size: 8px; letter-spacing: 1.5px; text-transform: uppercase;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase;
 }
 .fc-btns button:hover { color: var(--signal); }
 
@@ -297,8 +297,8 @@
   .wall .hz { padding: clamp(1px, 1.4cqh, 5px) 0; }
   .wall .hz-k { font-size: clamp(6px, 3cqh, 8px); }
   .wall .hz-v { font-size: clamp(8px, 4.6cqh, 12px); }
-  .wall .act-n { font-size: clamp(6px, 4cqh, 8.5px); }
-  .wall .act-k { font-size: clamp(5.5px, 3.4cqh, 7.5px); }
+  .wall .wact-n { font-size: clamp(6px, 4cqh, 8.5px); }
+  .wall .wact-k { font-size: clamp(5.5px, 3.4cqh, 7.5px); }
   .wall .vid { padding: clamp(2px, 1.6cqh, 6px) 0; }
   .wall .vid-th { flex-basis: clamp(52px, 22cqh, 88px); height: clamp(30px, 13cqh, 50px); }
   .wall .vid-t { font-size: clamp(8px, 4.4cqh, 11.5px); }
@@ -337,7 +337,7 @@
      a shape, and a shape needs height; a 25:00 readout does not. */
   .wall-stack > *:first-child { flex: 1.25; }
   .wall-stack > *:last-child { flex: 0.75; }
-  .wall .act-b { min-height: 1px; }
+  .wall .wact-b { min-height: 1px; }
   .wall .fring { gap: clamp(6px, 6cqh, 16px); }
   .wall .fring svg { width: clamp(26px, 38cqh, 88px); height: clamp(26px, 38cqh, 88px); flex-basis: clamp(26px, 38cqh, 88px); }
   .wall .fring .ft2 { font-size: clamp(11px, 14cqh, 26px); }
@@ -350,12 +350,12 @@
   .wall-cell .sectitle { padding: 4px 8px 2px; }
   .wall-cell .sectitle h2 { font-size: 11px; }
   .wall-cell .eh-quad { padding: 5px 8px; min-height: 0; }
-  .wall-cell .eh-label { font-size: 9px; }
-  .wall-cell .eh-count { font-size: 8px; }
+  .wall-cell .eh-label { font-size: 10.5px; }
+  .wall-cell .eh-count { font-size: 10.5px; }
   .wall-cell .eh-list { gap: 0; }
-  .wall-cell .eh-empty { font-size: 8px; padding: 2px 0; }
+  .wall-cell .eh-empty { font-size: 10.5px; padding: 2px 0; }
   .wall-cell .eh-task { padding: 3px 0; gap: 6px; }
-  .wall-cell .eh-title { font-size: 10px; line-height: 1.25;
+  .wall-cell .eh-title { font-size: 10.5px; line-height: 1.25;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
   /* 21 — the month grid, sized to its column rather than to the page. */
@@ -384,7 +384,7 @@
 .psh:last-child { border-bottom: 0; }
 .psh:hover .psh-t { color: var(--signal); }
 .psh-t { font-size: 11px; line-height: 1.25; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.psh-m { font-family: var(--mono); font-size: 7.5px; letter-spacing: 1px; color: var(--subtle); text-transform: uppercase; }
+.psh-m { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); text-transform: uppercase; }
 
 @media (min-width: 880px) {
   .wall .cd-daily, .wall .psh { padding: clamp(2px, 1.6cqh, 6px) 8px; }
@@ -415,9 +415,9 @@
 .atlas.is-compact .atlas-id { display: none; }
 .atlas.is-compact .atlas-toolbar { padding: 3px 5px; gap: 3px; }
 .atlas.is-compact .atlas-layers { gap: 3px; padding: 0; }
-.atlas.is-compact .atlas-chip { padding: 2px 5px; font-size: 8px; letter-spacing: 0.5px; }
+.atlas.is-compact .atlas-chip { padding: 2px 5px; font-size: 10.5px; letter-spacing: 0.5px; }
 .atlas.is-compact .atlas-chip .ac-lb { display: none; }
-.atlas.is-compact .atlas-chip .ac-ic { font-size: 10px; }
+.atlas.is-compact .atlas-chip .ac-ic { font-size: 10.5px; }
 /* The find toggle keeps its word — an unlabelled magnifier among six other
    glyphs is one guess too many. */
 .atlas.is-compact .atlas-layers > .atlas-chip:first-child .ac-lb { display: inline; margin-left: 4px; }
@@ -539,14 +539,14 @@
   border: 0;
   color: var(--subtle);
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: 10.5px;
+  letter-spacing: .04em;
   cursor: pointer;
   transition: color 0.14s ease, background 0.14s ease;
 }
 .wall-tabs button em {
   font-style: normal;
-  font-size: 8px;
+  font-size: 10.5px;
   opacity: 0.55;
 }
 .wall-tabs button:hover { color: var(--foreground); background: var(--panel-hi); }
@@ -887,15 +887,12 @@ main.hud-grid:has(.wall-shell) { padding-bottom: 0; }
   .wall-pack > *, .wall-pack > div, .wall-pack > .t-3x2 { grid-column: span 1 !important; min-height: 168px; }
 
   .wall .pane-t { font-size: 11px; }
-  .wall .pane-s { font-size: 9px; }
+  .wall .pane-s { font-size: 10.5px; }
   .wall .trow-k, .wall .trow-v { font-size: 11px; }
   .wall .tstat-v { font-size: 20px; }
-  .wall .tstat-k { font-size: 8px; }
-  .wall .tile-cap { font-size: 8px; }
+  .wall .tstat-k { font-size: 10.5px; }
+  .wall .tile-cap { font-size: 10.5px; }
 
-  /* The wheel handle gutter is not needed once the wall is a single
-     column — the handle overlaps the page margin, not a pane. */
-  main.hud-grid { padding-left: 8px; }
 }
 
 /*

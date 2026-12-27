@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assess, assessJobs, headline, trackFaults, type PulseInput } from "@/core/ops/pulse";
+import { assess, assessJobs, headline, signedOut, trackFaults, type PulseInput } from "@/core/ops/pulse";
 import { inspectBackup } from "@/core/ops/backup";
 import { grantIsDead } from "@/infrastructure/integrations/tokens";
 
@@ -47,6 +47,16 @@ test("a sign-in nobody has been able to renew is down, whatever the row says", (
 
   const flagged = { ...healthy, integrations: [{ provider: "google", status: "expired", expiresAt: ago(10), renews: true }] };
   assert.equal(line(flagged, "google").state, "down");
+});
+
+test("settings and pulse agree on what is signed out", () => {
+  const row = (provider: string, over: object) => ({ provider, status: "active", expiresAt: ago(10), renews: true, ...over });
+  assert.equal(signedOut(row("google", {}), NOW), false, "ten minutes past is an ordinary renewal");
+  assert.equal(signedOut(row("google", { expiresAt: ago(60 * 24 * 50) }), NOW), true, "fifty days is not");
+  assert.equal(signedOut(row("spotify", { expiresAt: ago(60 * 24 * 50) }), NOW), false, "nothing polls this one, so silence proves nothing");
+  assert.equal(signedOut(row("ticktick", { renews: false }), NOW), true, "run out, and cannot renew");
+  assert.equal(signedOut(row("ticktick", { status: "expired", expiresAt: null }), NOW), true);
+  assert.equal(signedOut(row("ticktick", { expiresAt: null }), NOW), false);
 });
 
 test("a token that cannot renew counts down before it dies", () => {

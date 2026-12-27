@@ -65,7 +65,7 @@ export function CalendarFeeds() {
   };
 
   return (
-    <GlassPanel className="mt-4 p-4">
+    <GlassPanel className="p-4">
       <p className="flex items-center gap-2 text-sm font-medium">
         <CalendarPlus className="size-3.5" /> Subscribed calendars
       </p>
@@ -110,12 +110,12 @@ export function CalendarFeeds() {
               <span className={cn("min-w-0 flex-1 truncate", !f.enabled && "opacity-50")}>
                 {f.label}
                 {f.lastError && (
-                  <em className="ml-2 not-italic text-[10px] text-neutral-300">
+                  <em className="ml-2 not-italic text-[10.5px] text-neutral-300">
                     <AlertTriangle className="inline size-2.5" /> unreadable
                   </em>
                 )}
               </span>
-              <span className="hidden max-w-[220px] truncate font-mono text-[9px] text-subtle sm:block">{f.url}</span>
+              <span className="hidden max-w-[220px] truncate font-mono text-[10.5px] text-subtle sm:block">{f.url}</span>
               <button onClick={() => void remove(f.id)} className="text-subtle transition-colors hover:text-foreground" title="Remove">
                 <Trash2 className="size-3.5" />
               </button>

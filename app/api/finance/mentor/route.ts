@@ -12,11 +12,9 @@ export const maxDuration = 60;
  *  and goals. Ask a question, or omit for a proactive monthly read. */
 export async function POST(req: Request) {
   const { question } = (await req.json().catch(() => ({}))) as { question?: string };
-  const origin = new URL(req.url).origin;
-  const cookie = req.headers.get("cookie") ?? "";
 
   const [{ positions, totals }, spend, memories] = await Promise.all([
-    getPositions(origin, cookie).catch(() => ({ positions: [], totals: { value: 0, cost: 0, pnl: 0, pnlPct: 0 } })),
+    getPositions().catch(() => ({ positions: [], totals: { value: 0, cost: 0, pnl: 0, pnlPct: 0, unpriced: 0 } })),
     summarize(30).catch(() => ({ total: 0, byCategory: {}, recurring: [] })),
     recallMemories(question || "money income budget goals investing risk").catch(() => []),
   ]);
@@ -24,7 +22,7 @@ export async function POST(req: Request) {
   const model = getModel("smart");
   if (!model) return NextResponse.json({ ok: false, error: "no model" }, { status: 400 });
 
-  const context = `Portfolio (value ₹${Math.round(totals.value)}, cost ₹${Math.round(totals.cost)}, P&L ₹${Math.round(totals.pnl)} / ${totals.pnlPct.toFixed(1)}%): ${JSON.stringify(positions.map((p) => ({ s: p.symbol, val: Math.round(p.value ?? 0), pnlPct: p.pnlPct?.toFixed(0), thesis: p.thesis })))}
+  const context = `Portfolio (value ₹${Math.round(totals.value)}, cost ₹${Math.round(totals.cost)}, P&L ₹${Math.round(totals.pnl)} / ${totals.pnlPct.toFixed(1)}%${totals.unpriced ? `, leaving out ${totals.unpriced} with no price today` : ""}): ${JSON.stringify(positions.map((p) => ({ s: p.symbol, val: p.value == null ? null : Math.round(p.value), pnlPct: p.pnlPct?.toFixed(0), thesis: p.thesis })))}
 Last 30d spend ₹${Math.round(spend.total)} by category: ${JSON.stringify(spend.byCategory)}. Subscriptions: ${JSON.stringify(spend.recurring)}.
 ${renderMemoryBlock(memories)}`;
 

@@ -7,12 +7,11 @@
  * cannot live there and be shared.
  */
 import type {
-  EventRow, LogRow, Stats, TaskRow, WeatherRow,
+  EventRow, LogRow, Stats, TaskRow,
 } from "@/features/dashboard/components/command-view";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { listUpcomingEvents } from "@/infrastructure/integrations/google";
 import { getWeather } from "@/infrastructure/weather";
-import { OWNER } from "@/lib/config";
 
 async function count(table: string): Promise<number> {
   const { count: n } = await db

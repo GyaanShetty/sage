@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Ghost, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
+import { Box } from "@/components/page";
+import { Metric } from "./metric";
+import { rupees } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,7 +23,6 @@ interface Trade {
 }
 interface Summary { trades: Trade[]; netPnl: number; wouldHaveWon: number; scored: number; verdict: string }
 
-const money = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(Math.round(n)).toLocaleString("en-IN")}`;
 
 export function ShadowPanel() {
   const [s, setS] = useState<Summary | null>(null);
@@ -51,30 +53,18 @@ export function ShadowPanel() {
   };
 
   return (
-    <div className="pf-card" style={{ marginTop: 12 }}>
-      <div className="cc-head">
-        <div className="sectitle" style={{ marginBottom: 0 }}>
-          <span className="sn"><Ghost className="size-3.5" /></span>
-          <h2>Shadow book</h2><span className="line" />
-          {s && s.scored > 0 && (
-            <span className={cn("tag", s.netPnl > 0 && "!text-[#9b9b9b]")}>
-              {money(s.netPnl)} {s.netPnl >= 0 ? "MISSED" : "SAVED"}
-            </span>
-          )}
-        </div>
-        <button onClick={() => setOpen((o) => !o)} className="cc-btn">
-          {open ? <X className="size-3.5" /> : <Plus className="size-3.5" />} {open ? "Cancel" : "Log a skip"}
-        </button>
+    <Box className="bk-w4">
+      <div className="pg-box-h pp-bar">
+        <h2>Trades you skipped</h2>
+        <button onClick={() => setOpen((o) => !o)} className="act" aria-expanded={open}>{open ? <X aria-hidden /> : <Plus aria-hidden />} {open ? "Never mind" : "Log one"}</button>
       </div>
-
-      <p className="sh-intro">
-        Trades you thought about and didn&apos;t take, scored against what actually happened.
-        Your real book cannot answer whether hesitation is costing you; this can.
-      </p>
+      {s && s.scored > 0
+        ? <div className="pp-metrics"><Metric k={s.netPnl >= 0 ? "Missed" : "Saved"} v={rupees(Math.abs(s.netPnl))} sub={`${s.wouldHaveWon} of ${s.scored} would have won`} /></div>
+        : <p className="pp-dim">The ones you thought about and left alone, scored against what the price did next.</p>}
 
       {open && (
-        <div className="sh-form">
-          <input value={d.symbol} onChange={(e) => setD({ ...d, symbol: e.target.value })} placeholder="BTC · RELIANCE.BSE" />
+        <div className="pp-form">
+          <input value={d.symbol} onChange={(e) => setD({ ...d, symbol: e.target.value })} placeholder="Symbol" />
           <select value={d.side} onChange={(e) => setD({ ...d, side: e.target.value })}>
             <option value="buy">buy</option><option value="short">short</option>
           </select>
@@ -82,13 +72,13 @@ export function ShadowPanel() {
           <input value={d.size} onChange={(e) => setD({ ...d, size: e.target.value })} placeholder="Size" type="number" step="any" />
           <input value={d.thesis} onChange={(e) => setD({ ...d, thesis: e.target.value })} placeholder="Why you were tempted" />
           <input value={d.whyNot} onChange={(e) => setD({ ...d, whyNot: e.target.value })} placeholder="Why you didn't" />
-          <button onClick={() => void add()} disabled={busy} className="cc-btn cc-scan">
-            {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />} Log it
+          <button onClick={() => void add()} disabled={busy} className="act go">
+            {busy ? <i className="spin-b" /> : <Plus className="size-3.5" />} Log it
           </button>
         </div>
       )}
 
-      {s && <p className="sh-verdict">{s.verdict}</p>}
+      {s && s.scored > 0 && <p className="pp-dim">{s.verdict}</p>}
 
       {s && s.trades.length > 0 && (
         <div className="sh-list">
@@ -98,17 +88,17 @@ export function ShadowPanel() {
               <span className="sh-sym">{t.symbol}</span>
               <span className="sh-px">{t.price.toLocaleString()} → {t.markPrice?.toLocaleString() ?? "—"}</span>
               <span className={cn("sh-pnl", t.pnl !== null && (t.pnl > 0 ? "missed" : "saved"))}>
-                {t.pnl === null ? "unpriced" : `${money(t.pnl)}${t.pnlPct !== null ? ` · ${t.pnlPct.toFixed(0)}%` : ""}`}
+                {t.pnl === null ? "unpriced" : `${rupees(t.pnl)}${t.pnlPct !== null ? ` · ${t.pnlPct.toFixed(0)}%` : ""}`}
               </span>
               <span className="sh-why" title={`${t.thesis}${t.whyNot ? ` — didn't because: ${t.whyNot}` : ""}`}>
                 {t.whyNot || t.thesis}
               </span>
               <span className="sh-age">{t.days}d</span>
-              <button onClick={() => void remove(t.id)} className="cc-del"><Trash2 className="size-3.5" /></button>
+              <button onClick={() => void remove(t.id)} className="bk-x" aria-label="Remove" title="Remove"><Trash2 className="size-3.5" /></button>
             </div>
           ))}
         </div>
       )}
-    </div>
+    </Box>
   );
 }

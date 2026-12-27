@@ -75,7 +75,7 @@ export function Passkeys() {
   };
 
   return (
-    <GlassPanel className="mt-3 p-5">
+    <GlassPanel className="p-5">
       <div className="flex items-center gap-3">
         <Fingerprint className="size-4 text-live" />
         <div className="min-w-0">
@@ -93,7 +93,7 @@ export function Passkeys() {
             <div key={k.ref} className="flex items-center gap-3 border-b border-border-glass py-2 text-[13px] last:border-0">
               <ShieldCheck className="size-3.5 text-live" />
               <span className="flex-1 truncate">{k.label}</span>
-              <span className="font-mono text-[9px] text-subtle">
+              <span className="font-mono text-[10.5px] text-subtle">
                 {k.lastUsedAt
                   ? `used ${new Date(k.lastUsedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
                   : "never used"}
@@ -112,7 +112,7 @@ export function Passkeys() {
         <button
           onClick={() => void add()}
           disabled={busy}
-          className="mt-4 inline-flex items-center gap-2 rounded-md border border-live-dim px-3 py-2 font-mono text-[10px] tracking-[1.4px] text-live disabled:opacity-45"
+          className="mt-4 inline-flex items-center gap-2 rounded-md border border-live-dim px-3 py-2 font-mono text-[10.5px] text-live disabled:opacity-45"
         >
           {busy ? <Loader2 className="size-3 animate-spin" /> : <Fingerprint className="size-3" />}
           {keys && keys.length ? "ADD ANOTHER DEVICE" : "REGISTER THIS DEVICE"}

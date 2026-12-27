@@ -93,12 +93,12 @@ export function Papers() {
                 <a href={p.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-[13px] leading-snug text-foreground hover:text-[var(--live)]">
                   {p.title}
                 </a>
-                <span className="shrink-0 font-mono text-[9px] text-subtle">{p.published.slice(0, 7)}</span>
+                <span className="shrink-0 font-mono text-[10.5px] text-subtle">{p.published.slice(0, 7)}</span>
               </div>
 
               <p className="mt-0.5 truncate text-[11px] text-subtle">
                 {p.authors.slice(0, 4).join(", ")}{p.authors.length > 4 ? " et al." : ""}
-                {p.categories[0] && <span className="ml-2 font-mono text-[9px]">{p.categories[0]}</span>}
+                {p.categories[0] && <span className="ml-2 font-mono text-[10.5px]">{p.categories[0]}</span>}
               </p>
 
               <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
@@ -112,7 +112,7 @@ export function Papers() {
                     : <Download className="size-3" />}
                   {saved[p.id] ? "In knowledge" : "Save full text"}
                 </button>
-                <a href={p.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[10px] text-subtle hover:text-foreground">
+                <a href={p.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[10.5px] text-subtle hover:text-foreground">
                   <ExternalLink className="size-3" /> arXiv:{p.id}
                 </a>
               </div>

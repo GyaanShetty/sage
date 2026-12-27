@@ -1,5 +1,7 @@
 "use client";
 
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Square, Plus, Loader2, Trash2, Check, ChevronDown, Archive, RotateCcw } from "lucide-react";
 import { useVoice } from "@/features/voice/use-voice";
@@ -84,7 +86,7 @@ export function FeynmanView() {
 
   async function submit(id: string) {
     if (recordingRef.current) toggleRecording();
-    if (explanation.trim().length < 20) { setError("Too short to grade — explain it as if to someone who has not read it."); return; }
+    if (explanation.trim().length < 20) { setError("Too short to mark. Explain it as if to someone who has not read it."); return; }
     setGrading(true); setError(null);
     try {
       const res = await fetch("/api/feynman", {
@@ -166,23 +168,23 @@ export function FeynmanView() {
               rows={7}
               value={explanation}
               onChange={(e) => setExplanation(e.target.value)}
-              placeholder="Explain it…"
+              aria-label="Your explanation" placeholder="Explain it"
             />
 
             <div className="fy-actions">
               {voice.supported && (
-                <button type="button" className={`fy-btn ${recording ? "rec" : ""}`} onClick={toggleRecording}>
+                <button type="button" className={`act${recording ? " on" : ""}`} onClick={toggleRecording}>
                   {recording ? <><Square size={12} /> Stop <i className="fy-pulse" /></> : <><Mic size={12} /> Talk</>}
                 </button>
               )}
-              <button type="button" className="fy-btn go" onClick={() => void submit(c.id)} disabled={grading}>
+              <button type="button" className="act go" onClick={() => void submit(c.id)} disabled={grading}>
                 {grading ? <Loader2 size={12} className="fy-spin" /> : <Check size={12} />}
                 {grading ? "Marking" : "Mark it"}
               </button>
-              <button type="button" className="fy-btn" onClick={() => void retire(c.id, !c.retiredAt)}>
+              <button type="button" className="act" onClick={() => void retire(c.id, !c.retiredAt)}>
                 {c.retiredAt ? <><RotateCcw size={12} /> Bring back</> : <><Archive size={12} /> Got it</>}
               </button>
-              <button type="button" className="fy-btn danger" onClick={() => void remove(c.id)}>
+              <button type="button" className="act" onClick={() => void remove(c.id)}>
                 <Trash2 size={12} /> Delete
               </button>
             </div>
@@ -222,22 +224,21 @@ export function FeynmanView() {
   }
 
   return (
-    <div className="fy-wrap">
-      <header className="fy-head">
-        <h1>Explain</h1>
-        <p className="fy-intro">
-          Flashcards test whether you recognise an answer. This tests whether you can produce one.
-          Mark what you do not understand, paste the source it should be judged against, and it comes
-          back until you can say it plainly.
-        </p>
-      </header>
-
-      <section className="fy-panel">
-        <div className="fy-panelhead"><h3>Due</h3><span className="fy-count">{due.length}</span></div>
-        {due.length === 0
-          ? <p className="fy-empty">Nothing owed. Add a concept below the next time something does not land.</p>
-          : <div className="fy-list">{due.map((c) => renderConcept(c, true))}</div>}
-      </section>
+    <div className="pg">
+      <PageHead title={!concepts ? "Explain" : due.length ? `${due.length} to explain` : later.length ? "Nothing owed today" : "Explain it back"} facts={["Recognising an answer is easy. This asks you to produce one, out loud or typed, and marks it against the source.", later.length > 0 && `${later.length} coming back`]} />
+      {loadErr && <p className="fy-error" role="alert">{loadErr}</p>}
+      <div className="pg-split">
+      <div className="pg-stack">
+      {concepts === null && !loadErr && <Acquiring label="CONCEPTS" />}
+      {concepts?.length === 0 && !loadErr && (
+        <Standby title="Nothing you've owned up to yet">The next time something doesn&rsquo;t land, name it here with the passage it came from. It returns until you can say it plainly.</Standby>
+      )}
+      {due.length > 0 && (
+        <section className="fy-panel">
+          <div className="fy-panelhead"><h3>Due</h3><span className="fy-count">{due.length}</span></div>
+          <div className="fy-list">{due.map((c) => renderConcept(c, true))}</div>
+        </section>
+      )}
 
       {later.length > 0 && (
         <section className="fy-panel">
@@ -245,38 +246,6 @@ export function FeynmanView() {
           <div className="fy-list">{later.map((c) => renderConcept(c, false))}</div>
         </section>
       )}
-
-      <section className="fy-panel">
-        <div className="fy-panelhead"><h3>Mark something you don&rsquo;t understand</h3></div>
-        <input
-          className="fy-input"
-          placeholder="What is it called? e.g. why HNSW beats a flat index"
-          value={draft.title}
-          onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-        />
-        <textarea
-          className="fy-text"
-          rows={5}
-          placeholder="Paste the source it should be graded against — the passage, the lecture notes, the paper's section. Your explanation is marked against this and nothing else."
-          value={draft.source}
-          onChange={(e) => setDraft({ ...draft, source: e.target.value })}
-        />
-        <input
-          className="fy-input"
-          placeholder="Link, optional"
-          value={draft.sourceUrl}
-          onChange={(e) => setDraft({ ...draft, sourceUrl: e.target.value })}
-        />
-        <div className="fy-actions">
-          <button type="button" className="fy-btn go" onClick={() => void add()} disabled={adding || !draft.title.trim() || !draft.source.trim()}>
-            {adding ? <Loader2 size={12} className="fy-spin" /> : <Plus size={12} />} Add
-          </button>
-        </div>
-        <p className="fy-hint">
-          It is graded only against what you paste. Nothing here checks the source is right — that
-          part is still on you.
-        </p>
-      </section>
 
       {archived.length > 0 && (
         <section className="fy-panel">
@@ -287,9 +256,39 @@ export function FeynmanView() {
           {showArchived && <div className="fy-list">{archived.map((c) => renderConcept(c, false))}</div>}
         </section>
       )}
-
-      {concepts === null && !loadErr && <Acquiring label="CONCEPTS" />}
-      {loadErr && <p className="fy-error">{loadErr}</p>}
+      </div>
+      <section className="fy-panel">
+        <div className="fy-panelhead"><h3>Something you don&rsquo;t understand</h3></div>
+        <input
+          className="fy-input"
+          aria-label="Name" placeholder="What is it called?"
+          value={draft.title}
+          onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+        />
+        <textarea
+          className="fy-text"
+          rows={9}
+          aria-label="Source"
+          placeholder="Paste the passage, the notes or the section of the paper. Your explanation is marked against this and nothing else."
+          value={draft.source}
+          onChange={(e) => setDraft({ ...draft, source: e.target.value })}
+        />
+        <input
+          className="fy-input"
+          aria-label="Link" placeholder="Link, optional"
+          value={draft.sourceUrl}
+          onChange={(e) => setDraft({ ...draft, sourceUrl: e.target.value })}
+        />
+        <div className="fy-actions">
+          <button type="button" className="act go" onClick={() => void add()} disabled={adding || !draft.title.trim() || !draft.source.trim()}>
+            {adding ? <Loader2 size={12} className="fy-spin" /> : <Plus size={12} />} Add
+          </button>
+        </div>
+        <p className="fy-hint">
+          Nothing here checks that the source is right. That part is still on you.
+        </p>
+      </section>
+      </div>
     </div>
   );
 }

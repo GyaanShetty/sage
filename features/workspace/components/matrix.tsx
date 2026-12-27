@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Box } from "@/components/page";
+import { useCallback, useState } from "react";
+import { notifyDataChanged, useLive } from "@/lib/live";
 import { Clock, Loader2, Pin, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Acquiring } from "@/components/ui/acquiring";
@@ -54,7 +56,7 @@ export function EisenhowerMatrix() {
     if (j?.ok) setGrid(j.data);
     else setGrid({ do: [], schedule: [], delegate: [], drop: [] });
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useLive(load, { everyMs: 120_000, scopes: ["tasks"] });
 
   const move = async (taskId: string, quadrant: Quadrant) => {
     setMoving(taskId);
@@ -62,7 +64,7 @@ export function EisenhowerMatrix() {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ taskId, quadrant }),
     }).then((r) => r.json()).catch(() => null);
-    if (j?.ok) setGrid(j.data);
+    if (j?.ok) { setGrid(j.data); notifyDataChanged("tasks"); }
     setMoving(null);
     setDragging(null);
   };
@@ -76,7 +78,7 @@ export function EisenhowerMatrix() {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ title, quadrant }),
     }).then((r) => r.json()).catch(() => null);
-    if (j?.ok) setGrid(j.data);
+    if (j?.ok) { setGrid(j.data); notifyDataChanged("tasks"); }
     else setDraft((p) => ({ ...p, [quadrant]: title }));   // give him his words back
     setAdding(null);
   };
@@ -84,22 +86,8 @@ export function EisenhowerMatrix() {
   const total = grid ? ORDER.reduce((n, q) => n + grid[q].length, 0) : 0;
 
   return (
-    <div className="mt-6">
-      <div className="sectitle" style={{ marginBottom: 10 }}>
-        <span className="sn">EIS</span>
-        <h2>Matrix</h2>
-        <span className="line" />
-        <span className="tag">{total} OPEN</span>
-      </div>
-
+    <Box title="What matters, what is urgent" n={total}>
       {grid === null && <Acquiring label="MATRIX" />}
-      {grid && total === 0 && (
-        <p className="mb-2 text-sm text-subtle">
-          Nothing open. Write one into a quadrant below — or let the grid fill itself from
-          priority and due dates.
-        </p>
-      )}
-
       {/* The grid renders empty too. It used to disappear entirely at zero
           tasks, which meant the one moment you most want to write something
           down was the one moment there was nowhere to write it. */}
@@ -123,7 +111,7 @@ export function EisenhowerMatrix() {
               </div>
 
               <div className="eis-list">
-                {grid[q].length === 0 && <p className="eis-empty">—</p>}
+                {grid[q].length === 0 && <p className="eis-empty">Clear</p>}
                 {grid[q].map((t) => {
                   const d = due(t.hoursToDue);
                   return (
@@ -167,6 +155,7 @@ export function EisenhowerMatrix() {
                   onClick={() => void add(q)}
                   disabled={!draft[q]?.trim() || adding === q}
                   title="Add"
+                  aria-label={`Add to ${META[q].label}`}
                 >
                   {adding === q ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
                 </button>
@@ -175,6 +164,6 @@ export function EisenhowerMatrix() {
           ))}
         </div>
       )}
-    </div>
+    </Box>
   );
 }

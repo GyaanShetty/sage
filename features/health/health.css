@@ -1,11 +1,10 @@
 /* Health — rings, trends, workouts, coach. Shares the command.css shell tokens. */
 
-.hl-wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 60px; display: flex; flex-direction: column; gap: 14px; }
 
 /* ── goals editor ───────────────────────────────────────────── */
 .hl-goals { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; overflow: hidden; border: 1px solid var(--border-glass); border-radius: 8px; padding: 12px; background: var(--panel); }
 .hl-goalfield { display: flex; flex-direction: column; gap: 4px; }
-.hl-goalfield span { font-family: var(--mono); font-size: 8px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--subtle); }
+.hl-goalfield span { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--subtle); }
 .hl-goalfield input { width: 92px; background: var(--glass); border: 1px solid var(--border-glass); color: var(--foreground); font-size: 13px; padding: 7px 9px; border-radius: 6px; outline: none; }
 .hl-goalfield input:focus { border-color: var(--live-dim); }
 
@@ -16,12 +15,12 @@
 .hl-ringtext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .hl-ringico { display: block; margin-bottom: 2px; }
 .hl-ringval { font-size: 20px; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.hl-ringlbl { font-family: var(--mono); font-size: 8px; letter-spacing: 1.5px; color: var(--subtle); }
-.hl-ringsub { font-size: 10px; color: var(--muted); }
+.hl-ringlbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); }
+.hl-ringsub { font-size: 10.5px; color: var(--muted); }
 
 /* ── quick actions ──────────────────────────────────────────── */
 .hl-quickrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.hl-quick { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); background: var(--glass); border: 1px solid var(--border-glass); padding: 7px 11px; border-radius: 6px; cursor: pointer; }
+.hl-quick { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); background: var(--glass); border: 1px solid var(--border-glass); padding: 7px 11px; border-radius: 6px; cursor: pointer; }
 .hl-quick:hover:not(:disabled) { color: var(--foreground); border-color: var(--live-dim); }
 .hl-quickmeta { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .hl-quickmeta em { font-style: normal; color: #b1b1b1; }
@@ -30,8 +29,8 @@
 .hl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .hl-card { border: 1px solid var(--border-glass); border-radius: 10px; background: var(--panel); padding: 13px; }
 .hl-cardhead { display: flex; align-items: center; gap: 7px; margin-bottom: 11px; color: var(--muted); }
-.hl-cardhead h3 { font-family: var(--mono); font-size: 9px; letter-spacing: 1.6px; font-weight: 500; color: var(--muted); margin: 0; }
-.hl-avg { margin-left: auto; font-family: var(--mono); font-size: 9px; letter-spacing: .8px; color: var(--subtle); }
+.hl-cardhead h3 { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; font-weight: 500; color: var(--muted); margin: 0; }
+.hl-avg { margin-left: auto; font-family: var(--mono); font-size: 10.5px; letter-spacing: .8px; color: var(--subtle); }
 .hl-bars { display: flex; align-items: flex-end; gap: 2px; height: 76px; }
 .hl-bar { flex: 1; min-width: 3px; border-radius: 1px; transition: height .4s ease; }
 
@@ -40,7 +39,7 @@
 .hl-corrrow { display: flex; flex-wrap: wrap; gap: 8px; }
 .hl-corrchip { display: inline-flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--muted); border: 1px solid var(--border-glass); border-left: 2px solid var(--border-glass-strong); padding: 8px 11px; border-radius: 6px; }
 .hl-corrchip b { color: var(--foreground); font-weight: 500; }
-.hl-corrchip i { font-style: normal; font-family: var(--mono); font-size: 8.5px; letter-spacing: .6px; color: var(--subtle); }
+.hl-corrchip i { font-style: normal; font-family: var(--mono); font-size: 10.5px; letter-spacing: .6px; color: var(--subtle); }
 .hl-corrchip.pos { border-left-color: var(--live); }
 .hl-corrchip.neg { border-left-color: #9b9b9b; }
 
@@ -50,7 +49,7 @@
 .hl-addform input { flex: 1; min-width: 96px; }
 .hl-addform input:focus, .hl-addform select:focus { border-color: var(--live-dim); }
 .hl-hint { margin-top: 10px; font-size: 10.5px; color: var(--subtle); line-height: 1.6; }
-.hl-hint code { font-family: var(--mono); font-size: 10px; background: var(--glass); border: 1px solid var(--border-glass); padding: 1px 5px; border-radius: 4px; }
+.hl-hint code { font-family: var(--mono); font-size: 10.5px; background: var(--glass); border: 1px solid var(--border-glass); padding: 1px 5px; border-radius: 4px; }
 
 /* ── workouts ───────────────────────────────────────────────── */
 .hl-wolist { display: flex; flex-direction: column; gap: 1px; margin-top: 12px; }
@@ -61,17 +60,17 @@
 .hl-wodot.moderate { background: var(--live); }
 .hl-wodot.hard { background: #b1b1b1; }
 .hl-wotype { font-weight: 500; display: flex; align-items: center; gap: 7px; min-width: 0; }
-.hl-wosrc { font-style: normal; font-family: var(--mono); font-size: 8px; letter-spacing: 1px; color: var(--subtle); border: 1px solid var(--border-glass); border-radius: 3px; padding: 1px 4px; flex: 0 0 auto; }
+.hl-wosrc { font-style: normal; font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); border: 1px solid var(--border-glass); border-radius: 3px; padding: 1px 4px; flex: 0 0 auto; }
 .hl-wospacer { display: block; }
 .hl-womin, .hl-wokcal { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 11.5px; }
-.hl-woday { font-family: var(--mono); font-size: 9px; color: var(--subtle); text-align: right; }
+.hl-woday { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); text-align: right; }
 .hl-empty { margin-top: 12px; font-size: 12px; color: var(--subtle); }
 
 /* ── coach ──────────────────────────────────────────────────── */
 .hl-ask { display: flex; gap: 8px; }
 .hl-ask input { flex: 1; background: var(--glass); border: 1px solid var(--border-glass); color: var(--foreground); font-size: 13px; padding: 9px 11px; border-radius: 6px; outline: none; }
 .hl-ask input:focus { border-color: var(--live-dim); }
-.hl-quickask { margin-top: 9px; font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--live); background: none; border: 0; cursor: pointer; padding: 0; }
+.hl-quickask { margin-top: 9px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; color: var(--live); background: none; border: 0; cursor: pointer; padding: 0; }
 .hl-answer { margin-top: 12px; font-size: 13.5px; line-height: 1.7; color: var(--muted); border-left: 2px solid var(--live-dim); padding-left: 13px; white-space: pre-wrap; }
 
 /* ── responsive ─────────────────────────────────────────────── */
@@ -94,10 +93,10 @@
 .rd-scale { position: relative; height: 8px; background: rgba(255,255,255,.05); border-radius: 4px; }
 .rd-sweet { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--live) 22%, transparent); border-radius: 4px; }
 .rd-marker { position: absolute; top: -3px; width: 3px; height: 14px; border-radius: 2px; background: var(--foreground); transform: translateX(-50%); }
-.rd-ticks { display: flex; justify-content: space-between; margin-top: 4px; font-family: var(--mono); font-size: 8px; color: var(--subtle); }
+.rd-ticks { display: flex; justify-content: space-between; margin-top: 4px; font-family: var(--mono); font-size: 10.5px; color: var(--subtle); }
 .rd-verdict { margin-top: 12px; font-size: 12.5px; line-height: 1.6; color: var(--foreground); }
 .rd-advice { margin-top: 5px; font-size: 12px; line-height: 1.6; color: var(--muted); }
-.rd-foot { margin-top: 9px; font-family: var(--mono); font-size: 9px; letter-spacing: .6px; color: var(--subtle); }
+.rd-foot { margin-top: 9px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .6px; color: var(--subtle); }
 .rd-danger, .rd-marker.rd-danger { color: #9b9b9b; background: #9b9b9b; }
 .rd-ramping, .rd-marker.rd-ramping { color: #b1b1b1; background: #b1b1b1; }
 .rd-sweet-spot, .rd-marker.rd-sweet-spot { color: var(--live); background: var(--live); }
@@ -114,13 +113,13 @@
   background: none; border: 0; cursor: pointer; text-align: left;
 }
 .rcp-head:hover .rcp-t { color: var(--signal); }
-.rcp-t { font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--foreground); }
-.rcp-s { flex: 1; font-family: var(--mono); font-size: 8px; letter-spacing: 0.2em; color: var(--subtle); }
+.rcp-t { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--foreground); }
+.rcp-s { flex: 1; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; color: var(--subtle); }
 .rcp-chev { color: var(--subtle); transition: transform 0.2s var(--ease); }
 .rcp-chev.on { transform: rotate(180deg); }
 .rcp-body { padding: 4px 12px 14px; border-top: 1px solid var(--rule); }
 .rcp-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; flex-wrap: wrap; }
-.rcp-k { font-family: var(--mono); font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--subtle); }
+.rcp-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--subtle); }
 .rcp-code {
   font-family: var(--mono); font-size: 10.5px; color: var(--signal);
   background: var(--glass); padding: 4px 7px; word-break: break-all;
@@ -129,7 +128,7 @@
 .rcp-copy:hover { color: var(--signal); border-color: var(--signal-dim); }
 .rcp-step { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--rule); }
 .rcp-step:last-of-type { border-bottom: 0; }
-.rcp-sk { flex: 0 0 118px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.rcp-sk { flex: 0 0 118px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .rcp-sv { font-size: 12px; line-height: 1.5; color: var(--muted); }
 .rcp-pre {
   font-family: var(--mono); font-size: 10.5px; line-height: 1.6; color: var(--foreground);

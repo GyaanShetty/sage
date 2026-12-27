@@ -3,10 +3,8 @@ import { getPositions, upsertHolding, deleteHolding, type Holding } from "@/core
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
-  const origin = new URL(req.url).origin;
-  const cookie = req.headers.get("cookie") ?? "";
-  const data = await getPositions(origin, cookie);
+export async function GET() {
+  const data = await getPositions();
   return NextResponse.json({ ok: true, data });
 }
 

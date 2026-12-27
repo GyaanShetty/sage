@@ -1,5 +1,7 @@
 "use client";
 
+import { PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -57,7 +59,12 @@ interface Advocacy {
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
+/** Empty when there is no date, or not a readable one: a row says nothing rather than "Invalid Date". */
+const day = (iso?: string | null) => {
+  const d = new Date(iso ?? "");
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
+};
+const sure = (n?: number | null) => (Number.isFinite(n) ? `${n}%` : "–");
 
 /** Default review date: three months out, long enough for most calls to resolve. */
 function defaultReview(): string {
@@ -150,22 +157,13 @@ export function DecisionsView() {
   const openCalls = decisions?.filter((d) => !d.outcome && !due.some((x) => x.id === d.id)) ?? [];
 
   return (
-    <div className="dj-wrap">
-      <div className="cc-head">
-        <div className="sectitle" style={{ marginBottom: 0 }}>
-          <span className="sn"><Brain className="size-3.5" /></span>
-          <h2>Decisions</h2><span className="line" />
-          {cal && cal.scored > 0 && <span className="tag">{pct(cal.hitRate)} RIGHT · {cal.scored} SCORED</span>}
-        </div>
-        <button onClick={() => setAdding((s) => !s)} className="cc-btn cc-scan">
-          <Plus className="size-3.5" /> Record a call
-        </button>
-      </div>
-
-      <p className="dj-intro">
-        Write down what you think will happen, and how sure you are, before you find out.
-        Memory rewrites a 55% hunch into &ldquo;I knew it&rdquo; — this doesn&apos;t.
-      </p>
+    <div className="pg">
+      <PageHead
+        title={!decisions ? "Decisions" : due.length ? `${due.length} owed a verdict` : openCalls.length ? `${openCalls.length} call${openCalls.length === 1 ? "" : "s"} still open` : "No calls on record"}
+        facts={["Written down before you knew.", !!cal?.scored && `${pct(cal.hitRate)} right across ${cal.scored} scored`]}
+      >
+        <button onClick={() => setAdding((v) => !v)} className={`act${adding ? "" : " go"}`} aria-expanded={adding}><Plus aria-hidden /> Record a call</button>
+      </PageHead>
 
       {/* ── new decision ───────────────────────────────────────────────── */}
       {adding && (
@@ -265,10 +263,18 @@ export function DecisionsView() {
         </motion.div>
       )}
 
+      {decisions && !decisions.length && !adding && (
+        <Standby title="Say it before you find out" actions={<button onClick={() => setAdding(true)} className="act go">Record the first call</button>}>
+          Memory turns a 55% hunch into &ldquo;I knew it&rdquo;. This keeps the 55%, and asks you again on the day.
+        </Standby>
+      )}
+
+      <div className="pg-split dj-split" hidden={!decisions?.length}>
+      <div className="pg-stack dj-side">
       {/* ── calibration ────────────────────────────────────────────────── */}
       {cal && (
         <div className="dj-card">
-          <div className="dj-cardhead"><Target className="size-3.5" /><h3>CALIBRATION</h3>
+          <div className="dj-cardhead"><Target className="size-3.5" /><h3>Calibration</h3>
             {cal.brier !== null && <span className="dj-avg" title="Mean squared error between confidence and outcome. 0 is perfect, 0.25 is a coin flip.">Brier {cal.brier.toFixed(3)}</span>}
           </div>
 
@@ -317,15 +323,17 @@ export function DecisionsView() {
         </div>
       )}
 
+      </div>
+      <div className="pg-stack dj-list">
       {/* ── due for review ─────────────────────────────────────────────── */}
       {due.length > 0 && (
         <div className="dj-card dj-due">
-          <div className="dj-cardhead"><Scale className="size-3.5" /><h3>OWED A VERDICT</h3><span className="dj-avg">{due.length}</span></div>
+          <div className="dj-cardhead"><Scale className="size-3.5" /><h3>Owed a verdict</h3><span className="dj-avg">{due.length}</span></div>
           {due.map((d) => (
             <div key={d.id} className="dj-duerow">
               <div className="dj-duetop">
                 <span className="dj-duetitle">{d.title}</span>
-                <span className="dj-duemeta">{d.confidence}% · {day(d.decidedAt)}</span>
+                <span className="dj-duemeta">{[sure(d.confidence), day(d.decidedAt)].filter((x) => x && x !== "–").join(", ")}</span>
               </div>
               <p className="dj-expect">You expected: {d.expectation}</p>
 
@@ -375,13 +383,13 @@ export function DecisionsView() {
       {/* ── open calls ─────────────────────────────────────────────────── */}
       {openCalls.length > 0 && (
         <div className="dj-card">
-          <div className="dj-cardhead"><Brain className="size-3.5" /><h3>OPEN</h3><span className="dj-avg">{openCalls.length}</span></div>
+          <div className="dj-cardhead"><Brain className="size-3.5" /><h3>Open</h3><span className="dj-avg">{openCalls.length}</span></div>
           {openCalls.map((d) => (
             <div key={d.id} className="dj-row">
-              <span className="dj-conf-chip">{d.confidence}%</span>
+              <span className="dj-conf-chip">{sure(d.confidence)}</span>
               <span className="dj-rowtitle">{d.title}</span>
               <span className="dj-rowdomain">{d.domain}</span>
-              <span className="dj-rowdate">reviews {day(d.reviewAt)}</span>
+              <span className="dj-rowdate">{day(d.reviewAt) ? `review ${day(d.reviewAt)}` : "no review date"}</span>
               <button onClick={() => void remove(d.id)} className="cc-del" title="Remove"><Trash2 className="size-3.5" /></button>
             </div>
           ))}
@@ -391,12 +399,12 @@ export function DecisionsView() {
       {/* ── the record ─────────────────────────────────────────────────── */}
       {reviewed.length > 0 && (
         <div className="dj-card">
-          <div className="dj-cardhead"><Check className="size-3.5" /><h3>SCORED</h3><span className="dj-avg">{reviewed.length}</span></div>
+          <div className="dj-cardhead"><Check className="size-3.5" /><h3>Scored</h3><span className="dj-avg">{reviewed.length}</span></div>
           {reviewed.map((d) => (
             <div key={d.id} className="dj-scored">
               <button className="dj-row dj-rowbtn" onClick={() => setOpen(open === d.id ? null : d.id)}>
                 <span className={cn("dj-verdict", d.outcome)}>{d.outcome}</span>
-                <span className="dj-conf-chip">{d.confidence}%</span>
+                <span className="dj-conf-chip">{sure(d.confidence)}</span>
                 <span className="dj-rowtitle">{d.title}</span>
                 <span className="dj-rowdate">{day(d.decidedAt)}</span>
                 <ChevronDown className={cn("size-3 shrink-0 transition-transform", open === d.id && "rotate-180")} />
@@ -416,12 +424,8 @@ export function DecisionsView() {
         </div>
       )}
 
-      {decisions?.length === 0 && !adding && (
-        <p className="dj-empty">
-          Nothing recorded yet. The next time you back a view — a trade, an offer, a bet on
-          how something plays out — write it here first.
-        </p>
-      )}
+      </div>
+      </div>
     </div>
   );
 }

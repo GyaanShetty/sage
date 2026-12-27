@@ -278,7 +278,7 @@ export function HeroCanvas({ events }: { events: EventRow[] | null }) {
         const hrs = gap.to - gap.from;
         ctx.fillText(
           `${hrs >= 10 ? hrs.toFixed(0) : hrs.toFixed(1)}h clear`,
-          (gx0 + gx1) / 2, evTop - 11,
+          (gx0 + gx1) / 2, evTop + 4,
         );
         ctx.textAlign = "left";
       }

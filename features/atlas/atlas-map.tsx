@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { shareJson } from "@/lib/share";
 import "leaflet/dist/leaflet.css";
 import { AIR_CORRIDORS, CONFLICT_ZONES, TRADE_ROUTES, SAT_GROUPS, greatCircle } from "./data";
+import { nightRing } from "./night";
 import { useLivePosition } from "@/lib/geo-position";
 import { useLive, notifyDataChanged } from "@/lib/live";
 import { dueAt, type Place } from "@/core/places/schedule";
@@ -30,11 +31,60 @@ const INITIAL: LayerDef[] = [
   { key: "trade", label: "TRADE LANES", icon: "⚓", on: true },
   { key: "conflict", label: "CONFLICTS", icon: "⚔", on: true, live: true },
   { key: "seismic", label: "SEISMIC", icon: "◈", on: false, live: true },
+  { key: "storms", label: "CYCLONES", icon: "◉", on: false, live: true },
+  { key: "night", label: "NIGHT", icon: "◐", on: false, live: true },
   ...(HAS_TRAFFIC ? [{ key: "traffic", label: "TRAFFIC", icon: "🚦", on: false, live: true }] : []),
 ];
 
 /* The track colour. It was cyan; the name outlived the hue. */
 const TRACK = "#f4f5f7";
+
+/** What the ground looks like. The two from orbit are NASA's, public and keyless. */
+export type Ground = "streets" | "lights" | "today";
+const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
+const dayBefore = () => new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+const GROUND: Record<Exclude<Ground, "streets">, () => { url: string; native: number }> = {
+  lights: () => ({ url: `${GIBS}/VIIRS_CityLights_2012/default/2012-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg`, native: 8 }),
+  // Yesterday's, because today's is still being flown.
+  today: () => ({ url: `${GIBS}/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${dayBefore()}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`, native: 9 }),
+};
+/** Closer in than this, a picture from orbit is a blur and the streets are what is wanted. */
+const ORBIT_FLOOR = 10;
+
+export interface Quake { id: string; mag: number; place: string; lat: number; lon: number; depth: number; at: number; tsunami: boolean }
+export interface Storm { id: string; name: string; classification: string; lat: number; lon: number; intensityKt: number | null; movement: string | null }
+
+/** Everything a set of controls needs to drive the map from outside it. */
+export interface AtlasControls {
+  layers: LayerDef[];
+  toggle: (key: string) => void;
+  ground: Ground;
+  setGround: (g: Ground) => void;
+  view: { lat: number; lon: number; zoom: number } | null;
+  fly: (lat: number, lon: number, zoom?: number) => void;
+  zoom: (by: number) => void;
+  query: string;
+  setQuery: (q: string) => void;
+  hits: { name: string; lat: number; lon: number }[];
+  seeking: boolean;
+  pick: (h: { name: string; lat: number; lon: number }) => void;
+  pending: { lat: number; lon: number } | null;
+  placeName: string;
+  setPlaceName: (n: string) => void;
+  savePending: () => void;
+  dropPending: () => void;
+  places: Place[];
+  pinned: Place | null;
+  setPinned: (p: Place | null) => void;
+  route: { meters: number; seconds: number; name: string } | null;
+  geo: string;
+  accuracy: number | null;
+  centreOnMe: (() => void) | null;
+  news: { title: string; source: string; url: string }[];
+  planes: number | null;
+  sats: number | null;
+  failed: string | null;
+}
 
 /**
  * `compact` is the wall variant.
@@ -50,12 +100,33 @@ const TRACK = "#f4f5f7";
  * button and expands over the map only while it is being used, and the status
  * readouts move to the Pane header, which was already there saying "LIVE".
  */
-export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = false }: { lat?: number; lon?: number; onZoomOut?: () => void; center?: [number, number]; compact?: boolean }) {
+export function AtlasMap({
+  lat = 20, lon = 40, onZoomOut, center, compact = false, zoom = 5, start, quakes, storms, hud,
+}: {
+  lat?: number; lon?: number; onZoomOut?: () => void; center?: [number, number]; compact?: boolean; zoom?: number;
+  /** Layers on at the start, by key. Everything else starts off. */
+  start?: string[];
+  quakes?: Quake[]; storms?: Storm[];
+  /** Draw the controls yourself, over the map. The built-in bar goes away. */
+  hud?: (c: AtlasControls) => React.ReactNode;
+}) {
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LMap | null>(null);
   const LRef = useRef<L | null>(null);
   const groups = useRef<Record<string, LLayer>>({});
-  const [layers, setLayers] = useState<LayerDef[]>(INITIAL);
+  const [layers, setLayers] = useState<LayerDef[]>(() => (start ? INITIAL.map((l) => ({ ...l, on: start.includes(l.key) })) : INITIAL));
+  const first = useRef(layers);
+  const [ground, choose] = useState<Ground>("streets");
+  const setGround = useCallback((g: Ground) => { choose(g); try { localStorage.setItem("sage-ground", g); } catch {} }, []);
+  // City lights unless something else was picked: it is the one that shows
+  // where people are, which is what the rest of the map is about.
+  useEffect(() => {
+    let kept: string | null = null;
+    try { kept = localStorage.getItem("sage-ground"); } catch {}
+    choose(kept === "streets" || kept === "today" ? kept : "lights");
+  }, []);
+  const [view, setView] = useState<AtlasControls["view"]>(null);
+  const [counts, setCounts] = useState<{ planes: number | null; sats: number | null }>({ planes: null, sats: null });
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState("BOOTING ATLAS…");
   const [conflictNews, setConflictNews] = useState<{ title: string; source: string; url: string }[]>([]);
@@ -155,7 +226,7 @@ export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = fals
       const map = L.map(elRef.current, {
         zoomControl: false, attributionControl: false, worldCopyJump: true, minZoom: 2,
         scrollWheelZoom: "center",
-      }).setView(center ?? [lat, lon], 5);
+      }).setView(center ?? [lat, lon], zoom);
       map.scrollWheelZoom.disable();
       const engage = () => map.scrollWheelZoom.enable();
       const release = () => map.scrollWheelZoom.disable();
@@ -168,7 +239,10 @@ export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = fals
       };
       elRef.current.addEventListener("wheel", wheelWithModifier, { passive: true });
       mapRef.current = map;
-      L.control.zoom({ position: "bottomright" }).addTo(map);
+      if (!hud) L.control.zoom({ position: "bottomright" }).addTo(map);
+      const look = () => { const c = map.getCenter(); setView({ lat: c.lat, lon: ((((c.lng + 180) % 360) + 360) % 360) - 180, zoom: map.getZoom() }); };
+      map.on("moveend", look);
+      look();
       // Zoom all the way out → hand back to the globe view.
       map.on("zoomend", () => { if (map.getZoom() <= 2 && onZoomOut) onZoomOut(); });
 
@@ -228,7 +302,7 @@ export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = fals
       }
 
       // add initially-on groups
-      for (const d of INITIAL) if (d.on) groups.current[d.key].addTo(map);
+      for (const d of first.current) if (d.on) groups.current[d.key].addTo(map);
 
       setReady(true);
       setStatus("ATLAS ONLINE");
@@ -303,7 +377,8 @@ export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = fals
       const g = groups.current.flights;
       try {
         const j = await fetch(`/api/sky?lat=${lat}&lon=${lon}`).then((r) => r.json());
-        const planes = j?.data?.planes ?? [];
+        const planes = asArray<{ lat: number; lon: number; heading: number; callsign: string; origin: string; alt: number; vel: number }>(j?.data?.planes);
+        if (j?.ok) setCounts((c) => ({ ...c, planes: planes.length }));
         g.clearLayers();
         for (const p of planes) {
           L.marker([p.lat, p.lon], {
@@ -345,6 +420,7 @@ export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = fals
         if (r.status !== "fulfilled") continue;
         for (const s of asArray<{ name: string; lat: number; lon: number; alt: number }>(r.value?.data)) all.push(s);
       }
+      if (all.length) setCounts((c) => ({ ...c, sats: all.length }));
       for (const s of all) {
         const isISS = /ISS|ZARYA/i.test(s.name);
         let m = markers.get(s.name);
@@ -394,29 +470,67 @@ export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = fals
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, layers]);
 
-  // ── live seismic (USGS earthquakes) ──────────────────────
+  // ── earthquakes and cyclones, handed in or fetched here ──
+  const [shook, setShook] = useState<{ quakes: Quake[]; storms: Storm[] } | null>(null);
+  const quakesOn = isOn("seismic"), stormsOn = isOn("storms");
   useEffect(() => {
-    if (!ready || !isOn("seismic")) return;
-    const L = LRef.current!;
-    const g = groups.current.seismic;
+    if (quakes || (!quakesOn && !stormsOn)) return;
     let stop = false;
-    const load = async () => {
-      if (stop) return;
-      try {
-        const j = await fetch("/api/atlas/seismic").then((r) => r.json());
-        g.clearLayers();
-        for (const q of asArray<{ lat: number; lon: number; mag: number; place: string; time: string }>(j?.data)) {
-          L.circleMarker([q.lat, q.lon], { radius: 2 + q.mag * 1.6, color: "#888888", weight: 1, fillColor: "#888888", fillOpacity: 0.15 })
-            .bindTooltip(`◈ M${q.mag.toFixed(1)} · ${q.place} · ${new Date(q.time).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" })} IST`, { sticky: true })
-            .addTo(g);
-        }
-      } catch {}
-    };
-    load();
-    const t = setInterval(load, 300000);
+    const load = () => shareJson<{ data?: { quakes?: unknown; storms?: unknown } }>("/api/gods-eye", 60_000)
+      .then((j) => { if (!stop) setShook({ quakes: asArray<Quake>(j?.data?.quakes), storms: asArray<Storm>(j?.data?.storms) }); })
+      .catch(() => {});
+    void load();
+    const t = setInterval(load, 300_000);
     return () => { stop = true; clearInterval(t); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, layers]);
+  }, [quakes, quakesOn, stormsOn]);
+
+  const shaking = quakes ?? shook?.quakes, blowing = storms ?? shook?.storms;
+  useEffect(() => {
+    const L = LRef.current, g = groups.current.seismic;
+    if (!ready || !L || !g) return;
+    g.clearLayers();
+    for (const q of shaking ?? []) {
+      // Area carries the size; only the ones that would knock things over glow.
+      L.circleMarker([q.lat, q.lon], { radius: Math.max(3, (q.mag - 2) * 3.4), weight: 1, fillOpacity: 0.18, className: `atlas-quake${q.mag >= 5 ? " big" : ""}` })
+        .bindTooltip(`M${q.mag.toFixed(1)} · ${q.place} · ${Math.round(q.depth)} km deep · ${new Date(q.at).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" })} IST`, { sticky: true })
+        .addTo(g);
+    }
+  }, [ready, shaking]);
+  useEffect(() => {
+    const L = LRef.current, g = groups.current.storms;
+    if (!ready || !L || !g) return;
+    g.clearLayers();
+    for (const s of blowing ?? []) {
+      L.marker([s.lat, s.lon], { icon: L.divIcon({ className: "atlas-storm", html: "<i></i>", iconSize: [26, 26] }) })
+        .bindTooltip(`${s.name} · ${s.classification}${s.intensityKt ? ` · ${s.intensityKt} kt` : ""}`, { sticky: true })
+        .addTo(g);
+    }
+  }, [ready, blowing]);
+
+  // ── the dark half of the world ───────────────────────────
+  const nightOn = isOn("night");
+  useEffect(() => {
+    const L = LRef.current, g = groups.current.night;
+    if (!ready || !L || !g || !nightOn) return;
+    const draw = () => {
+      g.clearLayers();
+      const at = new Date();
+      for (const turn of [-1, 0, 1]) L.polygon(nightRing(at, turn), { className: "atlas-night", weight: 1, interactive: false }).addTo(g);
+    };
+    draw();
+    const t = setInterval(draw, 60_000);
+    return () => clearInterval(t);
+  }, [ready, nightOn]);
+
+  // ── the ground ───────────────────────────────────────────
+  useEffect(() => {
+    const L = LRef.current, map = mapRef.current;
+    if (!ready || !L || !map || ground === "streets") return;
+    if (!map.getPane("orbit")) map.createPane("orbit").style.zIndex = "210";
+    const { url, native } = GROUND[ground]();
+    const layer = L.tileLayer(url, { pane: "orbit", maxZoom: ORBIT_FLOOR, maxNativeZoom: native }).addTo(map);
+    return () => { map.removeLayer(layer); };
+  }, [ready, ground]);
 
   // ── live conflict headlines (GDELT) for the HUD ticker ────
   useEffect(() => {
@@ -569,6 +683,31 @@ export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = fals
 
   const toggle = (k: string) => setLayers((ls) => ls.map((l) => (l.key === k ? { ...l, on: !l.on } : l)));
 
+  const fly = (la: number, lo: number, z = 6) => mapRef.current?.flyTo([la, lo], z, { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1.1 });
+  const pick = (h: { name: string; lat: number; lon: number }) => {
+    mapRef.current?.setView([h.lat, h.lon], 16, { animate: true });
+    // Offer it for saving, rather than saving it silently — a search result is
+    // a look, not a commitment.
+    setPending({ lat: h.lat, lon: h.lon });
+    setPlaceName(h.name.split(",")[0] ?? "");
+    setQuery(""); setHits([]);
+  };
+  const dropPending = () => { setPending(null); setPlaceName(""); };
+
+  if (hud) {
+    return (
+      <div className="atlas atlas-bare" data-ground={ground}>
+        <div className="atlas-map" ref={elRef} />
+        {hud({
+          layers, toggle, ground, setGround, view, fly, zoom: (by) => mapRef.current?.setZoom(mapRef.current.getZoom() + by),
+          query, setQuery, hits, seeking, pick, pending, placeName, setPlaceName, savePending: () => void savePending(), dropPending,
+          places, pinned, setPinned, route, geo: geoState, accuracy: position?.accuracy ?? null, centreOnMe: position ? centreOnMe : null,
+          news: conflictNews, planes: counts.planes, sats: counts.sats, failed: ready ? null : status.startsWith("MAP ") ? status : null,
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className={`atlas${compact ? " is-compact" : ""}`}>
       <div className="atlas-map" ref={elRef} />
@@ -628,14 +767,7 @@ export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = fals
               <button
                 key={i}
                 className="atlas-hit"
-                onClick={() => {
-                  mapRef.current?.setView([h.lat, h.lon], 16, { animate: true });
-                  // Offer it for saving, rather than saving it silently — a
-                  // search result is a look, not a commitment.
-                  setPending({ lat: h.lat, lon: h.lon });
-                  setPlaceName(h.name.split(",")[0] ?? "");
-                  setQuery(""); setHits([]);
-                }}
+                onClick={() => pick(h)}
               >
                 <span className="ah-n">{String(i + 1).padStart(2, "0")}</span>
                 <span className="ah-t">{h.name}</span>
@@ -676,11 +808,11 @@ export function AtlasMap({ lat = 20, lon = 40, onZoomOut, center, compact = fals
               onChange={(e) => setPlaceName(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") void savePending();
-                if (e.key === "Escape") { setPending(null); setPlaceName(""); }
+                if (e.key === "Escape") dropPending();
               }}
             />
             <button className="atlas-chip on" onClick={() => void savePending()} disabled={!placeName.trim()}>SAVE</button>
-            <button className="atlas-chip" onClick={() => { setPending(null); setPlaceName(""); }}>CANCEL</button>
+            <button className="atlas-chip" onClick={dropPending}>CANCEL</button>
           </div>
         )}
 

@@ -1,7 +1,7 @@
 import {
   Activity, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
-  FolderKanban, GitBranch, Globe, GraduationCap, HeartPulse, LayoutDashboard, Mail, Map as MapIcon,
-  MessageSquare, Mic, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Sunrise,
+  FolderKanban, GitBranch, GraduationCap, HeartPulse, LayoutDashboard, Mail, Map as MapIcon,
+  MessageSquare, Mic, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Speech, Sunrise,
   Timer, Wallet, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -40,16 +40,16 @@ export const PAGES: Item[] = [
   { href: "/study", label: "Study", icon: GraduationCap, hint: "subjects · units · hours", group: "MIND" },
   { href: "/education", label: "Skills", icon: Sparkles, hint: "the 0-5 ledger", group: "MIND" },
   { href: "/exam", label: "Exams", icon: Timer, hint: "countdown · practice", group: "MIND" },
+  { href: "/explain", label: "Explain", icon: Speech, hint: "say it back, get marked", group: "MIND" },
   { href: "/memory", label: "Memory", icon: Brain, hint: "what it knows of you", group: "MIND" },
   { href: "/board", label: "Boards", icon: PenLine, hint: "draw · note · attach", group: "MIND" },
 
   { href: "/habits", label: "Habits", icon: Repeat, hint: "streaks", group: "SELF" },
   { href: "/health", label: "Health", icon: Activity, hint: "sleep · steps · gym", group: "SELF" },
   { href: "/decisions", label: "Decisions", icon: Scale, hint: "calibration", group: "SELF" },
-  { href: "/review", label: "Review", icon: BookMarked, hint: "weekly", group: "SELF" },
+  { href: "/review", label: "Review", icon: BookMarked, hint: "flashcards due", group: "SELF" },
 
-  { href: "/atlas", label: "Maps", icon: MapIcon, hint: "local · global", group: "WORLD" },
-  { href: "/gods-eye", label: "God's Eye", icon: Globe, hint: "the whole planet, live", group: "WORLD" },
+  { href: "/atlas", label: "Maps", icon: MapIcon, hint: "the whole planet, live", group: "WORLD" },
 
   { href: "/pulse", label: "Pulse", icon: HeartPulse, hint: "what's running", group: "SYSTEM" },
   { href: "/settings", label: "Settings", icon: Settings, hint: "keys · accounts", group: "SYSTEM" },
@@ -71,7 +71,7 @@ export const ALIASES: Record<string, string> = {
   expense: "/budget", spend: "/budget", spending: "/budget",
   job: "/career", intern: "/career", application: "/career",
   whiteboard: "/board", canvas: "/board", draw: "/board", agent: "/agents", ask: "/chat", talk: "/chat",
-  map: "/atlas", planet: "/gods-eye", globe: "/gods-eye", world: "/gods-eye", satellite: "/gods-eye",
+  map: "/atlas", planet: "/atlas", globe: "/atlas", world: "/atlas", satellite: "/atlas", "god's eye": "/atlas", "gods eye": "/atlas", earthquake: "/atlas", place: "/atlas",
   key: "/settings", preferences: "/settings", account: "/settings", profile: "/settings",
   doc: "/knowledge", source: "/knowledge", paper: "/knowledge", learn: "/education",
   sleep: "/health", steps: "/health", workout: "/health", gym: "/health", body: "/health",
@@ -83,5 +83,6 @@ export const ALIASES: Record<string, string> = {
   dictate: "/capture", voice: "/capture", screenshot: "/capture",
   ramble: "/capture", jot: "/capture",
   backup: "/pulse", heartbeat: "/pulse", clock: "/pulse", jobs: "/pulse", diagnostics: "/pulse", broken: "/pulse",
+  feynman: "/explain", concept: "/explain", understand: "/explain", flashcard: "/review",
   test: "/exam", revision: "/exam", syllabus: "/exam", countdown: "/exam",
 };

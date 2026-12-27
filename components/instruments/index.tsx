@@ -210,13 +210,23 @@ export function Delta({ pct }: { pct: number }) {
    to a whole, which is the only case it is ever right for. Each arc carries
    its label and its percentage in the legend beside it, so the chart is not
    the only place the value exists — a ring read alone tells you "roughly a
-   third" and never which third. */
+   third" and never which third.
+
+   Five shades and an explicit "Other", so no two slices ever share one and
+   the legend always accounts for the whole ring. A sixth series is not a
+   generated shade; it folds. */
+const SLOTS = [100, 80, 62, 45, 30].map((n) => `color-mix(in srgb, ${SIGNAL} ${n}%, var(--panel))`);
+const OTHER = "var(--subtle)";
+
 export function Donut({
   slices, size = 92,
 }: { slices: { label: string; value: number }[]; size?: number }) {
-  const rows = slices.filter((s) => s.value > 0);
-  const total = rows.reduce((a, s) => a + s.value, 0);
-  if (!rows.length || total <= 0) return <Empty label="NO ALLOCATION" />;
+  const all = slices.filter((s) => s.value > 0).sort((a, b) => b.value - a.value);
+  const total = all.reduce((a, s) => a + s.value, 0);
+  if (!all.length || total <= 0) return <Empty label="NO ALLOCATION" />;
+  const restN = Math.max(0, all.length - SLOTS.length);
+  const rows = all.slice(0, SLOTS.length).map((s, i) => ({ ...s, tint: SLOTS[i] }));
+  if (restN) rows.push({ label: `Other (${restN})`, value: all.slice(SLOTS.length).reduce((a, s) => a + s.value, 0), tint: OTHER });
 
   const R = 16, C = 2 * Math.PI * R;
   let offset = 0;
@@ -224,7 +234,7 @@ export function Donut({
   return (
     <div className="dnt">
       <svg viewBox="0 0 40 40" style={{ width: size, height: size }} aria-hidden>
-        {rows.map((s, i) => {
+        {rows.map((s) => {
           const frac = s.value / total;
           const dash = C * frac;
           // -90° puts the first slice at twelve o'clock, where a reader
@@ -233,7 +243,7 @@ export function Donut({
             <circle
               key={s.label}
               cx="20" cy="20" r={R} fill="none" strokeWidth="7"
-              stroke={i === 0 ? SIGNAL : `color-mix(in srgb, ${SIGNAL} ${Math.max(12, 90 - i * 18)}%, var(--muted))`}
+              stroke={s.tint}
               strokeDasharray={`${dash} ${C - dash}`}
               strokeDashoffset={-offset}
               transform="rotate(-90 20 20)"
@@ -244,9 +254,9 @@ export function Donut({
         })}
       </svg>
       <div className="dnt-legend">
-        {rows.slice(0, 7).map((s, i) => (
+        {rows.map((s) => (
           <div className="dnt-row" key={s.label}>
-            <i style={{ background: i === 0 ? SIGNAL : `color-mix(in srgb, ${SIGNAL} ${Math.max(12, 90 - i * 18)}%, var(--muted))` }} />
+            <i style={{ background: s.tint }} />
             <span className="dnt-l">{s.label}</span>
             <span className="dnt-v">{Math.round((s.value / total) * 100)}%</span>
           </div>

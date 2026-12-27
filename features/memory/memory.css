@@ -1,0 +1,19 @@
+/* What SAGE knows, laid out as cards you can scan. */
+.mem { display: flex; flex-direction: column; gap: 10px; min-height: 104px; padding: 12px 13px 9px; border: 1px solid var(--line); background: var(--panel); transition: border-color .14s; }
+.mem:hover, .mem:focus-within { border-color: var(--arc-2); }
+.mem.pinned { background: var(--arc-4); border-color: var(--arc-3); }
+.mem > p { flex: 1; margin: 0; font: 400 13px/1.55 var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+.mem footer { display: flex; align-items: center; gap: 4px 10px; min-height: 28px; font: 400 11px/1.4 var(--mono); color: var(--muted); }
+.mem footer b { font-weight: 400; color: var(--ink-2); }
+.mem footer b::first-letter { text-transform: uppercase; }
+.mem footer > span:last-child { margin-left: auto; display: flex; opacity: 0; transition: opacity .14s; }
+.mem:hover footer > span:last-child, .mem:focus-within footer > span:last-child, .mem.pinned footer > span:last-child { opacity: 1; }
+.mem footer button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.mem footer button:hover { color: var(--ink); }
+.mem footer button:focus-visible { outline: 1px solid var(--arc); }
+.mem footer button[aria-pressed="true"] { color: var(--arc); }
+.mem textarea { flex: 1; }
+.mem-edit { display: flex; gap: 6px; }
+.mem-new { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: start; }
+@media (hover: none) { .mem footer > span:last-child { opacity: 1; } .mem footer button { width: 38px; height: 38px; } }
+@media (max-width: 640px) { .mem-new { grid-template-columns: 1fr auto; } .mem-new textarea { grid-column: 1 / -1; } }

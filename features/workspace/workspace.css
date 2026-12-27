@@ -1,0 +1,16 @@
+/* Tasks on one side of the matrix, notes as a wall of cards. */
+.ws-add { width: 100%; }
+.ws-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.ws-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 28px; align-items: start; gap: 6px; padding: 7px 0; border-top: 1px solid var(--line); font: 400 12.5px/1.5 var(--mono); color: var(--ink-2); }
+.ws-list li:first-child { border-top: 0; }
+.ws-list li.done span { color: var(--muted); text-decoration: line-through; }
+.ws-list button { height: 20px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.ws-list button:hover { color: var(--arc); }
+.ws-list button:focus-visible { outline: 1px solid var(--arc); outline-offset: 2px; }
+.ws-list li.done button:first-child { color: var(--arc); }
+.ws-list time { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ws-list time.late { color: var(--down); }
+.ws-x { opacity: 0; transition: opacity .14s; }
+.ws-list li:hover .ws-x, .ws-x:focus-visible { opacity: 1; }
+.ws-none { margin: 14px 0 4px; font: 400 12.5px/1.6 var(--mono); color: var(--muted); }
+@media (hover: none) { .ws-x { opacity: 1; } .ws-list button { height: 32px; } .ws-list li { align-items: center; } }

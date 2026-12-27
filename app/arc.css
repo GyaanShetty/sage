@@ -46,7 +46,7 @@ html[data-suit="bone"] { --arc-rgb: 236 236 230; }
 .gauge.late .gauge-on { stroke: var(--down); }
 .gauge-t { position: relative; display: grid; justify-items: center; gap: 1px; font-family: var(--mono); }
 .gauge-t b { font-size: 15px; font-weight: 500; letter-spacing: -.02em; }
-.gauge-t i { font-style: normal; font-size: 10px; color: var(--muted); }
+.gauge-t i { font-style: normal; font-size: 10.5px; color: var(--muted); }
 .gauge:focus-visible { outline: 1px solid var(--arc); outline-offset: 4px; border-radius: 50%; }
 
 /* ── pages arriving ──────────────────────────────────────────────────────── */

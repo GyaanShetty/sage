@@ -16,7 +16,6 @@ import { ErrorReporter } from "@/components/error-reporter";
 import { ReminderTicker } from "@/components/reminder-ticker";
 import { AppClock } from "@/components/app-clock";
 import { VoiceContinue } from "@/components/voice-continue";
-import { FitPage } from "@/components/fit-page";
 import { NavGuard } from "@/components/nav-guard";
 import { OnlyLook } from "@/components/look";
 import { FieldRail } from "@/features/shell/components/field-rail";
@@ -50,7 +49,6 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
       <AmbientMode />
       <AmbientVoice />
       <HudLayer />
-      <FitPage />
       <GestureNav />
       <ErrorReporter />
       <NavGuard />

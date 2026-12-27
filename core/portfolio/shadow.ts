@@ -1,4 +1,6 @@
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
+import { rupees } from "@/lib/money";
+import { currencyOf } from "./book";
 
 /**
  * The shadow book: trades considered and not taken.
@@ -38,7 +40,7 @@ export interface ShadowTrade {
 export interface ShadowScore extends ShadowTrade {
   /** Live or closing price used for the score. Null when unquotable. */
   markPrice: number | null;
-  /** Money you did not make, or did not lose. Negative means skipping was right. */
+  /** Rupees you did not make, or did not lose. Negative means skipping was right. */
   pnl: number | null;
   pnlPct: number | null;
   days: number;
@@ -46,7 +48,7 @@ export interface ShadowScore extends ShadowTrade {
 
 export interface ShadowSummary {
   trades: ShadowScore[];
-  /** Total of every ghost, in the quote currency — mixed, so it is indicative. */
+  /** Total of every ghost, in rupees. */
   netPnl: number;
   /** How many skips would have made money. */
   wouldHaveWon: number;
@@ -116,13 +118,13 @@ function verdictFor(scored: number, won: number, net: number): string {
   if (scored < 5) return `Only ${scored} scored. Read it as a sketch; hesitation needs a bigger sample than conviction does.`;
 
   const rate = Math.round((won / scored) * 100);
-  const money = `${net >= 0 ? "" : "−"}${Math.abs(Math.round(net)).toLocaleString("en-IN")}`;
+  const money = rupees(net);
 
   if (net > 0 && rate >= 60) {
     return `Your hesitation has cost you: ${rate}% of the trades you passed on went your way, worth about ${money}. The instinct was right and you did not act on it.`;
   }
   if (net < 0) {
-    return `Skipping has saved you about ${money}. ${rate}% would have won, so the caution is doing real work — this is a discipline, not a weakness.`;
+    return `Skipping has saved you about ${rupees(-net)}. ${rate}% would have won, so the caution is doing real work — this is a discipline, not a weakness.`;
   }
   return `About even: ${rate}% of your skipped trades would have won, netting roughly ${money}. No evidence either way yet.`;
 }
@@ -140,22 +142,26 @@ export async function scoreShadow(): Promise<ShadowSummary> {
     return { trades: [], netPnl: 0, wouldHaveWon: 0, scored: 0, verdict: verdictFor(0, 0, 0) };
   }
 
-  const { getMarkets, getStocks } = await import("@/infrastructure/markets");
-  const [coins, stocks] = await Promise.all([
-    getMarkets().catch(() => null),
-    getStocks().catch(() => null),
-  ]);
+  const { getMarkets } = await import("@/infrastructure/markets");
+  const { fetchQuote } = await import("@/infrastructure/markets/quotes");
+  const { rupeeRates } = await import("@/infrastructure/markets/fx");
+  const [coins, rates] = await Promise.all([getMarkets().catch(() => null), rupeeRates()]);
 
-  const quote = new Map<string, number>();
-  for (const c of coins ?? []) quote.set(c.symbol.toUpperCase(), c.price);
-  for (const s of stocks ?? []) quote.set(s.symbol.toUpperCase(), s.price);
+  const quote = new Map<string, { price: number; currency: string }>();
+  for (const c of coins ?? []) quote.set(c.symbol.toUpperCase(), { price: c.price, currency: "USD" });
+  // Asked for by name. Only a short fixed list was priced before, so most
+  // skipped trades never got a score at all.
+  const rest = [...new Set(trades.map((t) => t.symbol.toUpperCase()))].filter((x) => !quote.has(x));
+  await Promise.all(rest.map(async (x) => { const q = await fetchQuote(x); if (q) quote.set(x, { price: q.price, currency: q.currency }); }));
 
   const scoredTrades: ShadowScore[] = trades.map((t) => {
     // A closed ghost is frozen at its closing price; a live one marks to
     // market. Both beat leaving a skipped trade open forever.
-    const mark = t.closedPrice ?? quote.get(t.symbol.toUpperCase()) ?? null;
-    const pnl = mark === null ? null : pnlOf(t, mark);
-    const notional = t.price * t.size;
+    const q = quote.get(t.symbol.toUpperCase());
+    const mark = t.closedPrice ?? q?.price ?? null;
+    const rate = rates[q?.currency ?? currencyOf(t.symbol, "stock")] ?? null;
+    const pnl = mark === null || rate === null ? null : pnlOf(t, mark) * rate;
+    const notional = t.price * t.size * (rate ?? 1);
     return {
       ...t,
       markPrice: mark,

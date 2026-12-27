@@ -1,417 +1,217 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, ListPlus, Pencil, Plus, Tv, X } from "lucide-react";
 import { shareJson } from "@/lib/share";
-import { SymbolDrawer } from "./symbol-drawer";
-import { NarrativePanel, PulsePanel, EventsCorrelationPanel } from "./intel-panels";
-import "@/features/dashboard/command.css";
-import "@/features/dashboard/wall.css";
-import { Pane, Row, Stat, Empty } from "@/components/pane";
-import { Progress } from "@/components/instruments";
-import { NumberTicker } from "@/components/number-ticker";
 import { asArray } from "@/lib/as-array";
+import { useLive } from "@/lib/live";
+import { Box, PageHead } from "@/components/page";
+import { NumberTicker } from "@/components/number-ticker";
+import { DEFAULTS, readConfig, writeConfig, type MarketConfig as Config } from "../config";
+import { LiveTv } from "@/features/dashboard/components/live-tv";
+import { SymbolDrawer } from "./symbol-drawer";
+import { Correlation, Mood, Read, Sectors, Upcoming } from "./intel-panels";
+import "@/features/dashboard/command.css";
+import "./markets.css";
 
 interface Quote { symbol: string; name: string; price: number; change: number; changePct: number; currency: string; spark: number[] }
 interface Coin { symbol: string; name: string; price: number; change24h: number; spark: number[] }
 interface Fx { pair: string; rate: number }
-interface Feed { label: string; id: string }
-
-interface Config {
-  indices: string[];
-  stocks: string[];
-  crypto: string[];
-  streams: Feed[];
-}
-
-const DEFAULTS: Config = {
-  /*
-   * Two symbols left the indices panel four-fifths empty next to a stock
-   * panel with six. These are the boards you actually read an Indian
-   * morning against — the two local benchmarks, bank Nifty because it moves
-   * the index, the three US closes that set the overnight tone, and the
-   * dollar and gold because they explain half of what the rest did.
-   *
-   * All from the same free Yahoo endpoint the panel already uses, cached
-   * five minutes per symbol, so a fuller board costs nothing new.
-   */
-  indices: ["^NSEI", "^BSESN", "^NSEBANK", "^GSPC", "^IXIC", "^DJI", "DX-Y.NYB", "GC=F"],
-  stocks: ["RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "NVDA", "AAPL"],
-  crypto: ["bitcoin", "ethereum", "solana", "chainlink"],
-  streams: [
-    { label: "CNBC-TV18", id: "5uAdjWBsCLE" },
-    { label: "BLOOMBERG", id: "iEpJwprxDdk" },
-  ],
+/** What the feed calls them, and what a person does. */
+const SAID: Record<string, string> = {
+  "^NSEI": "Nifty 50", "^BSESN": "Sensex", "^NSEBANK": "Bank Nifty", "^GSPC": "S&P 500", "^IXIC": "Nasdaq", "^DJI": "Dow Jones", "DX-Y.NYB": "Dollar index", "GC=F": "Gold",
 };
 
-const LS_KEY = "sage-market-config";
+const bare = (s: string) => s.replace(/\.(NS|BO)$/, "");
+const money = (v: number, ccy: string) => {
+  const s = v >= 1000 ? Math.round(v).toLocaleString(ccy === "INR" ? "en-IN" : "en-US") : v.toFixed(2);
+  return ccy === "INR" ? `₹${s}` : ccy === "USD" ? `$${s}` : s;
+};
+const signed = (v: number, d = 2) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}%`;
 
-function Spark({ data, up }: { data: number[]; up: boolean }) {
-  if (!data.length) return <svg viewBox="0 0 100 21" />;
-  const min = Math.min(...data), max = Math.max(...data), rng = max - min || 1;
-  const pts = data.map((v, i) => `${(i / (data.length - 1)) * 100},${19 - ((v - min) / rng) * 17}`).join(" ");
+/** A line with the ground under it filled, down to where the day opened. */
+function Line({ data, up, fill = false }: { data: number[]; up: boolean; fill?: boolean }) {
+  const clean = data.filter(Number.isFinite);
+  if (clean.length < 2) return <svg viewBox="0 0 100 30" aria-hidden />;
+  const min = Math.min(...clean), span = Math.max(...clean) - min || 1;
+  const pts = clean.map((v, i) => `${((i / (clean.length - 1)) * 100).toFixed(2)},${(28 - ((v - min) / span) * 26).toFixed(2)}`);
   return (
-    <svg viewBox="0 0 100 21" preserveAspectRatio="none">
-      <polyline points={pts} fill="none" stroke={up ? "#f4f4f5" : "#5c5c62"} strokeWidth="1" />
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className={up ? "up" : "dn"} aria-hidden>
+      {fill && <polygon points={`0,30 ${pts.join(" ")} 100,30`} />}
+      <polyline points={pts.join(" ")} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-function fmtPx(v: number, ccy: string) {
-  const s = v >= 1000 ? Math.round(v).toLocaleString("en-IN") : v.toFixed(2);
-  return ccy === "INR" ? `₹${s}` : ccy === "USD" ? `$${s}` : s;
-}
-
-function parseYoutube(input: string): string | null {
-  const m =
-    input.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([\w-]{11})/) ??
-    input.match(/^([\w-]{11})$/);
-  return m ? m[1] : null;
-}
-
-/** Inline symbol editor: chips with ✕, plus an add box. */
-function Editor({ items, onChange, placeholder }: { items: string[]; onChange: (next: string[]) => void; placeholder: string }) {
+function Editor({ label, hint, items, onChange }: { label: string; hint: string; items: string[]; onChange: (next: string[]) => void }) {
   const [draft, setDraft] = useState("");
-  const add = () => {
-    const v = draft.trim();
-    if (v && !items.includes(v)) onChange([...items, v]);
-    setDraft("");
-  };
   return (
-    <div className="wl-editor">
+    <form className="mkp-ed" onSubmit={(e) => { e.preventDefault(); const v = draft.trim(); if (v && !items.includes(v)) onChange([...items, v]); setDraft(""); }}>
+      <label htmlFor={`mkp-${label}`}>{label}</label>
       {items.map((s) => (
-        <span className="wl-chip" key={s}>
-          {s}
-          <button onClick={() => onChange(items.filter((x) => x !== s))} aria-label={`remove ${s}`}>✕</button>
-        </span>
+        <span key={s}>{s}<button type="button" onClick={() => onChange(items.filter((x) => x !== s))} aria-label={`Remove ${s}`}><X aria-hidden /></button></span>
       ))}
-      <input
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && add()}
-        placeholder={placeholder}
-      />
-    </div>
+      <input id={`mkp-${label}`} className="fld" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={hint} />
+    </form>
   );
 }
 
 export function MarketsView() {
-  const [cfg, setCfg] = useState<Config>(DEFAULTS);
-  const [loaded, setLoaded] = useState(false);
-  /**
-   * The row you clicked, if any.
-   *
-   * Yahoo's own symbol, not the trimmed display one — "RELIANCE" is not a
-   * ticker anything can look up, and the drawer goes straight back to the same
-   * feed the row came from.
-   */
+  const [cfg, setCfg] = useState<Config | null>(null);
+  /** Yahoo's own symbol, not the trimmed one: "RELIANCE" is not a ticker anything can look up. */
   const [open, setOpen] = useState<string | null>(null);
   const [indices, setIndices] = useState<Quote[] | null>(null);
   const [stocks, setStocks] = useState<Quote[] | null>(null);
   const [coins, setCoins] = useState<Coin[] | null>(null);
   const [fx, setFx] = useState<Fx[] | null>(null);
-  const [analysis, setAnalysis] = useState<string | null>(null);
-  const [analysisLoading, setAnalysisLoading] = useState(true);
-  const [customize, setCustomize] = useState(false);
-  const [playing, setPlaying] = useState<boolean[]>([]);
-  const [editingStream, setEditingStream] = useState<number | null>(null);
-  const [streamDraft, setStreamDraft] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [tv, setTv] = useState(false);
+  const [byMove, setByMove] = useState(false);
+  const [held, setHeld] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(LS_KEY);
-      if (saved) {
-        const stored = JSON.parse(saved) as Partial<Config>;
-        /*
-         * Anyone who has opened this page before has the old two-index list
-         * saved, so widening DEFAULTS would never reach them — the stored copy
-         * always wins, which is right for a list they have edited and wrong
-         * for one they have only ever inherited. So the untouched original is
-         * upgraded and anything else is left exactly as they set it.
-         */
-        const untouched = JSON.stringify(stored.indices) === JSON.stringify(["^NSEI", "^BSESN"]);
-        setCfg({ ...DEFAULTS, ...stored, ...(untouched ? { indices: DEFAULTS.indices } : {}) });
-      }
-    } catch {}
-    setLoaded(true);
+    const stored = readConfig();
+    // The two-index list was the first default and was saved for everybody who
+    // opened the page, so untouched copies of it are moved on.
+    const first = JSON.stringify(stored.indices) === JSON.stringify(["^NSEI", "^BSESN"]);
+    setCfg({
+      indices: first || !stored.indices ? DEFAULTS.indices : stored.indices,
+      stocks: stored.stocks ?? DEFAULTS.stocks,
+      crypto: stored.crypto ?? DEFAULTS.crypto,
+    });
   }, []);
 
-  const save = useCallback((next: Config) => {
+  const save = (next: Config) => {
     setCfg(next);
-    try { localStorage.setItem(LS_KEY, JSON.stringify(next)); } catch {}
-  }, []);
-
-  const refresh = useCallback((c: Config) => {
-    fetch(`/api/market/quotes?symbols=${encodeURIComponent(c.indices.join(","))}`)
-      .then((r) => r.json()).then((j) => setIndices(asArray(j.data))).catch(() => setIndices([]));
-    fetch(`/api/market/quotes?symbols=${encodeURIComponent(c.stocks.join(","))}`)
-      .then((r) => r.json()).then((j) => setStocks(asArray(j.data))).catch(() => setStocks([]));
-    shareJson(`/api/markets?ids=${encodeURIComponent(c.crypto.join(","))}`)
-      .then((j) => setCoins(asArray(j.data))).catch(() => setCoins([]));
-    fetch("/api/fx").then((r) => r.json()).then((j) => setFx(asArray(j.data))).catch(() => setFx([]));
-  }, []);
-
-  useEffect(() => {
-    if (!loaded) return;
-    refresh(cfg);
-    const t = setInterval(() => refresh(cfg), 120000);
-    return () => clearInterval(t);
-  }, [loaded, cfg, refresh]);
-
-  useEffect(() => {
-    if (!loaded) return;
-    setAnalysisLoading(true);
-    fetch(`/api/market/analysis?symbols=${encodeURIComponent([...cfg.indices, ...cfg.stocks].join(","))}`)
-      .then((r) => r.json())
-      .then((j) => setAnalysis(j.data ?? null))
-      .catch(() => setAnalysis(null))
-      .finally(() => setAnalysisLoading(false));
-    // analysis is cached server-side per half-day; config edits shouldn't refire it
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded]);
-
-  useEffect(() => setPlaying(cfg.streams.map(() => false)), [cfg.streams]);
-
-  const applyStream = (i: number) => {
-    const id = parseYoutube(streamDraft.trim());
-    if (id) {
-      save({ ...cfg, streams: cfg.streams.map((f, j) => (j === i ? { label: `FEED ${i + 1}`, id } : f)) });
-    }
-    setEditingStream(null);
-    setStreamDraft("");
+    writeConfig(next);
   };
 
-  // one-tap add of a watchlist name into the portfolio (markets → portfolio link)
-  const [added, setAdded] = useState<Set<string>>(new Set());
-  const addToPortfolio = async (symbol: string, kind: "crypto" | "stock") => {
-    setAdded((s) => new Set(s).add(symbol));
-    await fetch("/api/portfolio", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ symbol, kind, qty: 0, avgCost: 0 }),
-    }).catch(() => {});
+  const load = useCallback(async () => {
+    if (!cfg) return;
+    const quotes = (list: string[]) => list.length
+      ? fetch(`/api/market/quotes?symbols=${encodeURIComponent(list.join(","))}`).then((r) => r.json()).then((j) => asArray<Quote>(j?.data)).catch(() => [])
+      : Promise.resolve([]);
+    await Promise.all([
+      quotes(cfg.indices).then(setIndices),
+      quotes(cfg.stocks).then(setStocks),
+      shareJson<{ data?: unknown }>(`/api/markets?ids=${encodeURIComponent(cfg.crypto.join(","))}`).then((j) => setCoins(asArray<Coin>(j?.data))).catch(() => setCoins([])),
+      fetch("/api/fx").then((r) => r.json()).then((j) => setFx(asArray<Fx>(j?.data))).catch(() => setFx([])),
+    ]);
+  }, [cfg]);
+  useEffect(() => { void load(); }, [load]);
+  useLive(load, { everyMs: 120_000 });
+
+  const hold = async (symbol: string, kind: "crypto" | "stock") => {
+    setHeld((s) => new Set(s).add(symbol));
+    const ok = await fetch("/api/portfolio", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ symbol, kind, qty: 0, avgCost: 0 }),
+    }).then((r) => r.ok).catch(() => false);
+    if (!ok) setHeld((s) => { const n = new Set(s); n.delete(symbol); return n; });
     window.dispatchEvent(new CustomEvent("sage:toast", {
-      detail: { title: "ADDED TO PORTFOLIO", body: `${symbol} — set quantity and cost in Portfolio.` },
+      detail: ok ? { title: `${bare(symbol)} added`, body: "Set how many and what you paid in Portfolio." } : { title: `${bare(symbol)} was not added`, body: "Portfolio did not answer. Try again." },
     }));
   };
 
-  /**
-   * Movers and breadth, derived rather than fetched.
-   *
-   * Both are functions of the quotes already on screen, so they cost nothing
-   * upstream — which matters on a free tier, and matters more because a
-   * "movers" pane that disagreed with the watchlist beside it would be worse
-   * than no movers pane at all.
-   */
-  const universe = [
-    ...(stocks ?? []).map((q) => ({ sym: q.symbol.replace(/\.(NS|BO)$/, ""), pct: q.changePct })),
-    ...(coins ?? []).map((c) => ({ sym: c.symbol, pct: c.change24h })),
-  ].filter((x) => Number.isFinite(x.pct));
+  const rows = useMemo(() => {
+    const all = [
+      ...(stocks ?? []).map((q) => ({ key: q.symbol, sym: bare(q.symbol), name: q.name, price: money(q.price, q.currency), pct: q.changePct, spark: q.spark, kind: "stock" as const })),
+      ...(coins ?? []).map((c) => ({ key: c.symbol, sym: c.symbol, name: c.name, price: money(c.price, "USD"), pct: c.change24h, spark: c.spark, kind: "crypto" as const })),
+    ].filter((r) => Number.isFinite(r.pct));
+    return byMove ? all.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)) : all;
+  }, [stocks, coins, byMove]);
+  const up = rows.filter((r) => r.pct > 0).length, down = rows.filter((r) => r.pct < 0).length;
+  const reach = Math.max(1, ...rows.map((r) => Math.abs(r.pct)));
 
-  const movers = [...universe].sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
-  const up = universe.filter((x) => x.pct > 0).length;
-  const down = universe.filter((x) => x.pct < 0).length;
-  const flat = universe.length - up - down;
+  const nifty = indices?.find((q) => q.symbol === "^NSEI") ?? indices?.[0];
+  const spx = indices?.find((q) => q.symbol === "^GSPC");
+  const title = !indices ? "Reading the tape"
+    : nifty ? `${SAID[nifty.symbol] ?? nifty.name} ${nifty.changePct >= 0 ? "up" : "down"} ${Math.abs(nifty.changePct).toFixed(2)}%` : "No prices right now";
 
   return (
-    <div className="wall">
-      {/* ── ROW 1 · PRICES ───────────────────────────────────────────────── */}
-      <div className="wall-row wall3-r1">
-        <Pane
-          n={1}
-          title="Indices"
-          status={
-            <span className="fc-btns">
-              <button onClick={() => setCustomize((c) => !c)}>{customize ? "DONE" : "CUSTOMIZE"}</button>
-            </span>
-          }
-          live={!!indices?.length}
-        >
-          {indices === null && <div className="tile-wait">ACQUIRING…</div>}
-          {(indices ?? []).map((q) => (
-            <button className="tstat tstat-open" key={q.symbol} onClick={() => setOpen(q.symbol)} title={`Open ${q.name}`}>
-              <span className="tstat-v num">
-                <NumberTicker value={q.price} format={(v) => fmtPx(v, q.currency)} />
-              </span>
-              <span className="tstat-k">
-                {q.name} <span className={q.changePct >= 0 ? "up-txt" : "dn-txt"}>
-                  {q.changePct >= 0 ? "▲" : "▽"} {Math.abs(q.changePct).toFixed(2)}%
-                </span>
-              </span>
-            </button>
-          ))}
-          {customize && (
-            <>
-              <div className="tile-cap">YAHOO SYMBOLS · ^NSEI ^BSESN ^GSPC</div>
-              <Editor items={cfg.indices} onChange={(v) => save({ ...cfg, indices: v })} placeholder="add index…" />
-            </>
-          )}
-        </Pane>
+    <div className="pg mkp">
+      <PageHead
+        title={title}
+        facts={[
+          spx && spx !== nifty && `S&P 500 ${spx.changePct >= 0 ? "up" : "down"} ${Math.abs(spx.changePct).toFixed(2)}%`,
+          rows.length > 0 && `${up} of your ${rows.length} are up`,
+          indices?.length === 0 && "The price feed is not answering",
+        ]}
+      >
+        <button className={`act${tv ? " on" : ""}`} aria-pressed={tv} onClick={() => setTv((v) => !v)}><Tv aria-hidden /> Live TV</button>
+        <button className={`act${editing ? " on" : ""}`} aria-pressed={editing} onClick={() => setEditing((v) => !v)}>{editing ? <Check aria-hidden /> : <Pencil aria-hidden />} {editing ? "Done" : "Edit lists"}</button>
+      </PageHead>
 
-        <Pane n={2} title="Watchlist" status="YAHOO · 5M" live={!!stocks?.length}>
-          {customize && (
-            <>
-              <div className="tile-cap">NSE RELIANCE.NS · BSE 500325.BO · US NVDA</div>
-              <Editor items={cfg.stocks} onChange={(v) => save({ ...cfg, stocks: v })} placeholder="add ticker…" />
-            </>
-          )}
-          {stocks === null && <div className="tile-wait">ACQUIRING…</div>}
-          {stocks?.map((q) => (
-            <div className="mkt" key={q.symbol}>
-              {/* The symbol opens the detail; the + still adds to the
-                  portfolio. One row, two targets, neither swallowing the
-                  other. */}
-              <button className="sym sym-open" onClick={() => setOpen(q.symbol)} title={`Open ${q.name}`}>
-                {q.symbol.replace(/\.(NS|BO)$/, "")}
-              </button>
-              <Spark data={q.spark} up={q.changePct >= 0} />
-              <span className="px">{fmtPx(q.price, q.currency)}</span>
-              <span className={`chg${q.changePct >= 0 ? " up" : ""}`}>
-                {q.changePct >= 0 ? "▲" : "▽"} {Math.abs(q.changePct).toFixed(1)}%
-              </span>
-              <button
-                className="mkt-add"
-                title={added.has(q.symbol) ? "Added to portfolio" : "Add to portfolio"}
-                disabled={added.has(q.symbol)}
-                onClick={() => addToPortfolio(q.symbol, "stock")}
-              >{added.has(q.symbol) ? "✓" : "+"}</button>
+      {editing && cfg && (
+        <Box title="What this page follows" n="Yahoo tickers and CoinGecko names">
+          <Editor label="Indices" hint="^GSPC" items={cfg.indices} onChange={(v) => save({ ...cfg, indices: v })} />
+          <Editor label="Stocks" hint="RELIANCE.NS, NVDA" items={cfg.stocks} onChange={(v) => save({ ...cfg, stocks: v })} />
+          <Editor label="Crypto" hint="bitcoin" items={cfg.crypto} onChange={(v) => save({ ...cfg, crypto: v })} />
+        </Box>
+      )}
+
+      <div className="mkp-tiles">
+        {!indices && Array.from({ length: 8 }, (_, i) => <div key={i} className="mkp-tile wait" />)}
+        {indices?.map((q) => (
+          <button key={q.symbol} className="mkp-tile" onClick={() => setOpen(q.symbol)}>
+            <span>{SAID[q.symbol] ?? q.name}</span>
+            <b><NumberTicker value={q.price} format={(v) => money(v, q.symbol === "DX-Y.NYB" ? "" : q.currency)} /></b>
+            <em className={q.changePct >= 0 ? "up" : "dn"}>{signed(q.changePct)}</em>
+            <Line data={q.spark} up={q.changePct >= 0} fill />
+          </button>
+        ))}
+      </div>
+
+      {tv && <div className="mkp-tv"><LiveTv /></div>}
+
+      <div className="mkp-main">
+        <section className="pg-box mkp-watch">
+          <div className="pg-box-h">
+            <h2>Watching</h2>
+            {rows.length > 0 && <div className="mkp-breadth" role="img" aria-label={`${up} up, ${down} down`}><i style={{ flex: up }} /><i style={{ flex: rows.length - up - down }} /><i style={{ flex: down }} /></div>}
+            <div className="pick">
+              <button aria-pressed={!byMove} onClick={() => setByMove(false)}>Your order</button>
+              <button aria-pressed={byMove} onClick={() => setByMove(true)}>Biggest move</button>
             </div>
-          ))}
-        </Pane>
-
-        <div className="wall-stack">
-          <Pane n={3} title="Crypto" status="CG · USD" live={!!coins?.length}>
-            {customize && (
-              <>
-                <div className="tile-cap">COINGECKO IDS · bitcoin ethereum</div>
-                <Editor items={cfg.crypto} onChange={(v) => save({ ...cfg, crypto: v })} placeholder="add coin id…" />
-              </>
-            )}
-            {coins === null && <div className="tile-wait">ACQUIRING…</div>}
-            {coins?.map((c) => (
-              <div className="mkt" key={c.symbol}>
-                <span className="sym">{c.symbol}</span>
-                <Spark data={c.spark} up={c.change24h >= 0} />
-                <span className="px">${c.price >= 1000 ? Math.round(c.price).toLocaleString() : c.price.toFixed(2)}</span>
-                <span className={`chg${c.change24h >= 0 ? " up" : ""}`}>
-                  {c.change24h >= 0 ? "▲" : "▽"} {Math.abs(c.change24h).toFixed(1)}%
-                </span>
+          </div>
+          {!stocks && !coins && <p className="mkp-quiet"><i className="spin-b" /> Getting prices</p>}
+          {stocks && coins && !rows.length && <p className="mkp-quiet">No prices came back. They are tried again every two minutes.</p>}
+          <div className="mkp-rows">
+            {rows.map((r) => (
+              <div key={r.kind + r.key} className="mkp-row">
+                {r.kind === "stock"
+                  ? <button className="mkp-sym" onClick={() => setOpen(r.key)}><b>{r.sym}</b><span>{r.name}</span></button>
+                  : <div className="mkp-sym"><b>{r.sym}</b><span>{r.name}</span></div>}
+                <Line data={r.spark} up={r.pct >= 0} />
+                <span className="mkp-px">{r.price}</span>
+                <span className="mkp-bar"><i className={r.pct >= 0 ? "up" : "dn"} style={{ width: `${(Math.abs(r.pct) / reach) * 50}%` }} /></span>
+                <em className={r.pct >= 0 ? "up" : "dn"}>{signed(r.pct, 1)}</em>
+                <button className="mkp-add" disabled={held.has(r.key)} onClick={() => void hold(r.key, r.kind)} aria-label={held.has(r.key) ? `${r.sym} is in Portfolio` : `Add ${r.sym} to Portfolio`} title={held.has(r.key) ? "In Portfolio" : "Add to Portfolio"}>
+                  {held.has(r.key) ? <Check aria-hidden /> : <Plus aria-hidden />}
+                </button>
               </div>
             ))}
-          </Pane>
+          </div>
+          {stocks && !cfg?.stocks.length && !cfg?.crypto.length && <button className="act" onClick={() => setEditing(true)}><ListPlus aria-hidden /> Add something to follow</button>}
+        </section>
 
-          <Pane n={4} title="Currency" status="ECB · PER INR" live={!!fx?.length}>
-            {fx === null && <div className="tile-wait">ACQUIRING…</div>}
-            {fx?.map((f) => (
-              <Row key={f.pair} k={f.pair} v={`₹${f.rate.toFixed(2)}`} />
-            ))}
-          </Pane>
+        <div className="pg-stack">
+          <Mood />
+          <Box title="Rupees for one">
+            {!fx && <p className="mkp-quiet"><i className="spin-b" /></p>}
+            {fx?.length === 0 && <p className="mkp-quiet">The currency feed is not answering.</p>}
+            <div className="mkp-fx">{fx?.map((f) => <div key={f.pair}><span>{f.pair.split("/")[0]}</span><b>₹{f.rate.toFixed(2)}</b></div>)}</div>
+          </Box>
         </div>
+        <Sectors />
+      </div>
 
-        {/* Movers reads absolute move, so the worst faller ranks with the best
-            riser. A "top movers" list sorted by signed change is a top gainers
-            list wearing the wrong label. */}
-        <Pane n={5} title="Movers" status="BY ABSOLUTE MOVE" live={movers.length > 0}>
-          {universe.length === 0 && <div className="tile-wait">ACQUIRING…</div>}
-          {movers.slice(0, 8).map((m) => (
-            <Row
-              key={m.sym}
-              k={m.sym}
-              v={`${m.pct >= 0 ? "▲" : "▽"}${Math.abs(m.pct).toFixed(1)}%`}
-              tone={m.pct >= 0 ? "up" : "down"}
-            />
-          ))}
-        </Pane>
+      <div className="mkp-low">
+        <Read symbols={cfg ? [...cfg.indices, ...cfg.stocks] : null} />
+        <Upcoming />
+        <Correlation symbols={cfg ? cfg.stocks : []} />
       </div>
 
       {open && <SymbolDrawer symbol={open} onClose={() => setOpen(null)} />}
-
-      {/* ── ROW 2 · INTELLIGENCE ─────────────────────────────────────────── */}
-      <div className="wall-row wall3-r2">
-        <div className="wall-cell"><NarrativePanel /></div>
-        <div className="wall-cell"><PulsePanel /></div>
-        <div className="wall-cell"><EventsCorrelationPanel symbols={[...cfg.indices, ...cfg.stocks]} /></div>
-
-        <Pane n={9} title="Breadth" status={`${universe.length} NAMES`} live={universe.length > 0}>
-          {universe.length === 0 && <div className="tile-wait">ACQUIRING…</div>}
-          {universe.length > 0 && (
-            <>
-              <div className="km">
-                <Stat v={String(up)} k="Advancing" tone="up" />
-                <Stat v={String(down)} k="Declining" tone="down" />
-                <Stat v={String(flat)} k="Flat" />
-              </div>
-              {/* The ratio, not the counts, is what says whether a green index
-                  is broad or is three names carrying everything. */}
-              <Progress
-                pct={universe.length ? up / universe.length : 0}
-                left={`${Math.round((up / Math.max(universe.length, 1)) * 100)}% UP`}
-                right={`${Math.round((down / Math.max(universe.length, 1)) * 100)}% DOWN`}
-              />
-            </>
-          )}
-        </Pane>
-      </div>
-
-      {/* ── ROW 3 · DESK ─────────────────────────────────────────────────── */}
-      <div className="wall-row wall3-r3">
-        <Pane n={10} title="Desk Brief" status="AI · 2×/DAY" live={!!analysis}>
-          {analysisLoading && <div className="tile-wait">COMPILING…</div>}
-          {!analysisLoading && !analysis && (
-            <Empty reason="No brief filed yet" action="The desk files twice a day" />
-          )}
-          {analysis && <div className="mkta-text">{analysis}</div>}
-        </Pane>
-
-        {cfg.streams.map((f, i) => (
-          <Pane
-            key={`${f.id}-${i}`}
-            n={11 + i}
-            title={f.label}
-            className="mk-tv"
-            status={
-              <span className="fc-btns">
-                <button onClick={() => { setEditingStream(editingStream === i ? null : i); setStreamDraft(""); }}>
-                  {editingStream === i ? "CANCEL" : "SWAP"}
-                </button>
-              </span>
-            }
-            live={playing[i]}
-          >
-            {editingStream === i ? (
-              <div className="notein" style={{ marginBottom: 0 }}>
-                <input
-                  autoFocus
-                  value={streamDraft}
-                  onChange={(e) => setStreamDraft(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && applyStream(i)}
-                  placeholder="Paste any YouTube link…"
-                />
-                <button onClick={() => applyStream(i)}>SET</button>
-              </div>
-            ) : playing[i] ? (
-              <div className="stream-frame">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${f.id}?autoplay=1&mute=1`}
-                  title={f.label}
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  allowFullScreen
-                />
-              </div>
-            ) : (
-              /* Poster until asked. Two autoplaying embeds on a screen that is
-                 open all day is a lot of bandwidth for something nobody is
-                 listening to. */
-              <button
-                className="stream-frame stream-poster"
-                style={{ backgroundImage: `url(https://i.ytimg.com/vi/${f.id}/hqdefault.jpg)` }}
-                onClick={() => setPlaying((p) => p.map((v, j) => (j === i ? true : v)))}
-                aria-label={`Play ${f.label}`}
-              >
-                <span className="stream-play">▶ ENGAGE</span>
-              </button>
-            )}
-          </Pane>
-        ))}
-      </div>
     </div>
   );
 }

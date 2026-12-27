@@ -43,8 +43,9 @@ export async function GET(req: Request) {
 
   // opportunistically snapshot today so the curve fills in over time
   try {
-    const { totals } = await getPositions(url.origin, req.headers.get("cookie") ?? "");
-    await snapshotToday(totals);
+    const { totals } = await getPositions();
+    // A day with something unpriced would sit in the line as a crash that never happened.
+    if (!totals.unpriced) await snapshotToday(totals);
   } catch { /* pricing unavailable — skip today's point */ }
 
   const snaps = await listSnapshots(days);

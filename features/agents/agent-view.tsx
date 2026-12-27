@@ -1,7 +1,9 @@
 "use client";
 
+import { Box, PageHead } from "@/components/page";
+import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Search, BookOpen, Brain, Check, FileText, Loader2, Save, History, Bot } from "lucide-react";
+import { Search, BookOpen, Brain, Check, FileText, Loader2, Save, Play } from "lucide-react";
 import { asArray } from "@/lib/as-array";
 import "@/features/dashboard/command.css";
 
@@ -121,18 +123,20 @@ export function AgentView() {
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [shown, report]);
 
   return (
-    <div className="agentview">
-      <div className="section" style={{ maxWidth: 820, margin: "0 auto" }}>
-        <div className="sectitle"><span className="sn">AGT</span><h2>Research Agent</h2><span className="line" /><span className="tag">PLANS · SEARCHES · REPORTS</span></div>
-
-        <div className="stage-input" style={{ marginBottom: 8 }}>
-          <input value={task} onChange={(e) => setTask(e.target.value)} onKeyDown={(e) => e.key === "Enter" && run(task)} placeholder="Give SAGE a research task…" />
-          <button onClick={() => run(task)} disabled={running}>{running ? "WORKING…" : "DISPATCH"}</button>
-        </div>
-        {!trace.length && !running && (
-          <div className="chips">{SUGGEST.map((s) => <button key={s} className="chip" onClick={() => { setTask(s); run(s); }}>{s}</button>)}</div>
+    <div className="pg agentview">
+      <PageHead title={running ? "Working on it" : report ? "Report ready" : "What should I look into?"} facts={[running && lastTask, "It plans, searches, reads, and writes it up with sources."]} />
+      <div className="pg-split ag-split">
+        <div className="pg-stack ag-main">
+        <form className="ag-ask" onSubmit={(e) => { e.preventDefault(); void run(task); }}>
+          <input className="fld" aria-label="Research task" value={task} onChange={(e) => setTask(e.target.value)} placeholder="What should SAGE look into" />
+          <button className="act go" disabled={running || !task.trim()}>{running ? <i className="spin-b" /> : <Play aria-hidden />} {running ? "Working" : "Start"}</button>
+        </form>
+        {!trace.length && !running && !report && (
+          <Standby title="Ready" actions={SUGGEST.map((q) => <button key={q} className="act" onClick={() => { setTask(q); void run(q); }}>{q}</button>)}>
+            Ask a question that takes more than one search. Or try one of these.
+          </Standby>
         )}
-        {error && <p className="lbl" style={{ color: "#929292", marginTop: 10 }}>{error.toUpperCase()}</p>}
+        {error && <p role="alert" style={{ color: "var(--down)", fontSize: 13 }}>{error}</p>}
 
         {(running || trace.length > 0) && (
           <div className="agent-trace">
@@ -166,20 +170,10 @@ export function AgentView() {
             <div className="ar-body">{report}</div>
           </div>
         )}
-        {/* History last, because the thing you just asked for comes first. */}
-        <div className="arun-wrap">
-          <div className="sectitle" style={{ marginTop: 26 }}>
-            <span className="sn"><History className="size-3.5" /></span><h2>Past runs</h2><span className="line" />
-            <span className="tag">{runs ? `${runs.length}` : "—"}</span>
-          </div>
-          {runs === null && <p className="lbl">LOADING…</p>}
-          {runs?.length === 0 && (
-            <div className="empty-state">
-              <Bot className="es-mark size-5" strokeWidth={1.5} />
-              <div className="es-t">No runs yet</div>
-              <div className="es-d">Dispatch a task above and it will be kept here — report, sources and all the steps SAGE took.</div>
-            </div>
-          )}
+        <div ref={endRef} />
+        </div>
+        <Box title="Past runs" n={runs ? runs.length : <i className="spin-b" />}>
+          {runs?.length === 0 && <p className="ag-none">Every report is kept here, with its sources and the steps it took.</p>}
           {runs?.map((r) => (
             <button key={r.id} className="arun" onClick={() => openRun(r)}>
               <span className="arun-when">
@@ -189,8 +183,7 @@ export function AgentView() {
               <span className={`arun-st${r.status === "done" ? " ok" : ""}`}>{r.status.toUpperCase()}</span>
             </button>
           ))}
-        </div>
-        <div ref={endRef} />
+        </Box>
       </div>
     </div>
   );

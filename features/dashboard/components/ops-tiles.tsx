@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { shareJson } from "@/lib/share";
 import Link from "next/link";
-import { Pane, Row, Stat, Empty } from "@/components/pane";
+import { Pane, Row, Empty } from "@/components/pane";
 import { PaneForm } from "@/components/pane-form";
 import { BarStrip, Progress } from "@/components/instruments";
 import { useLive } from "@/lib/live";

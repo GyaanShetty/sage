@@ -1,0 +1,24 @@
+.cndl { margin: 0; min-width: 0; }
+.cndl figcaption { display: flex; flex-wrap: wrap; gap: 2px 14px; min-height: 20px; margin-bottom: 6px; font: 400 12px/1.6 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cndl figcaption b { font-weight: 500; color: var(--ink); }
+.cndl figcaption i { font-style: normal; color: var(--ink-2); }
+.cndl figcaption i.up { color: var(--up); }
+.cndl figcaption i.dn { color: var(--down); }
+.cndl .mean::before { content: ""; display: inline-block; width: 14px; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--arc); }
+.cndl .mean.m1::before { border-color: var(--ink); }
+.cndl .mean.m2::before { border-top: 2px dashed var(--ink); }
+.cndl canvas { display: block; width: 100%; font-family: var(--mono); touch-action: pan-y; outline: none; }
+.cndl canvas:focus-visible { outline: 1px solid var(--arc-2); outline-offset: 2px; }
+
+.lns { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 132px; }
+.lns svg { width: 100%; height: 100%; min-width: 0; }
+.lns polyline { fill: none; stroke: var(--arc); stroke-width: 1.8; vector-effect: non-scaling-stroke; }
+.lns polyline.l1 { stroke: var(--ink); stroke-width: 1.4; }
+.lns polyline.l2 { stroke: var(--ink); stroke-width: 1.3; stroke-dasharray: 6 4; }
+.lns polyline.l3 { stroke: var(--arc); stroke-width: 1.3; stroke-dasharray: 2 3; }
+.lns polyline.l4 { stroke: var(--muted); stroke-width: 1.2; }
+.lns .rule { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.lns > div { position: relative; }
+.lns > div span { position: absolute; left: 9px; right: 0; translate: 0 -50%; font: 400 12px/1.3 var(--mono); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.lns > div b { font-weight: 500; color: var(--ink); }
+.lns > div .l0 b { color: var(--arc); }

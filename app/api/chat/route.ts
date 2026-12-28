@@ -77,7 +77,7 @@ export async function POST(req: Request) {
     tools: {
       ...nativeTools, ...planningTools, stock_market: domainTools.stock_market, habits: domainTools.habits,
       company_file: domainTools.company_file, watch_company: domainTools.watch_company, market_school: domainTools.market_school,
-      my_assets: domainTools.my_assets, add_asset: domainTools.add_asset, my_products: domainTools.my_products, product_update: domainTools.product_update,
+      my_assets: domainTools.my_assets, add_asset: domainTools.add_asset, my_products: domainTools.my_products, product_update: domainTools.product_update, keeping_up: domainTools.keeping_up,
     },
     stopWhen: stepCountIs(12),
   });

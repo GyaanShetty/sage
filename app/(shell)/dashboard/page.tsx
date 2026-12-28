@@ -1,29 +1,17 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { CommandView } from "@/features/dashboard/components/command-view";
-import { loadDeck } from "@/features/dashboard/load";
-import { HomeView } from "@/features/home/home-view";
-import { LOOK_COOKIE, lookFrom } from "@/lib/look";
+import { Suspense } from "react";
+import { LifeView } from "@/features/life/life-view";
 
 /**
- * Two home screens on one address.
+ * Home: a year of everything on one block, and what to do about it.
  *
- * The field look opens on the picture: everything SAGE holds, drawn, with the
- * instruments and the board under it. The terminal look opens on the console.
- * The terminal is the default: it has been replaced twice and asked for back
- * both times.
+ * The console and the wall that used to be here are at /console, whole.
  */
 export const metadata: Metadata = {
   title: "Home",
-  description: "Everything SAGE holds and what today looks like.",
+  description: "Your year, and what today needs.",
 };
-export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
-  // Decided here rather than in the browser, so nobody pays for loading
-  // thirty panes of data they are not going to see.
-  if (lookFrom((await cookies()).get(LOOK_COOKIE)?.value) === "field") return <HomeView />;
-
-  const data = await loadDeck();
-  return <div><CommandView {...data} /></div>;
+export default function DashboardPage() {
+  return <Suspense><LifeView /></Suspense>;
 }

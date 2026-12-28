@@ -91,7 +91,7 @@ export function AssetsView() {
               return (
                 <Box key={g.id} title={g.title} n={total}>
                   <ul className="as-list">
-                    {shares && <li><Link href="/portfolio"><b>Shares</b><span>{r.shares.count} on the portfolio page</span></Link><p><b>{rupees(r.shares.now)}</b><Gain now={r.shares.now} cost={r.shares.cost} /></p></li>}
+                    {shares && <li><Link href="/portfolio"><b>Shares</b><span>{r.shares.count} on the portfolio page{r.shares.atCost ? `, ${r.shares.atCost} at what you paid, no price just now` : ""}{r.shares.missing ? `, ${r.shares.missing} not counted until the exchange rate is back` : ""}</span></Link><p><b>{rupees(r.shares.now)}</b><Gain now={r.shares.now} cost={r.shares.cost} /></p></li>}
                     {list.map((x) => <Row key={x.id} x={x} on={on === x.id} edit={() => setDraft(x)} drop={() => void drop(x)} hover={setOn} />)}
                   </ul>
                 </Box>

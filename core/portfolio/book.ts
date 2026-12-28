@@ -70,3 +70,17 @@ export function book(holdings: Holding[], marks: Map<string, Mark>, rates: Recor
     totals: { value, cost, pnl: value - cost, pnlPct: cost > 0 ? ((value - cost) / cost) * 100 : 0, unpriced: positions.length - known.length },
   };
 }
+
+/**
+ * What the holdings add to a net worth.
+ *
+ * A gain can leave out what has no price. A net worth can't: a slow feed took
+ * the shares off it and the rest looked like money lost overnight. So one with
+ * no price stands at what was paid, as gold and funds do. With no exchange rate
+ * either there is nothing to say in rupees, and `missing` counts those.
+ */
+export function standing({ positions, totals }: { positions: Position[]; totals: Totals }): { now: number; cost: number; count: number; atCost: number; missing: number } {
+  const paid = positions.filter((p) => p.value == null && p.cost != null).reduce((a, p) => a + p.cost!, 0);
+  const missing = positions.filter((p) => p.cost == null).length;
+  return { now: totals.value + paid, cost: totals.cost + paid, count: positions.length, atCost: totals.unpriced - missing, missing };
+}

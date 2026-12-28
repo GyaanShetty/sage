@@ -1,0 +1,131 @@
+/* The life screen. Matte and quiet: the block is the picture, and everything
+   round it is type on the same ground. */
+
+.life {
+  --bar-bar: #a6a9ab; --bar-now: var(--arc); --bar-low: var(--down); --bar-none: #303235; --bar-ahead: #5a5c5e; --bar-off: #2a2c2e; --bar-sel: #ffffff;
+  height: 100%; min-height: 620px; display: grid; gap: 1px; background: var(--line);
+  grid-template: "areas main detail" minmax(0, 1fr) "jobs plan detail" 176px / 236px minmax(0, 1fr) 300px;
+  font: 400 13px/1.5 var(--mono); color: var(--ink);
+}
+.life > * { min-width: 0; background: var(--deep); }
+.life p { margin: 0; }
+.life h2 { margin: 0 0 8px; font: 500 13px/1.4 var(--mono); color: var(--ink); }
+.life h3 { margin: 18px 0 5px; font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.life em { font-style: normal; color: var(--muted); }
+.life .dim { color: var(--muted); }
+.life .bad { color: var(--down); }
+.life button { font: inherit; }
+.life :is(button, a, input, .life-stage):focus-visible { outline: 1px solid var(--arc); outline-offset: -2px; }
+.life-wait { height: 100%; display: grid; place-items: center; font: 400 13px/1.5 var(--mono); color: var(--muted); }
+
+/* ── the seven ───────────────────────────────────────────────────────────── */
+
+.life-areas { grid-area: areas; display: grid; grid-auto-rows: minmax(58px, 1fr); overflow-y: auto; }
+.life-area {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); align-content: center; gap: 2px 10px; padding: 8px 14px; cursor: pointer; text-align: left;
+  border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--muted); transition: background .14s;
+}
+.life-area:last-child { border-bottom: 0; }
+.life-area b { font-weight: 500; font-size: 15px; line-height: 1.35; color: var(--ink); text-align: right; white-space: nowrap; }
+.life-area .n { color: var(--ink-2); align-self: center; }
+.life-area .s { font-size: 12px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.life-area:hover { background: var(--panel); }
+.life-area[aria-pressed="true"] { background: var(--arc-4); }
+.life-area[aria-pressed="true"] .n { color: var(--arc); }
+.life-spark { width: 64px; height: 18px; align-self: center; overflow: visible; }
+.life-spark :is(polyline, path) { fill: none; stroke: var(--ink-2); stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.life-spark .base { stroke: var(--line-2); }
+.life-spark circle { fill: var(--ink-2); }
+
+/* ── the block ───────────────────────────────────────────────────────────── */
+
+.life-main { grid-area: main; display: flex; flex-direction: column; overflow: hidden; }
+.life-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px 0; }
+.life-step { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.life-console { margin-left: auto; }
+/* The terminal look has a tab for it. */
+html:not([data-look="field"]) .life-console { display: none; }
+.life-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: pan-y; }
+.life-stage > canvas { position: absolute; inset: 0; display: block; touch-action: pan-y; }
+.life-labs { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.life-stage[data-mode="deep"] .life-labs { opacity: 1; }
+.life-stage[data-mode="flat"] .life-labs { display: none; }
+.life-row, .life-col { position: absolute; left: 0; top: 0; white-space: nowrap; font: 400 12px/1.4 var(--mono); }
+.life-row { pointer-events: auto; padding: 3px 6px; border: 0; background: none; color: var(--ink-2); cursor: pointer; }
+.life-row:hover { color: var(--ink); }
+.life-row[aria-pressed="true"] { color: var(--arc); }
+.life-col { color: var(--muted); }
+.life-col.now { color: var(--arc); }
+.life-col[hidden] { display: none; }
+.life-tip { position: absolute; left: 0; top: 0; z-index: 3; padding: 5px 9px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font-size: 12px; white-space: nowrap; pointer-events: none; }
+.life-tip[hidden] { display: none; }
+.life-leg { padding: 0 14px 12px; font-size: 12px; color: var(--muted); }
+.life-flat { position: absolute; inset: 14px; display: grid; grid-template-columns: 72px repeat(var(--n), minmax(0, 1fr)); grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 6px 2px; }
+.life-flat b { align-self: end; font-weight: 400; font-size: 12px; color: var(--ink-2); }
+.life-flat button { display: flex; align-items: flex-end; padding: 0; border: 0; background: none; cursor: pointer; min-width: 0; }
+.life-flat i { display: block; width: 100%; background: var(--bar-bar); }
+.life-flat .none i { background: var(--bar-none); } .life-flat .now i { background: var(--bar-now); } .life-flat .low i { background: var(--bar-low); } .life-flat .sel i { background: var(--bar-sel); }
+
+/* ── beside it ───────────────────────────────────────────────────────────── */
+
+.life-detail { grid-area: detail; padding: 14px 16px 22px; overflow-y: auto; }
+.life-big { font: 400 30px/1.2 var(--mono); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.life-cell { display: grid; justify-items: start; gap: 8px; margin: 0 0 14px; padding: 10px 12px; background: var(--panel); }
+.life-pull { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; text-align: left; }
+.life-pull:hover { color: var(--arc); }
+.life-todo { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 6px 0; color: var(--ink); cursor: pointer; text-decoration: none; overflow-wrap: anywhere; }
+.life-todo em { font-size: 12px; line-height: 19.5px; max-width: 112px; text-align: right; }
+.life-todo svg { margin-top: 3px; color: var(--muted); }
+.life-todo.go:hover span { color: var(--arc); }
+.life-todo input { appearance: none; width: 15px; height: 15px; margin: 2px 0 0; border: 1px solid var(--line-2); border-color: var(--muted); background: none; cursor: pointer; display: grid; place-items: center; }
+.life-todo input:checked { background: var(--arc); border-color: var(--arc); }
+.life-todo input:checked::after { content: ""; width: 4px; height: 8px; margin-top: -2px; border: solid var(--deep); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.life-todo input:checked + span { color: var(--muted); text-decoration: line-through; }
+.life-fact { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; }
+.life-fact span { color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+.life-fact b { font-weight: 400; color: var(--muted); text-align: right; }
+.life-opens { display: flex; flex-wrap: wrap; gap: 6px; }
+.life-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 8px; }
+.life-add p { grid-column: 1 / -1; }
+.life-goal { display: grid; gap: 8px; }
+.life-goal label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.life-goal > div { display: flex; gap: 6px; }
+.life-goal input[type="range"] { width: 100%; accent-color: var(--arc); }
+.life-goal input[type="date"] { color-scheme: dark; }
+.life-goal-on { width: 100%; display: grid; gap: 7px; padding: 2px 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.life-goal-on span svg { display: inline; margin-left: 8px; color: var(--muted); }
+.life-goal-on i { display: block; height: 3px; background: var(--line-2); }
+.life-goal-on u { display: block; height: 100%; background: var(--arc); }
+.life-goal-on em { font-size: 12px; }
+
+/* ── under it ────────────────────────────────────────────────────────────── */
+
+.life-plan { grid-area: plan; padding: 12px 14px; overflow: hidden; display: flex; flex-direction: column; }
+.life-plan a { color: var(--arc); }
+.life-slots { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(140px, 1fr); gap: 1px; overflow-x: auto; background: var(--line); border: 1px solid var(--line); }
+.life-slots button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border: 0; background: var(--deep); color: var(--ink); cursor: pointer; text-align: left; }
+.life-slots button:hover { background: var(--panel); }
+.life-slots span { flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.life-slots em { font-size: 12px; }
+.life-slots .past span { color: var(--muted); }
+.life-jobs { grid-area: jobs; padding: 12px 14px; overflow: hidden; color: inherit; text-decoration: none; }
+.life-jobs .life-fact { padding: 2px 0; font-size: 12px; }
+.life-jobs .life-fact span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.life-jobs .life-fact b { white-space: nowrap; }
+.life-jobs:hover h2 { color: var(--arc); }
+
+@media (max-width: 1180px) and (min-width: 901px) { .life { grid-template-columns: 200px minmax(0, 1fr) 264px; } .life-area { grid-template-columns: 44px minmax(0, 1fr); } .life-area .n { white-space: nowrap; } .life-spark { width: 44px; } }
+@media (max-width: 900px) {
+  .life { height: auto; grid-template: "main" auto "areas" auto "plan" auto "detail" auto "jobs" auto / minmax(0, 1fr); }
+  .life-stage { flex: none; height: 320px; }
+  .life-col.alt { display: none; }
+  .life-tools :is(button, .act) { min-height: 44px; } .life-tools .act.icon { width: 44px; }
+  .life-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 1px; background: var(--line); overflow: visible; }
+  .life-area { border: 0; background: var(--deep); min-height: 72px; } .life-area:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .life-area { padding: 8px 12px; grid-template-columns: 44px minmax(0, 1fr); } .life-area .n { overflow: visible; white-space: nowrap; } .life-spark { width: 44px; }
+  .life-area[aria-pressed="true"] { background: var(--panel); }
+  .life-detail, .life-plan { overflow: visible; }
+  .life-slots { grid-auto-columns: 150px; min-height: 100px; }
+  .life-todo { padding: 11px 0; } .life-pull { min-height: 44px; } .life-opens .act { min-height: 44px; } .life-add :is(.fld, .act) { height: 44px; } .life-add .act.icon { width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .life * { transition: none !important; } }

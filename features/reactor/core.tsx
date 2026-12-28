@@ -218,6 +218,11 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
         out = r.ok ? { ok: true, text: did, href: `/products?p=${hit.of.id}` } : { ok: false, text: r.error ?? "Not saved" };
         if (r.ok) notifyDataChanged("products");
       }
+    } else if (c.kind === "touch") {
+      const list = ((await fetch("/api/upkeep?side=people").then((r) => r.json()).catch(() => null))?.data ?? []) as { id: string; name: string }[], hit = named(list, c.name)?.of;
+      const r = hit ? await post("/api/upkeep?side=people", { action: "mark", id: hit.id, on: true }) : null;
+      out = !hit ? { ok: false, text: list.length ? `No one called ${c.name} on your list` : "No one on your list yet", href: "/people" } : r?.ok ? { ok: true, text: `Spoke to ${hit.name} today`, href: "/people" } : { ok: false, text: r?.error ?? "Not saved" };
+      if (r?.ok) notifyDataChanged("people");
     } else if (c.kind === "journal") {
       const r = await post("/api/journal", { text: c.text });
       out = r.ok ? { ok: true, text: "In today's journal", href: "/workspace?tab=journal" } : { ok: false, text: r.error ?? "Not saved" };
@@ -273,6 +278,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
               : command.kind === "spend" ? [Receipt, `File ₹${command.amount.toLocaleString("en-IN")} at ${command.merchant}`, command.category]
                 : command.kind === "habit" ? [CheckSquare, `Tick off ${findHabit(tel.habits, command.name)?.name ?? command.name}`, "today"]
                   : command.kind === "sum" ? [Equal, command.value.toLocaleString("en-IN", { maximumFractionDigits: 6 }), "copy"]
+                    : command.kind === "touch" ? [CheckSquare, `Spoke to ${command.name}`, "today"]
                     : command.kind === "ask" ? [Sparkles, `Ask: ${command.text}`, undefined]
                       : command.kind === "journal" ? [Feather, `Write in the journal: ${command.text}`, "today"]
                         : command.kind === "watch" ? [Eye, `Watch ${command.symbol}`, "NSE"]

@@ -3,6 +3,7 @@ import { proxyFetch } from "@/infrastructure/http/fetch";
 import { fetchQuote } from "@/infrastructure/markets/quotes";
 import { trashRow } from "@/core/ops/trash";
 import { getPositions } from "@/core/portfolio/store";
+import { standing } from "@/core/portfolio/book";
 import { tzDay } from "@/lib/config";
 import { addMonths, dueOf, register, tidy, type Detail, type Item, type Marks, type Register } from "./index";
 
@@ -59,9 +60,8 @@ export async function findFund(q: string): Promise<{ code: string; name: string 
 
 export async function readRegister(): Promise<Register> {
   const items = await listItems();
-  const [marks, book] = await Promise.all([marksFor(items), getPositions().catch(() => null)]);
-  const shares = { now: book?.totals.value ?? 0, cost: book?.totals.cost ?? 0, count: book?.positions.length ?? 0 };
-  return register(items, shares, marks, tzDay());
+  const [marks, book] = await Promise.all([marksFor(items), getPositions()]);
+  return register(items, standing(book), marks, tzDay());
 }
 
 export async function history(): Promise<{ day: string; net: number }[]> {
@@ -72,6 +72,8 @@ export async function history(): Promise<{ day: string; net: number }[]> {
 /** One figure a day. The row's id is its day, so running twice corrects it. */
 export async function snapshot(r: Register, day = tzDay()): Promise<void> {
   if (!r.items.length && !r.shares.count) return;
+  // Part of a net worth on the record would read as a crash.
+  if (r.shares.missing) return;
   await ensureDefaultUser();
   const { error } = await db.from("Event").upsert({ id: `${SNAP}.${day}`, userId: DEFAULT_USER_ID, type: SNAP, payload: { day, net: Math.round(r.net), own: Math.round(r.own), owed: Math.round(r.owed) } }, { onConflict: "id" });
   if (error) throw new Error(error.message);

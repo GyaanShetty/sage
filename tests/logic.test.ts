@@ -2447,9 +2447,15 @@ test("polling stops when nobody is looking", async () => {
   assert.ok(!fs.existsSync("features/atlas/hero-globe.tsx"), "the globe is retired");
   const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  for (const dead of ["globe.gl", "three", "@types/three"]) {
-    assert.ok(!(dead in deps), `${dead} was only there for the globe`);
-  }
+  assert.ok(!("globe.gl" in deps), "globe.gl was only there for the globe");
+  // three came back for the block on the home screen. It is most of a megabyte,
+  // so one file may import it, and that file may only be fetched on demand.
+  const src = fs.readdirSync(".", { recursive: true }).map(String)
+    .filter((f) => /^(app|core|components|features|lib)\//.test(f) && /\.tsx?$/.test(f));
+  const holds = (re: RegExp) => src.filter((f) => re.test(fs.readFileSync(f, "utf8")));
+  assert.deepEqual(holds(/from "three[/"]/), ["features/life/block.ts"]);
+  assert.deepEqual(holds(/^import (?!type )[^;]*from "(\.|@\/features\/life)\/block"/m), []);
+  assert.match(fs.readFileSync("features/life/block.ts", "utf8"), /if \(t < until\) frame = requestAnimationFrame/, "it stops drawing once nothing moves");
 
   // Reminders are the deliberate exception: they fire things rather than only
   // showing them, so they slow down instead of stopping.

@@ -27,6 +27,7 @@ const LABELS: Record<string, string> = {
   my_assets: "Opening the vault",
   add_asset: "Putting it on the books",
   my_products: "Checking your products",
+  keeping_up: "Looking at who and what is due",
   product_update: "Writing it down",
 };
 

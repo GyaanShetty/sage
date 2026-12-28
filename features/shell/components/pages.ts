@@ -1,8 +1,8 @@
 import {
   Activity, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
-  FolderKanban, GitBranch, GraduationCap, HeartPulse, LayoutDashboard, Mail, Map as MapIcon,
-  MessageSquare, Mic, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Speech, Sunrise,
-  Timer, Vault, Wallet, Waypoints, Zap, type LucideIcon,
+  FolderKanban, GitBranch, GraduationCap, HeartPulse, House, LayoutDashboard, Mail, Map as MapIcon,
+  MessageSquare, Mic, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
+  Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon,
 } from "lucide-react";
 
 /**
@@ -15,7 +15,8 @@ import {
 export interface Item { href: string; label: string; icon: LucideIcon; hint?: string; group: string }
 
 export const PAGES: Item[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, hint: "command", group: "NOW" },
+  { href: "/dashboard", label: "Home", icon: LayoutDashboard, hint: "your year · today", group: "NOW" },
+  { href: "/console", label: "Console", icon: SquareTerminal, hint: "every feed at once", group: "NOW" },
   { href: "/morning", label: "Morning", icon: Sunrise, hint: "the block", group: "NOW" },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, hint: "week · month", group: "NOW" },
   { href: "/chat", label: "Chat", icon: MessageSquare, hint: "ask anything", group: "NOW" },
@@ -49,6 +50,8 @@ export const PAGES: Item[] = [
 
   { href: "/habits", label: "Habits", icon: Repeat, hint: "streaks", group: "SELF" },
   { href: "/health", label: "Health", icon: Activity, hint: "sleep · steps · gym", group: "SELF" },
+  { href: "/people", label: "People", icon: UsersRound, hint: "who to keep up with", group: "SELF" },
+  { href: "/house", label: "House", icon: House, hint: "jobs that come round", group: "SELF" },
   { href: "/decisions", label: "Decisions", icon: Scale, hint: "calibration", group: "SELF" },
   { href: "/review", label: "Review", icon: BookMarked, hint: "flashcards due", group: "SELF" },
 
@@ -81,7 +84,8 @@ export const ALIASES: Record<string, string> = {
   key: "/settings", preferences: "/settings", account: "/settings", profile: "/settings",
   doc: "/knowledge", source: "/knowledge", paper: "/knowledge", skill: "/education",
   sleep: "/health", steps: "/health", workout: "/health", gym: "/health", body: "/health",
-  home: "/dashboard", main: "/dashboard", status: "/sitrep", situation: "/sitrep",
+  home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
+  person: "/people", friend: "/people", family: "/people", contact: "/people", birthday: "/people", chore: "/house", housework: "/house", cleaning: "/house", status: "/sitrep", situation: "/sitrep",
   decision: "/decisions", call: "/decisions", bet: "/decisions", calibration: "/decisions",
   git: "/push", github: "/push", commit: "/push", dsa: "/push", solution: "/push",
   schedule: "/calendar", month: "/calendar", diary: "/calendar", timetable: "/calendar",

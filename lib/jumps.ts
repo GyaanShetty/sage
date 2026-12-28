@@ -7,6 +7,7 @@
  */
 export const JUMPS: { key: string; href: string; label: string }[] = [
   { key: "h", href: "/dashboard", label: "Home" },
+  { key: "j", href: "/console", label: "Console" },
   { key: "t", href: "/workspace", label: "Tasks" },
   { key: "c", href: "/calendar", label: "Calendar" },
   { key: "r", href: "/habits", label: "Habits" },
@@ -25,14 +26,17 @@ export const JUMPS: { key: string; href: string; label: string }[] = [
   { key: "o", href: "/memory", label: "Memory" },
   { key: "d", href: "/board", label: "Boards" },
   { key: "f", href: "/health", label: "Health" },
+  { key: "y", href: "/people", label: "People" },
+  { key: "z", href: "/house", label: "House" },
   { key: "w", href: "/atlas", label: "Maps" },
   { key: "u", href: "/pulse", label: "Pulse" },
   { key: "e", href: "/settings", label: "Settings" },
 ];
 
 export const HOME_KEYS: { key: string; label: string }[] = [
-  { key: "1 to 4", label: "Switch the big picture" },
-  { key: "n", label: "New task" },
-  { key: "/", label: "Find something" },
-  { key: "e", label: "Rearrange the board" },
+  { key: "y, w, d", label: "Year, week, day" },
+  { key: "arrows", label: "Move along the block" },
+  { key: "Enter", label: "Open the week or day you're on" },
+  { key: "/", label: "Find something, or say what to do" },
+  { key: "Esc", label: "Back to everything" },
 ];

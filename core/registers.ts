@@ -10,7 +10,7 @@ import type { Flag } from "@/core/products";
 
 export interface Registers {
   school: { learned: number; total: number; due: number; days: number; next: { id: string; title: string } | null; account: { gain: number; gainPct: number; trades: number } | null } | null;
-  vault: { net: number; own: number; owed: number; monthly: number; count: number; dates: (Due & { say: string })[]; past: { day: string; net: number }[] } | null;
+  vault: { net: number; own: number; owed: number; monthly: number; count: number; missing?: number; dates: (Due & { say: string })[]; past: { day: string; net: number }[] } | null;
   products: { id: string; name: string; sort: string; stage: string; up: boolean | null; open: number; now: string | null; stock: number | null; sold30: number; flags: Flag[] }[] | null;
 }
 
@@ -29,7 +29,7 @@ export async function readRegisters(): Promise<Registers> {
       const { history, readRegister } = await import("@/core/assets/store");
       const [r, past] = await Promise.all([readRegister(), history()]);
       return {
-        net: r.net, own: r.own, owed: r.owed, monthly: r.monthly, count: r.items.length + (r.shares.count ? 1 : 0),
+        net: r.net, own: r.own, owed: r.owed, monthly: r.monthly, count: r.items.length + (r.shares.count ? 1 : 0), missing: r.shares.missing,
         dates: r.due.slice(0, 12).map((d) => ({ ...d, say: sayDays(d.days) })), past: past.slice(-60),
       };
     })(), 8000, null),

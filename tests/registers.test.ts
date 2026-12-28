@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { book, standing } from "@/core/portfolio/book";
 import { addMonths, dueOf, instalments, KINDS, monthsBetween, NO_MARKS, outstanding, perMonth, register, sayDays, tidy, worth, worthSaying, type Item } from "@/core/assets";
 import { card, notesSince, rank, repoName, trading, uptime, type Move, type Product, type Work } from "@/core/products";
 
@@ -79,6 +80,15 @@ test("the register adds up, shares included and cover left out", () => {
   assert.equal(r.own, 5_500_000); assert.equal(r.owed, 30_000); assert.equal(r.net, 5_470_000);
   assert.equal(r.monthly, 1_600); assert.equal(r.cover, 10_000_000);
   assert.deepEqual(r.due.map((x) => x.name), ["sub", "card", "insurance"]);
+});
+
+test("a price that doesn't arrive takes nothing off what you're worth", () => {
+  const h = (symbol: string, qty: number, avgCost: number) => ({ id: symbol, kind: "stock" as const, symbol, qty, avgCost }) as Parameters<typeof book>[0][number];
+  const held = [h("TCS.NS", 10, 3000), h("INFY.NS", 20, 1500)], mark = { price: 3300, changePct: 0, currency: "INR" };
+  assert.deepEqual(standing(book(held, new Map([["stock:TCS.NS", mark]]), { INR: 1 })), { now: 63_000, cost: 60_000, count: 2, atCost: 1, missing: 0 });
+  assert.equal(standing(book(held, new Map(), { INR: 1 })).now, 60_000);
+  const usd = standing(book([h("AAPL", 2, 200)], new Map(), {}));
+  assert.deepEqual([usd.now, usd.atCost, usd.missing], [0, 0, 1], "no rate either, so it says what it left out");
 });
 
 test("a form is read kindly and refused plainly", () => {

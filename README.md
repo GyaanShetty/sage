@@ -14,7 +14,7 @@ spite of them, which is most of what makes it interesting.
 
 ## What it actually does
 
-**The home page** — A terminal: control on the left, live screens in the middle,
+**Console** — The live terminal, at `/console`: control on the left, live screens in the middle,
 intelligence on the right, the day along the bottom, all on one screen. A wall
 of every pane is one click away. There is a second, roomier look too, with one
 picture of everything you have put in and a board of tiles you can rearrange;
@@ -65,6 +65,15 @@ only, never advice.
 **Market school** — Forty short lessons that come back when you are about to
 forget them, sixteen calculators, real charts with the names hidden to test your
 eye, and ₹10 lakh of practice money that pays real charges and tax.
+
+**Home** — Seven parts of a life on one block: health, work, money, learning,
+habits, people and house. A year of weeks, a week of days, or a day of hours;
+click a bar to go in. Height is how much of the plan got done, and a week nobody
+wrote down stays flat instead of being guessed. Beside it, what to do first.
+Type "money this week" to land there.
+
+**People and House** — Who you want to keep up with and how often, and the jobs
+that come round at home. SAGE counts the days since the last time.
 
 **Assets** — Deposits, funds, gold, vehicles, devices, loans, cards, insurance
 and subscriptions. Each is worth what it is worth today, not what you typed. You

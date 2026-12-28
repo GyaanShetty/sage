@@ -188,6 +188,31 @@ export const domainTools = {
     },
   }),
 
+  keeping_up: tool({
+    description: "The people the user wants to keep in touch with, and the jobs that come round at home: who or what is late, when each was last done, and birthdays. Can mark one as done today, or add a new one. Use for 'who should I call', 'I spoke to Priya', 'when did I last change the filter', or 'remind me to clean it every month'.",
+    inputSchema: z.object({
+      side: z.enum(["people", "house"]),
+      action: z.enum(["list", "done", "undo", "add"]),
+      name: z.string().max(60).optional().describe("The person or the job. Needed for everything except list."),
+      every: z.number().int().min(0).max(1100).optional().describe("For add: days between one time and the next. 0 for a house job that happens once."),
+      due: z.string().optional().describe("For a house job that happens once, YYYY-MM-DD"),
+      birthday: z.string().optional().describe("For a person, MM-DD"),
+      tag: z.string().max(40).optional().describe("Who they are to the user, or which room"),
+    }),
+    execute: async ({ side, action, name, every, ...rest }) => {
+      const [{ listThings, saveThing, setMark }, { named }] = await Promise.all([import("@/core/upkeep/store"), import("@/core/products")]);
+      try {
+        if (action === "add") { await saveThing(side, { name, every: every ?? (side === "people" ? 14 : 30), ...rest }); return { ok: true, added: name, page: `/${side}` }; }
+        const all = await listThings(side);
+        if (action === "list") return { ok: true, list: all.filter((t) => !t.over).map((t) => ({ name: t.name, who_or_where: t.tag, every_days: t.every || null, last: t.last, next: t.next, days_left: t.left, birthday: t.birthday, birthday_in_days: t.cake })), page: `/${side}` };
+        const hit = name ? named(all, name)?.of : undefined;
+        if (!hit) return { ok: false, error: `Nothing called ${name ?? "that"}.`, names: all.map((t) => t.name) };
+        await setMark(side, hit.id, action === "done");
+        return { ok: true, name: hit.name, today: action === "done", page: `/${side}` };
+      } catch (e) { return { ok: false, error: (e as Error).message }; }
+    },
+  }),
+
   habits: tool({
     description:
       "His habits: list them with streaks and what is still open today, mark one done for today, undo that, or start a new one. Use when he says he did something he tracks (read, gym, a LeetCode problem), or asks how a streak is going.",

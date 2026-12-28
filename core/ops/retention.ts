@@ -59,7 +59,7 @@ export const NEVER_PRUNE = [
   "skill.node", "skill.progress", "research.brief", "review.card",
   "life.report", "weekly.review", "daily.digest", "memory.consolidated",
   "push.subscription", "phone.action", "ops.error", "file.uploaded",
-  "task.done", "habit.def", "habit.tick", "home.layout",
+  "task.done", "habit.def", "habit.tick", "life.goal", "people.person", "people.touch", "house.job", "house.done", "home.layout",
   "school.check", "school.trade", "school.guess", "stock.watch",
   "asset.item", "asset.snapshot", "product.def", "product.work", "product.move", "product.watch",
 ] as const;

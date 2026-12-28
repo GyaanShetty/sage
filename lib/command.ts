@@ -6,6 +6,7 @@
  * markets.
  */
 
+import { readPlace } from "@/core/life";
 import { readWhen } from "./when";
 
 export interface PageRef { href: string; label: string; hint?: string; group?: string }
@@ -22,6 +23,8 @@ export type Command =
   | { kind: "read"; what: Reading; text: string }
   | { kind: "spend"; amount: number; merchant: string; category?: string }
   | { kind: "habit"; name: string }
+  /** Someone was spoken to today. */
+  | { kind: "touch"; name: string }
   /** A product and what happened to it. The name is matched by whoever has the list. */
   | { kind: "move"; reason: "sale" | "restock" | "return" | "count"; qty: number; price: number | null; text: string }
   | { kind: "work"; what: "issue" | "idea"; text: string }
@@ -175,6 +178,10 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
   for (const [what, says] of READ_ALONE) if (says.test(text)) return { kind: "read", what, text: "" };
   for (const [what, says] of READ_WITH) { const r = text.match(says); if (r) return { kind: "read", what, text: (r[1] ?? r[2]).trim() }; }
 
+  // "Money this week" is a place on the home screen.
+  const place = readPlace(text);
+  if (place) return { kind: "page", href: place };
+
   m = text.match(/^(?:spent|spend|paid|expense)[:\s]+(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)\s*(?:rs|rupees|bucks)?\s*(?:on|for|at|to)?\s*(.*)$/i);
   if (m) {
     const amount = Number(m[1].replace(/,/g, ""));
@@ -198,6 +205,9 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
   if (m) return { kind: "page", href: `/crowler?s=${encodeURIComponent(m[1].toUpperCase())}&vs=${encodeURIComponent(m[2].toUpperCase())}` };
   m = text.match(/^(?:i\s+)?own\s+(?:an?\s+|the\s+|my\s+)?(.+)$/i);
   if (m) return { kind: "page", href: `/assets?add=1&name=${encodeURIComponent(capital(m[1].trim()))}` };
+
+  m = text.match(/^(?:(?:i\s+)?(?:spoke|talked)\s+(?:to|with)|(?:i\s+)?(?:called|rang|met))[:\s]+(.+?)(?:\s+today)?$/i);
+  if (m) return { kind: "touch", name: m[1].trim() };
 
   m = text.match(/^(?:did|done|tick)[:\s]+(.+)$/i);
   if (m) return { kind: "habit", name: m[1].trim() };

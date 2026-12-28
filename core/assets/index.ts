@@ -186,7 +186,8 @@ export const worthSaying = (d: Due): boolean => (d.what === "EMI" || d.what === 
 export interface Tower { id: string; name: string; group: Group; now: number; days: number | null; late: boolean }
 export interface Register {
   items: (Item & { worth: Worth; due: Due[] })[];
-  shares: { now: number; cost: number; count: number };
+  /** `atCost` is how many had no price today and stand at what was paid, `missing` how many are in no figure at all. */
+  shares: { now: number; cost: number; count: number; atCost?: number; missing?: number };
   own: number; owed: number; net: number; monthly: number; cover: number;
   byGroup: Record<Group, number>;
   due: Due[];

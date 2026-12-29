@@ -23,7 +23,9 @@ export const SUIT_SCRIPT =
   `try{var s=localStorage.getItem('${SUIT_KEY}');if(/^(${SUITS.map((s) => s.id).join("|")})$/.test(s))document.documentElement.setAttribute('data-suit',s)}catch(e){}`;
 
 export function readSuit(): Suit {
-  return suitFrom(document.documentElement.getAttribute("data-suit"));
+  const el = document.documentElement;
+  // Nobody has chosen: each look has its own.
+  return suitFrom(el.getAttribute("data-suit") ?? (el.getAttribute("data-look") === "field" ? "gold" : null));
 }
 
 export function wearSuit(suit: Suit): void {

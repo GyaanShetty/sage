@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { listBoards } from "@/core/board/store";
+import { listDrawn } from "@/core/board/store";
 import { BoardIndex } from "@/features/board/board-index";
 
 export const metadata: Metadata = {
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function BoardsPage() {
-  return <BoardIndex initial={await listBoards()} />;
+  return <BoardIndex initial={await listDrawn()} />;
 }

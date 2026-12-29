@@ -367,7 +367,7 @@ export async function readLife(now = new Date()): Promise<Life> {
   const slots: Slot[] = [
     ...events.map((e): Slot & { sort: string } => ({ at: clockFmt.format(new Date(e.start)), hour: Math.floor(minuteOf(e.start) / 60), text: e.text, area: e.area, past: Date.parse(e.start) + e.minutes * 60_000 < at, sort: e.start })),
     // Due at midnight means due some time that day.
-    ...open.filter((t) => t.due === today).map((t) => ({ at: minuteOf(t.at) ? clockFmt.format(new Date(t.at)) : "any time", hour: Math.floor(minuteOf(t.at) / 60), text: t.title, area: t.area, past: minuteOf(t.at) > 0 && Date.parse(t.at) < at, sort: t.at })),
+    ...tasks.filter((t) => t.due === today).map((t) => ({ task: t.id, done: t.done, at: minuteOf(t.at) ? clockFmt.format(new Date(t.at)) : "any time", hour: Math.floor(minuteOf(t.at) / 60), text: t.title, area: t.area, past: !t.done && minuteOf(t.at) > 0 && Date.parse(t.at) < at, sort: t.at })),
   ].sort((a, b) => a.sort.localeCompare(b.sort)).map(({ sort: _, ...s }) => s);
 
   const ago = (iso: string) => { const m = Math.round((at - Date.parse(iso)) / 60_000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : plural(Math.round(m / 1440), "day") + " ago"; };
@@ -375,5 +375,5 @@ export async function readLife(now = new Date()): Promise<Life> {
   const jobs = [...runs].filter((j) => ill(j.state) || j.okAt).sort((a, b) => Number(b.state === "failed") - Number(a.state === "failed") || (b.okAt ?? "").localeCompare(a.okAt ?? "")).slice(0, 5)
     .map((j) => ({ label: j.label, value: j.state === "failed" ? "failed" : j.okAt ? ago(j.okAt) : "late", bad: j.state === "failed" }));
 
-  return { today, hour, span, days, weeks, hours: hoursOf(today, rows, events, learnt, tasks), areas, slots, jobs, noticed: noticed(days, weeks) };
+  return { today, hour, span, days, weeks, hours: hoursOf(today, rows, events, learnt, tasks), areas, slots, jobs, late: open.filter((t) => t.due && t.due < today).length, noticed: noticed(days, weeks) };
 }

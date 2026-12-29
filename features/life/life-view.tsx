@@ -168,15 +168,8 @@ export function LifeView() {
     return () => window.removeEventListener("keydown", on);
   }, []);
 
-  // The strip opens on what's left of today, not on this morning.
-  const strip = useRef<HTMLDivElement>(null), gone = life ? life.slots.findIndex((s) => !s.past) : 0;
-  useEffect(() => {
-    const el = strip.current, at = el?.children[gone < 0 ? el.children.length - 1 : gone] as HTMLElement | undefined;
-    if (el && at) el.scrollLeft = at.offsetLeft - el.offsetLeft;
-  }, [gone]);
-
   if (!life || !view || !shape) return feed.failed
-    ? <div className="pg"><Standby sight="radar" title="The database did not answer">Nothing is lost. This page tries again by itself.</Standby></div>
+    ? <div className="life-wait"><Standby sight="radar" title="The database did not answer">Nothing is lost. This page tries again by itself.</Standby></div>
     : <div className="life-wait"><span><i className="spin-b" aria-hidden /> Reading your year</span></div>;
 
   const area = row === null ? null : life.areas[row];
@@ -244,18 +237,6 @@ export function LifeView() {
           </>
         )}
       </aside>
-
-      <section className="life-plan" aria-label="Today">
-        <h2>Today</h2>
-        {life.slots.length ? (
-          <div className="life-slots" ref={strip}>
-            {life.slots.map((s, i) => {
-              const r = AREAS.findIndex((a) => a.id === s.area);
-              return <button key={`${s.at}-${i}`} className={s.past ? "past" : ""} onClick={() => { setZoom("day"); setBack(0); setRow(r); setCell([r, s.hour]); }}><em>{s.at}</em><span>{s.text}</span><em>{AREAS[r].name}</em></button>;
-            })}
-          </div>
-        ) : <p className="dim">Nothing in the diary. <Link href="/calendar">Open the calendar</Link></p>}
-      </section>
 
       <Link className="life-jobs" href="/pulse" aria-label="What is running for you">
         <h2>Running for you</h2>

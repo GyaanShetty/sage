@@ -38,7 +38,7 @@
 .pick button { height: 30px; padding: 0 12px; border: 0; background: none; color: var(--muted); font: 400 12px/1 var(--mono); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: color .14s, background .14s; }
 .pick button + button { border-left: 1px solid var(--line); }
 .pick button:hover { color: var(--ink); }
-.pick button[aria-pressed="true"] { color: var(--arc); background: var(--arc-4); }
+.pick button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--arc); background: var(--arc-4); }
 .pick button b { font-weight: 400; color: var(--muted); }
 .pick button:focus-visible { outline: 1px solid var(--arc); outline-offset: -3px; }
 
@@ -70,8 +70,7 @@ textarea.fld { height: auto; padding: 9px 11px; resize: vertical; line-height: 1
   .act.icon { width: 40px; }
   .fld { font-size: 16px; }
 }
-html[data-look="field"] .pg-head h1 { font-size: clamp(28px, 4vw, 44px); font-weight: 500; letter-spacing: -.025em; line-height: 1.08; }
-html[data-look="field"] :is(.pg-box, .act, .pick, .fld) { border-radius: 9px; }
+html[data-look="field"] .pg-head h1 { font-size: clamp(30px, 3.4vw, 50px); font-weight: 300; letter-spacing: -.03em; line-height: 1.08; }
 html[data-look="field"] .pick { overflow: hidden; }
 
 /* ── the older headings and buttons, drawn the same way ──────────────────── */

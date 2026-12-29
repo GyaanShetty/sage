@@ -12,6 +12,7 @@
  */
 
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
+import { sketchOf, type Sketch } from "./starts";
 import { type BoardDoc, type BoardSummary, summarise, tooLarge } from "./types";
 
 const TYPE = "board.doc";
@@ -28,6 +29,14 @@ export async function listBoards(): Promise<BoardSummary[]> {
     .map((r) => summarise(r.payload as BoardDoc))
     // Most recently worked on first — a board index sorted by creation date
     // buries the one you were in the middle of.
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** The same list with a small drawing of each, for the page that shows them. */
+export async function listDrawn(): Promise<(BoardSummary & { sketch: Sketch | null })[]> {
+  const { data } = await db.from("Event").select("payload").eq("userId", DEFAULT_USER_ID).eq("type", TYPE).order("createdAt", { ascending: false }).limit(200);
+  return (data ?? [])
+    .map((r) => { const doc = r.payload as BoardDoc; return { ...summarise(doc), sketch: sketchOf(doc) }; })
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 

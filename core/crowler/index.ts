@@ -15,6 +15,8 @@
  * And its links come out of RSS feeds, so only http links are let through.
  */
 
+import { decodeEntities, plainText } from "@/lib/entities";
+
 export type CrowlerStatus = "ready" | "empty" | "down" | "unset";
 
 export interface Mover { symbol: string; exchange: string | null; open: number; close: number; volume: number | null; changePct: number; held: boolean }
@@ -51,7 +53,7 @@ export const bareSymbol = (s: string): string => s.trim().toUpperCase().replace(
 export const isSymbol = (s: string): boolean => /^[A-Z0-9][A-Z0-9&-]{0,24}$/.test(s);
 
 export function toHeadline(r: Row): Headline | null {
-  const url = str(r.url), title = str(r.title).trim();
+  const url = str(r.url), title = plainText(decodeEntities(str(r.title)));
   if (!title || !/^https?:\/\//i.test(url)) return null;
   return { title, url, source: str(r.source) || "Unknown", at: str(r.published_at) || null, summary: str(r.summary).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 400) };
 }

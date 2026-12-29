@@ -3,8 +3,8 @@
 
 .life {
   --bar-bar: #a6a9ab; --bar-now: var(--arc); --bar-low: var(--down); --bar-none: #303235; --bar-ahead: #5a5c5e; --bar-off: #2a2c2e; --bar-sel: #ffffff;
-  height: 100%; min-height: 620px; display: grid; gap: 1px; background: var(--line);
-  grid-template: "areas main detail" minmax(0, 1fr) "jobs plan detail" 176px / 236px minmax(0, 1fr) 300px;
+  display: grid; gap: 1px; background: var(--line);
+  grid-template: "areas main detail" minmax(0, 1fr) "jobs main detail" auto / 236px minmax(0, 1fr) 300px; height: 660px;
   font: 400 13px/1.5 var(--mono); color: var(--ink);
 }
 .life > * { min-width: 0; background: var(--deep); }
@@ -16,7 +16,7 @@
 .life .bad { color: var(--down); }
 .life button { font: inherit; }
 .life :is(button, a, input, .life-stage):focus-visible { outline: 1px solid var(--arc); outline-offset: -2px; }
-.life-wait { height: 100%; display: grid; place-items: center; font: 400 13px/1.5 var(--mono); color: var(--muted); }
+.life-wait { min-height: 320px; display: grid; place-items: center; font: 400 13px/1.5 var(--mono); color: var(--muted); }
 
 /* ── the seven ───────────────────────────────────────────────────────────── */
 
@@ -39,7 +39,7 @@
 
 /* ── the block ───────────────────────────────────────────────────────────── */
 
-.life-main { grid-area: main; display: flex; flex-direction: column; overflow: hidden; }
+.life-main { grid-area: main; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .life-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px 0; }
 .life-step { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
 .life-console { margin-left: auto; }
@@ -100,14 +100,6 @@ html:not([data-look="field"]) .life-console { display: none; }
 
 /* ── under it ────────────────────────────────────────────────────────────── */
 
-.life-plan { grid-area: plan; padding: 12px 14px; overflow: hidden; display: flex; flex-direction: column; }
-.life-plan a { color: var(--arc); }
-.life-slots { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(140px, 1fr); gap: 1px; overflow-x: auto; background: var(--line); border: 1px solid var(--line); }
-.life-slots button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border: 0; background: var(--deep); color: var(--ink); cursor: pointer; text-align: left; }
-.life-slots button:hover { background: var(--panel); }
-.life-slots span { flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.life-slots em { font-size: 12px; }
-.life-slots .past span { color: var(--muted); }
 .life-jobs { grid-area: jobs; padding: 12px 14px; overflow: hidden; color: inherit; text-decoration: none; }
 .life-jobs .life-fact { padding: 2px 0; font-size: 12px; }
 .life-jobs .life-fact span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -116,7 +108,7 @@ html:not([data-look="field"]) .life-console { display: none; }
 
 @media (max-width: 1180px) and (min-width: 901px) { .life { grid-template-columns: 200px minmax(0, 1fr) 264px; } .life-area { grid-template-columns: 44px minmax(0, 1fr); } .life-area .n { white-space: nowrap; } .life-spark { width: 44px; } }
 @media (max-width: 900px) {
-  .life { height: auto; grid-template: "main" auto "areas" auto "plan" auto "detail" auto "jobs" auto / minmax(0, 1fr); }
+  .life { height: auto; grid-template: "main" auto "areas" auto "detail" auto "jobs" auto / minmax(0, 1fr); }
   .life-stage { flex: none; height: 320px; }
   .life-col.alt { display: none; }
   .life-tools :is(button, .act) { min-height: 44px; } .life-tools .act.icon { width: 44px; }
@@ -124,8 +116,24 @@ html:not([data-look="field"]) .life-console { display: none; }
   .life-area { border: 0; background: var(--deep); min-height: 72px; } .life-area:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .life-area { padding: 8px 12px; grid-template-columns: 44px minmax(0, 1fr); } .life-area .n { overflow: visible; white-space: nowrap; } .life-spark { width: 44px; }
   .life-area[aria-pressed="true"] { background: var(--panel); }
-  .life-detail, .life-plan { overflow: visible; }
-  .life-slots { grid-auto-columns: 150px; min-height: 100px; }
+  .life-detail { overflow: visible; }
   .life-todo { padding: 11px 0; } .life-pull { min-height: 44px; } .life-opens .act { min-height: 44px; } .life-add :is(.fld, .act) { height: 44px; } .life-add .act.icon { width: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .life * { transition: none !important; } }
+
+/* Cards, in the picture look. */
+html[data-look="field"] .life { gap: 12px; background: none; }
+html[data-look="field"] .life > * { background: var(--panel); border-radius: var(--r); }
+html[data-look="field"] .life-areas { padding: 6px 0; }
+html[data-look="field"] .life-area { border-bottom: 0; padding: 8px 18px; }
+html[data-look="field"] .life-area[aria-pressed="true"] { background: var(--panel-hi); }
+html[data-look="field"] .life-area[aria-pressed="true"] .n { color: var(--ink); }
+html[data-look="field"] .life-tools { padding: 16px 16px 0; } html[data-look="field"] .life-leg { padding: 0 18px 16px; }
+html[data-look="field"] .life-detail { padding: 18px 20px 24px; }
+html[data-look="field"] .life-big { font-weight: 300; font-size: 40px; letter-spacing: -.035em; line-height: 1.1; }
+html[data-look="field"] .life-cell { background: var(--panel-hi); border-radius: var(--r-sm); }
+html[data-look="field"] .life-todo input { border-radius: 50%; width: 17px; height: 17px; }
+html[data-look="field"] .life :is(.life-goal-on i, .life-goal-on u) { border-radius: 99px; }
+html[data-look="field"] .life-jobs { padding: 14px 18px; }
+html[data-look="field"] .life-tip { background: var(--panel-hi); border-color: transparent; border-radius: 10px; }
+@media (max-width: 900px) { html[data-look="field"] .life-areas { background: var(--panel); gap: 0; } html[data-look="field"] .life-area { background: none; padding: 10px 14px; } }

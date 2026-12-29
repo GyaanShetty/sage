@@ -203,12 +203,15 @@ export interface Next { id: string; text: string; detail?: string; late?: boolea
 export interface Fact { label: string; value: string; bad?: boolean }
 export interface Area { id: AreaId; value: string; say: string; bad?: boolean; goal: Goal | null; next: Next[]; facts: Fact[]; opens: { label: string; href: string }[] }
 export interface Goal { text: string; by?: string; done: number }
-export interface Slot { at: string; hour: number; text: string; area: AreaId; past: boolean }
+/** `task` is set when it can be ticked off where it stands. */
+export interface Slot { at: string; hour: number; text: string; area: AreaId; past: boolean; task?: string; done?: boolean }
 export interface Life {
   today: string; hour: number;
   span: string[];
   days: Record<AreaId, (number | null)[]>; weeks: Record<AreaId, (number | null)[]>;
   hours: Hours; areas: Area[]; slots: Slot[];
+  /** Open tasks whose day has gone by. */
+  late: number;
   jobs: { label: string; value: string; bad?: boolean }[];
   noticed: string | null;
 }

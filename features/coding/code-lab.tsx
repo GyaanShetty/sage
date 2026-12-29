@@ -1,13 +1,16 @@
 "use client";
 
-import { PageHead } from "@/components/page";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Check, ChevronDown, ExternalLink, Loader2, Play, Save, Search, Upload,
+  Check, Copy, ExternalLink, Lock, Play, Save, Search, Upload,
 } from "lucide-react";
+import { Scenery } from "@/components/kit";
+import type { Plate } from "@/components/plates";
+import { readStatement } from "@/core/code/statement";
+import { tint } from "@/core/code/tint";
 import { cn } from "@/lib/utils";
-import "@/features/dashboard/command.css";
+import "@/components/page.css";
 import "./code-lab.css";
 import { onTab, onShiftTab, onEnter, onCloseBracket, type EditState } from "./indent";
 
@@ -60,7 +63,9 @@ interface RunResult {
 }
 interface Coaching { response: string; code: string; complexity: string; level: Level }
 
-const DIFFICULTY: Record<string, string> = { Easy: "d-easy", Medium: "d-med", Hard: "d-hard" };
+/** The machine behind the title, by what the problem is about, so two problems in a row rarely look the same. */
+const plateFor = (topics: string[]): Plate => { const t = topics.join(" ").toLowerCase(); return /math|dynamic|bit|number/.test(t) ? "gauges" : /graph|tree|search|union/.test(t) ? "console" : /string|stack|queue|design|linked/.test(t) ? "rig" : "office"; };
+const TABS = ["Problem", "Coach", "Hints"] as const;
 
 export function CodeLab({ slug }: { slug?: string }) {
   const router = useRouter();
@@ -88,8 +93,12 @@ export function CodeLab({ slug }: { slug?: string }) {
   const [coachBusy, setCoachBusy] = useState<Level | null>(null);
   const [helpUsed, setHelpUsed] = useState<Level[]>([]);
   const [saved, setSaved] = useState(false);
+  const [saveErr, setSaveErr] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [showStatement, setShowStatement] = useState(true);
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Problem");
+  const under = useRef<HTMLPreElement>(null);
+  const parts = useMemo(() => (problem ? readStatement(problem.statement) : []), [problem]);
+  const tinted = useMemo(() => tint(code, lang), [code, lang]);
   // ── the picker ──────────────────────────────────────────────────────────
   // Until now the lab only ever showed the daily challenge, which is a fine
   // default and a poor constraint: revision means solving the problem you are
@@ -119,7 +128,7 @@ export function CodeLab({ slug }: { slug?: string }) {
       else {
         // The detail is what LeetCode said. Ugly, and the only thing that makes
         // a schema change fixable by whoever reads it.
-        setSearchErr([j?.error ?? "The search didn't come back.", j?.detail].filter(Boolean).join(" — "));
+        setSearchErr([j?.error ?? "The search didn't come back.", j?.detail].filter(Boolean).join(" "));
         setResults([]);
       }
     }, 320);
@@ -184,14 +193,15 @@ export function CodeLab({ slug }: { slug?: string }) {
 
   const save = async () => {
     if (!problem || !code.trim()) return;
-    setSaved(true);
-    await fetch("/api/code/coach", {
+    setSaved(true); setSaveErr(false);
+    const r = await fetch("/api/code/coach", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         action: "save", slug: problem.titleSlug, title: problem.title,
         language: lang, code, ran: !!run?.ok, helpUsed,
       }),
-    }).catch(() => {});
+    }).then((x) => x.json()).catch(() => null);
+    if (!r?.ok) { setSaved(false); setSaveErr(true); }
   };
 
   /**
@@ -221,203 +231,111 @@ export function CodeLab({ slug }: { slug?: string }) {
     setTimeout(() => setCopied(false), 1600);
   };
 
+  const type = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Editor behaviour, not textarea behaviour: Tab moves a whole selected block
+    // instead of replacing it, and Enter carries the indentation, which in
+    // Python is the syntax.
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); if (!running && code.trim()) void execute(); return; }
+    const el = e.currentTarget, st = { value: code, start: el.selectionStart, end: el.selectionEnd };
+    let next: EditState | null = null;
+    if (e.key === "Tab") next = e.shiftKey ? onShiftTab(st) : onTab(st);
+    else if (e.key === "Enter") next = onEnter(st);
+    else if (/^[}\])]$/.test(e.key)) next = onCloseBracket(st, e.key);
+    if (!next) return;
+    e.preventDefault();
+    setCode(next.value); setSaved(false);
+    // After React commits, not before: a selection set against the old value lands in the wrong place.
+    const { start, end } = next;
+    requestAnimationFrame(() => { el.selectionStart = start; el.selectionEnd = end; });
+  };
+  const lines = code.split("\n").length;
+
   return (
-    <div className="pg">
-      <PageHead title={problem ? problem.title : loadErr ? "Couldn't open that one" : "Opening today's problem"} facts={[problem && problem.difficulty[0] + problem.difficulty.slice(1).toLowerCase(), problem && problem.topics.slice(0, 4).join(", ")]}>
-        {problem && <a className="act" href={problem.link} target="_blank" rel="noreferrer"><ExternalLink aria-hidden /> LeetCode</a>}
-        {slug && <button className="act" onClick={() => router.push("/code")}>Today&rsquo;s problem</button>}
-        <button className="act go" onClick={() => setPicking((v) => !v)} aria-expanded={picking}><Search aria-hidden /> {picking ? "Close" : "Pick a problem"}</button>
-      </PageHead>
+    <div className="k-page cl">
+      <Scenery plate={plateFor(problem?.topics ?? [])}>
+        <div>
+          <h1 className="k-h1">{problem ? problem.title : loadErr ? "That one would not open" : "Opening today's problem"}</h1>
+          <p className="k-sub">{problem ? [problem.difficulty[0] + problem.difficulty.slice(1).toLowerCase(), problem.topics.slice(0, 4).join(", ")].filter(Boolean).join(". ") : ""}</p>
+        </div>
+        <div className="cl-act">
+          <button className="act go" onClick={() => setPicking((v) => !v)} aria-expanded={picking}><Search aria-hidden /> {picking ? "Close" : "Pick a problem"}</button>
+          {slug && <button className="act" onClick={() => router.push("/code")}>Today&rsquo;s problem</button>}
+          {problem && <a className="act" href={problem.link} target="_blank" rel="noreferrer"><ExternalLink aria-hidden /> LeetCode</a>}
+        </div>
+      </Scenery>
 
       {picking && (
-        <div className="cl-picker">
+        <section className="k-card cl-picker">
           <div className="cl-pickrow">
-            <input
-              className="cl-pickinput"
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Name, number, or slug — 'two sum', '146', 'lru-cache'"
-            />
-            <select className="cl-pickinput cl-pickdiff" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-              <option value="">Any</option>
-              <option value="EASY">Easy</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HARD">Hard</option>
-            </select>
+            <input className="fld" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="A name or a number, like two sum or 146" aria-label="Find a problem" />
+            <div className="pick" role="group" aria-label="How hard">{[["", "Any"], ["EASY", "Easy"], ["MEDIUM", "Medium"], ["HARD", "Hard"]].map(([k, l]) => <button key={k} aria-pressed={difficulty === k} onClick={() => setDifficulty(k)}>{l}</button>)}</div>
           </div>
-
-          {searching && <p className="cl-dim"><Loader2 className="inline size-3 animate-spin" /> searching…</p>}
-
-          {searchErr && <div className="cl-err">{searchErr}</div>}
-
-          {results && results.length === 0 && !searching && !searchErr && (
-            <p className="cl-dim">Nothing matched. Try the number, or fewer words.</p>
-          )}
-
-          <div className="cl-results">
+          {searching && <p className="k-note"><i className="spin-b" aria-hidden /> Looking</p>}
+          {searchErr && <p className="k-err" role="alert">{searchErr}</p>}
+          {results && results.length === 0 && !searching && !searchErr && <p className="k-note">Nothing matched. Try the number, or fewer words.</p>}
+          <ul>
             {(results ?? []).map((r) => (
-              <button
-                key={r.titleSlug}
-                className={cn("cl-result", r.paidOnly && "locked")}
-                onClick={() => open(r)}
-                disabled={r.paidOnly}
-                title={r.paidOnly ? "Premium — the statement is not public" : "Open it"}
-              >
-                <span className="cl-rnum">{r.frontendId}</span>
-                <span className="cl-rtitle">{r.title}</span>
-                <span className={cn("tag", DIFFICULTY[r.difficulty])}>{r.difficulty}</span>
-                <span className="cl-rrate">{r.acRate}%</span>
-                {r.paidOnly && <span className="cl-rlock">PREMIUM</span>}
-              </button>
+              <li key={r.titleSlug}><button onClick={() => open(r)} disabled={r.paidOnly} title={r.paidOnly ? "Only for paying LeetCode members" : undefined}>
+                <span>{r.frontendId}</span><b>{r.title}</b>{r.paidOnly && <Lock aria-label="Paid" />}<span>{r.difficulty[0] + r.difficulty.slice(1).toLowerCase()}</span><span>{Math.round(r.acRate)}% solve it</span>
+              </button></li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
 
-      {loadErr && <div className="cl-err">{loadErr}</div>}
+      {loadErr && <section className="k-card"><p className="k-err">{loadErr} Pick another, or <button className="act" onClick={() => void load()}>Try again</button></p></section>}
       {problem && (
-        <>
-          <button className="cl-fold" onClick={() => setShowStatement((v) => !v)}>
-            <ChevronDown className={cn("size-3.5 transition-transform", !showStatement && "-rotate-90")} />
-            {showStatement ? "Hide the problem" : "Show the problem"}
-          </button>
-          {showStatement && <pre className="cl-statement">{problem.statement}</pre>}
+        <div className="cl-grid">
+          <section className="k-card cl-read">
+            <div className="pick" role="tablist" aria-label="Beside the editor">{TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}{t === "Hints" && problem.hints.length > 0 ? ` ${problem.hints.length}` : ""}</button>)}</div>
+            <div className="cl-pane" role="tabpanel">
+              {tab === "Problem" && parts.map((p, i) => p.kind === "text" ? <p key={i}>{p.text}</p>
+                : p.kind === "example" ? <div key={i} className="cl-ex"><h3>{p.title}</h3>{p.rest && <p>{p.rest}</p>}<dl>{p.rows.map((r) => <div key={r.k}><dt>{r.k}</dt><dd>{r.v}</dd></div>)}</dl></div>
+                : <div key={i} className="cl-lim"><h3>Limits</h3><ul>{p.items.map((x) => <li key={x}>{x}</li>)}</ul></div>)}
 
-          <div className="cl-grid">
-            <div className="cl-editorcol">
-              <div className="cl-bar">
-                <select
-                  className="cl-lang"
-                  value={lang}
-                  onChange={(e) => setLang(e.target.value as LangKey)}
-                >
-                  {LANGS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
-                </select>
-                <button className="cl-btn primary" onClick={execute} disabled={running || !code.trim()}>
-                  {running ? <><Loader2 className="size-3 animate-spin" /> Running</> : <><Play className="size-3" /> Run</>}
-                </button>
-                <button className="cl-btn" onClick={copy} disabled={!code.trim()}>
-                  {copied ? <><Check className="size-3" /> Copied</> : "Copy"}
-                </button>
-                <button className="cl-btn" onClick={save} disabled={saved || !code.trim()}>
-                  {saved ? <><Check className="size-3" /> Saved</> : <><Save className="size-3" /> Save</>}
-                </button>
-                {/* Solving it and filing it are one thought; they should not be
-                    two screens with a copy-paste in between. */}
-                <button className="cl-btn" onClick={sendToPush} disabled={!code.trim()}>
-                  <Upload className="size-3" /> Push
-                </button>
-              </div>
-
-              <textarea
-                className="cl-editor"
-                value={code}
-                onChange={(e) => { setCode(e.target.value); setSaved(false); }}
-                spellCheck={false}
-                placeholder="Write your solution…"
-                onKeyDown={(e) => {
-                  /* Editor behaviour, not textarea behaviour.
-                   *
-                   * Tab moves a whole selected block instead of replacing it —
-                   * the plain-textarea default silently deletes the code you
-                   * had highlighted. Enter carries the indentation, which in
-                   * Python is not a convenience but the syntax. */
-                  const el = e.currentTarget;
-                  const s = { value: code, start: el.selectionStart, end: el.selectionEnd };
-                  let next: EditState | null = null;
-
-                  if (e.key === "Tab") next = e.shiftKey ? onShiftTab(s) : onTab(s);
-                  else if (e.key === "Enter") next = onEnter(s);
-                  else if (/^[}\])]$/.test(e.key)) next = onCloseBracket(s, e.key);
-
-                  if (!next) return;
-                  e.preventDefault();
-                  setCode(next.value);
-                  setSaved(false);
-                  // After React commits, not before — setting selection against
-                  // the old value puts the caret in the wrong place.
-                  requestAnimationFrame(() => {
-                    el.selectionStart = next.start;
-                    el.selectionEnd = next.end;
-                  });
-                }}
-              />
-
-              <details className="cl-stdin">
-                <summary>TEST INPUT (stdin)</summary>
-                <textarea
-                  value={stdin}
-                  onChange={(e) => setStdin(e.target.value)}
-                  placeholder="Whatever your program reads from standard input."
-                  rows={3}
-                />
-              </details>
-
-              {run && (
-                <div className={cn("cl-out", run.ok ? "ok" : "bad")}>
-                  <span className="cl-outhead">
-                    {run.error ? "RUNNER" : run.timedOut ? "TIMED OUT" : run.ok ? "EXIT 0" : `EXIT ${run.code ?? "?"}`}
-                  </span>
-                  {run.error && <pre>{run.error}</pre>}
-                  {run.stdout && <pre>{run.stdout}</pre>}
-                  {run.stderr && <pre className="cl-stderr">{run.stderr}</pre>}
-                  {!run.error && !run.stdout && !run.stderr && <pre className="cl-dim">No output.</pre>}
-                </div>
-              )}
-            </div>
-
-            <div className="cl-coachcol">
-              <h3 className="cl-ask">Stuck?</h3>
-              <p className="cl-coachnote">
-                SAGE will not solve it unless you ask for the solution outright.
-              </p>
-              <div className="cl-levels">
-                {LEVELS.map((l) => (
-                  <button
-                    key={l.key}
-                    className={cn("cl-level", helpUsed.includes(l.key) && "used", l.key === "solution" && "danger")}
-                    title={l.hint}
-                    onClick={() => void askCoach(l.key)}
-                    disabled={!!coachBusy}
-                  >
-                    {coachBusy === l.key ? <Loader2 className="size-3 animate-spin" /> : l.label}
-                  </button>
-                ))}
-              </div>
-
-              {coaching && (
-                <div className="cl-coaching">
-                  <p className="cl-coachtext">{coaching.response}</p>
-                  {coaching.complexity && <p className="cl-complexity">{coaching.complexity}</p>}
-                  {coaching.code && (
-                    <>
-                      <pre className="cl-solution">{coaching.code}</pre>
-                      <button
-                        className="cl-btn"
-                        onClick={() => { setCode(coaching.code); }}
-                      >
-                        USE THIS
-                      </button>
-                    </>
+              {tab === "Coach" && (
+                <>
+                  <p>It will not solve it for you unless you ask for the solution outright.</p>
+                  <div className="cl-levels">{LEVELS.map((l) => <button key={l.key} onClick={() => void askCoach(l.key)} disabled={!!coachBusy}><b>{l.label}{coachBusy === l.key ? <i className="spin-b" aria-hidden /> : helpUsed.includes(l.key) && <Check aria-label="Used" />}</b><small>{l.hint}</small></button>)}</div>
+                  {coaching && (
+                    <div className="cl-said" aria-live="polite">
+                      <p>{coaching.response}</p>
+                      {coaching.complexity && <p className="k-note">{coaching.complexity}</p>}
+                      {coaching.code && <><pre>{coaching.code}</pre><button className="act" onClick={() => setCode(coaching.code)}>Put it in the editor</button></>}
+                    </div>
                   )}
-                </div>
+                </>
               )}
 
-              {problem.hints.length > 0 && (
-                <details className="cl-hints">
-                  <summary>LeetCode&apos;s own hints ({problem.hints.length})</summary>
-                  <ol>{problem.hints.map((h, i) => <li key={i}>{h}</li>)}</ol>
-                </details>
-              )}
-
-              <p className="cl-submitnote">
-                Submitting has to happen on LeetCode — that needs your logged-in session, and no
-                app should ever ask you for it. Copy, paste, submit.
-              </p>
+              {tab === "Hints" && (problem.hints.length ? <ol className="cl-hints">{problem.hints.map((h, i) => <li key={i}><details><summary>Hint {i + 1}</summary><p>{h.replace(/<[^>]+>/g, "")}</p></details></li>)}</ol> : <p>LeetCode gives none for this one.</p>)}
             </div>
-          </div>
-        </>
+          </section>
+
+          <section className="k-card cl-write">
+            <header>
+              <select className="fld" value={lang} onChange={(e) => setLang(e.target.value as LangKey)} aria-label="Language">{LANGS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select>
+              <button className="act icon" onClick={copy} disabled={!code.trim()} aria-label={copied ? "Copied" : "Copy the code"} title="Copy">{copied ? <Check aria-hidden /> : <Copy aria-hidden />}</button>
+              <button className="act" onClick={() => void save()} disabled={saved || !code.trim()}>{saved ? <Check aria-hidden /> : <Save aria-hidden />} {saved ? "Saved" : "Save"}</button>
+              {/* Solving it and filing it are one thought, so they are one press apart. */}
+              <button className="act" onClick={sendToPush} disabled={!code.trim()}><Upload aria-hidden /> Push</button>
+              <button className="act go" onClick={() => void execute()} disabled={running || !code.trim()} title="Ctrl or ⌘ and Enter">{running ? <i className="spin-b" aria-hidden /> : <Play aria-hidden />} {running ? "Running" : "Run"}</button>
+            </header>
+            {saveErr && <p className="k-err" role="alert">That did not save. The code is still here, so try again.</p>}
+            <div className="cl-ed">
+              <pre ref={under} aria-hidden><span className="cl-no">{Array.from({ length: lines }, (_, i) => i + 1).join("\n")}</span><code>{tinted.map((x, i) => (x.t ? <i key={i} className={`t-${x.t}`}>{x.s}</i> : x.s))}{"\n"}</code></pre>
+              <textarea className="cl-editor" value={code} onChange={(e) => { setCode(e.target.value); setSaved(false); }} onKeyDown={type} onScroll={(e) => { if (under.current) { under.current.scrollTop = e.currentTarget.scrollTop; under.current.scrollLeft = e.currentTarget.scrollLeft; } }} spellCheck={false} autoCapitalize="off" autoCorrect="off" placeholder="Write it here" aria-label="Your solution" wrap="off" />
+            </div>
+            <details className="cl-stdin"><summary>Give it something to read</summary><textarea className="fld" value={stdin} onChange={(e) => setStdin(e.target.value)} placeholder="Whatever your program reads from standard input" aria-label="Test input" rows={3} /></details>
+            {run && (
+              <div className={cn("cl-out", run.ok ? "ok" : "bad")} role="status">
+                <h3>{run.error ? "The runner did not run it" : run.timedOut ? "Ran out of time" : run.ok ? "It ran" : `Stopped with code ${run.code ?? "?"}`}</h3>
+                {run.error && <pre>{run.error}</pre>}{run.stdout && <pre>{run.stdout}</pre>}{run.stderr && <pre>{run.stderr}</pre>}
+                {!run.error && !run.stdout && !run.stderr && <p className="k-note">It printed nothing.</p>}
+              </div>
+            )}
+            <p className="k-note">Submitting happens on LeetCode, since that needs your login and no other app should ask for it. Copy, paste, submit.</p>
+          </section>
+        </div>
       )}
     </div>
   );

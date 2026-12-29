@@ -1,7 +1,7 @@
 import {
   Activity, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
   FolderKanban, GitBranch, GraduationCap, HeartPulse, House, LayoutDashboard, Mail, Map as MapIcon,
-  MessageSquare, Mic, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
+  MessageSquare, Mic, Newspaper, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
   Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -18,6 +18,7 @@ export const PAGES: Item[] = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard, hint: "your year · today", group: "NOW" },
   { href: "/console", label: "Console", icon: SquareTerminal, hint: "every feed at once", group: "NOW" },
   { href: "/morning", label: "Morning", icon: Sunrise, hint: "the block", group: "NOW" },
+  { href: "/news", label: "News", icon: Newspaper, hint: "every paper, with pictures", group: "NOW" },
   { href: "/calendar", label: "Calendar", icon: CalendarDays, hint: "week · month", group: "NOW" },
   { href: "/chat", label: "Chat", icon: MessageSquare, hint: "ask anything", group: "NOW" },
   { href: "/capture", label: "Capture", icon: Mic, hint: "talk · screenshot", group: "NOW" },
@@ -82,8 +83,9 @@ export const ALIASES: Record<string, string> = {
   whiteboard: "/board", canvas: "/board", draw: "/board", agent: "/agents", ask: "/chat", talk: "/chat",
   map: "/atlas", planet: "/atlas", globe: "/atlas", world: "/atlas", satellite: "/atlas", "god's eye": "/atlas", "gods eye": "/atlas", earthquake: "/atlas", place: "/atlas",
   key: "/settings", preferences: "/settings", account: "/settings", profile: "/settings",
-  doc: "/knowledge", source: "/knowledge", paper: "/knowledge", skill: "/education",
-  sleep: "/health", steps: "/health", workout: "/health", gym: "/health", body: "/health",
+  doc: "/knowledge", source: "/knowledge", skill: "/education",
+  sleep: "/health", steps: "/health", workout: "/health", gym: "/health", body: "/health", muscle: "/health", lift: "/health", fitness: "/health", exercise: "/health",
+  headline: "/news", paper: "/news", story: "/news", wire: "/news", article: "/news",
   home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
   person: "/people", friend: "/people", family: "/people", contact: "/people", birthday: "/people", chore: "/house", housework: "/house", cleaning: "/house", status: "/sitrep", situation: "/sitrep",
   decision: "/decisions", call: "/decisions", bet: "/decisions", calibration: "/decisions",

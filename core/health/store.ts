@@ -180,7 +180,9 @@ export async function listWorkouts(days = 30): Promise<Workout[]> {
 }
 
 export function normaliseWorkout(id: string, p: Record<string, unknown>, createdAt: string): Workout {
-  const hevy = typeof p.externalId === "string" || typeof p.volumeKg === "number";
+  // Sets logged here add up to a volume too, and are still this page's to change.
+  const mine = p.by === "sage";
+  const hevy = !mine && (typeof p.externalId === "string" || typeof p.volumeKg === "number");
   const at = typeof p.at === "string" ? p.at : null;
   const day = typeof p.day === "string" ? p.day : dayOf(at ?? createdAt);
 
@@ -208,7 +210,7 @@ export function normaliseWorkout(id: string, p: Record<string, unknown>, created
       ? (p.intensity as Workout["intensity"])
       : "moderate",
     kcal: num(p.kcal),
-    note: typeof p.note === "string" ? p.note : null,
+    note: typeof p.note === "string" ? p.note : mine && num(p.volumeKg) ? `${Math.round(num(p.volumeKg)!).toLocaleString("en-IN")} kg moved` : null,
     day,
     source: "manual",
   };

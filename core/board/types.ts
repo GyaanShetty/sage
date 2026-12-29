@@ -155,7 +155,7 @@ export function centreOf(r: Rect): { x: number; y: number } {
  * approached from 45° is met on its side, a tall one on its top, and an
  * angle-only test gets one of the two wrong at every aspect ratio but 1:1.
  */
-export function anchorPoint(r: Rect, target: { x: number; y: number }): { x: number; y: number; side: Side } {
+export function anchorPoint(r: Rect & { kind?: string }, target: { x: number; y: number }): { x: number; y: number; side: Side } {
   const c = centreOf(r);
   const dx = target.x - c.x;
   const dy = target.y - c.y;
@@ -169,7 +169,8 @@ export function anchorPoint(r: Rect, target: { x: number; y: number }): { x: num
   // one is the face the ray actually reaches first.
   const tx = dx === 0 ? Infinity : hw / Math.abs(dx);
   const ty = dy === 0 ? Infinity : hh / Math.abs(dy);
-  const t = Math.min(tx, ty);
+  // An ellipse is met on its curve, not at the corner of the box around it.
+  const t = r.kind === "ellipse" ? 1 / Math.hypot(dx / hw, dy / hh) : Math.min(tx, ty);
 
   const x = c.x + dx * t;
   const y = c.y + dy * t;

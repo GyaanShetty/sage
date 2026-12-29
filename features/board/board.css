@@ -238,24 +238,19 @@
 
 /* ── index ─────────────────────────────────────────────────────────────── */
 
-.bd-ix { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
-.bd-ix[hidden] { display: none; }
-.bd-ix a, .bd-ix button.new {
-  display: grid;
-  gap: 6px;
-  padding: 14px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  color: var(--foreground);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  text-decoration: none;
-}
-.bd-ix a:hover, .bd-ix button.new:hover { background: var(--panel-hi); border-color: var(--arc-2); }
-.bd-ix .ti { font-size: 14px; }
-.bd-ix .mt { font-size: 12px; color: var(--subtle); }
-.bd-ix button.new { color: var(--signal); border: 1px dashed var(--rule-strong); }
+.bd-ix { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.bd-ix article { padding: 10px 10px 8px; } .bd-ix a { display: grid; gap: 12px; color: var(--ink); text-decoration: none; } .bd-ix h2 { padding: 0 6px; }
+.bd-ix footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 0 0 6px; } .bd-ix .act.icon { background: none; }
+.bd-thumb { display: block; width: 100%; height: 190px; border-radius: var(--k-r-sm, 0); background-color: var(--sunken); background-image: radial-gradient(var(--line-2) 1px, transparent 1.2px); background-size: 14px 14px; }
+.bd-thumb .bx { fill: color-mix(in srgb, var(--ink) 22%, var(--panel)); } .bd-thumb .fr { fill: none; stroke: var(--ink-4); } .bd-thumb .ln { fill: none; stroke: var(--ink-3); } .bd-thumb .ink { fill: none; stroke: var(--ink-2); stroke-linecap: round; stroke-linejoin: round; }
+.bd-ix a :is(.bx, .ink, .ln) { transition: fill .2s, stroke .2s; } .bd-ix a:hover .bx { fill: color-mix(in srgb, var(--ink) 40%, var(--panel)); } .bd-ix a:hover :is(.ink, .ln) { stroke: var(--ink); } .bd-ix a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.bd-starts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.bd-starts button { display: grid; gap: 4px; padding: 10px 10px 12px; border: 1px solid rgb(255 255 255 / .1); border-radius: var(--k-r-sm, 0); background: var(--k-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #fff; font: 400 13px/1.4 var(--mono); text-align: left; cursor: pointer; transition: background .16s, transform .3s var(--ease); }
+.bd-starts button:hover:not(:disabled) { background: rgb(60 60 60 / .8); transform: translateY(-3px); } .bd-starts button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.bd-starts .bd-thumb { height: 86px; margin-bottom: 6px; background: none; } .bd-starts .bx { fill: rgb(255 255 255 / .5); } .bd-starts .fr { stroke: rgb(255 255 255 / .5); } .bd-starts .ln { stroke: rgb(255 255 255 / .6); }
+.bd-starts b { font-weight: 500; font-size: 14px; } .bd-starts small { font-size: 12.5px; color: rgb(255 255 255 / .74); }
+@media (max-width: 899px) { .bd-starts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 168px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 0 18px; } }
+@media (prefers-reduced-motion: reduce) { .bd-starts button { transition: none; } .bd-starts button:hover:not(:disabled) { transform: none; } }
 
 /*
  * The board owns the whole frame — when the board IS the whole frame.
@@ -640,4 +635,47 @@ g:hover > .bd-edge { stroke-width: 2.5; }
   bottom: 156px;
   color: var(--signal);
   max-width: 280px;
+}
+
+.bd-ic { display: none; }
+.bd-hud .pc { min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ══ the sheet, in the picture look ═════════════════════════════════════ */
+
+/* Round tools that float, a dotted sheet, and notes that are cards. */
+html[data-look="field"] .bd { background: var(--sunken); }
+html[data-look="field"] .bd:not(.bd-embed) { border-radius: var(--r); margin: 0 16px 16px 4px; width: auto; }
+html[data-look="field"] .bd-grid { opacity: 1; background-image: radial-gradient(circle at 1px 1px, var(--line-2) 1px, transparent 1.4px); }
+html[data-look="field"] .bd-n { border-radius: 14px; border-color: transparent; box-shadow: 0 1px 0 rgb(255 255 255 / .05) inset, 0 14px 34px -18px rgb(0 0 0 / .9); font-size: 14px; line-height: 1.5; }
+html[data-look="field"] .bd-n:is(.k-rect, .k-ellipse) { border: 1.5px solid var(--ink-3); box-shadow: none; } html[data-look="field"] .bd-n.k-ellipse { border-radius: 50%; }
+html[data-look="field"] .bd-n:is(.k-text, .k-frame) { box-shadow: none; }
+html[data-look="field"] .bd-n.k-frame { background: rgb(255 255 255 / .022); border: 1px solid var(--line-2); border-radius: 18px; }
+html[data-look="field"] .bd-n-hd { justify-content: flex-start; gap: 9px; padding: 8px 8px 2px; background: none; border: 0; color: var(--ink-3); font-size: 12.5px; }
+html[data-look="field"] .bd-n-hd button { margin-left: auto; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; opacity: 0; transition: opacity .14s; } html[data-look="field"] .bd-n:is(:hover, .sel) .bd-n-hd button { opacity: 1; } html[data-look="field"] .bd-n-hd button:hover { background: var(--line-2); color: var(--ink); }
+html[data-look="field"] .bd-ic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--panel-hi); color: var(--ink-2); } html[data-look="field"] .bd-ic svg { width: 13px; height: 13px; }
+html[data-look="field"] .bd-n.t-signal .bd-ic { background: var(--arc); color: #101010; }
+html[data-look="field"] .bd-n.t-signal .bd-n-hd { color: var(--ink-2); }
+html[data-look="field"] .bd-n:is(.k-rect, .k-ellipse) .bd-n-hd { position: absolute; inset: 0 0 auto; z-index: 1; } html[data-look="field"] .bd-n:is(.k-rect, .k-ellipse) :is(.bd-ic, .bd-n-hd span) { visibility: hidden; }
+html[data-look="field"] .bd-n.k-frame .bd-n-hd { top: 0; border: 0; padding: 10px 12px; background: none; color: var(--ink); font-size: 15px; } html[data-look="field"] .bd-n.k-frame .bd-ic { display: none; }
+html[data-look="field"] .bd-n-body { padding: 6px 14px 12px; }
+html[data-look="field"] .bd-n.k-image { padding: 6px; } html[data-look="field"] .bd-n.k-image .bd-n-body { padding: 0; border-radius: 9px; overflow: hidden; } html[data-look="field"] .bd-n.k-image .bd-n-hd { padding: 0 2px 4px; } html[data-look="field"] .bd-n.k-image img { object-fit: cover; }
+html[data-look="field"] .bd-n.sel { box-shadow: 0 0 0 2px var(--ink), 0 18px 40px -16px rgb(0 0 0 / .9); } html[data-look="field"] .bd-n.sel:is(::before, ::after) { display: none; }
+html[data-look="field"] .bd-port { border-color: var(--ink); background: var(--deep); }
+html[data-look="field"] .bd-rz { width: 18px; height: 18px; background: radial-gradient(circle at 8px 8px, var(--ink-3) 1.6px, transparent 2px); }
+html[data-look="field"] :is(.bd-tools, .bd-hud, .bd-arr, .bd-sizes, .bd-find, .bd-menu, .bd-map) { border: 1px solid var(--line); border-radius: 99px; background: color-mix(in srgb, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 18px 40px -20px rgb(0 0 0 / .9); }
+html[data-look="field"] .bd-tools { top: 16px; left: 16px; gap: 3px; padding: 6px; } html[data-look="field"] .bd-tools button { width: 38px; height: 38px; border-radius: 50%; background: none; color: var(--ink-2); }
+html[data-look="field"] .bd-tools button:hover { background: var(--panel-hi); color: var(--ink); } html[data-look="field"] .bd-tools button.on { background: var(--ink); color: var(--deep); } html[data-look="field"] .bd-tools button[data-group="start"] { margin-top: 13px; position: relative; } html[data-look="field"] .bd-tools button[data-group="start"]::before { content: ""; position: absolute; inset: -9px 10px auto; height: 1px; background: var(--line-2); }
+html[data-look="field"] .bd-tones { top: 20px; left: 84px; gap: 8px; } html[data-look="field"] .bd-tones button { width: 20px; height: 20px; border: 0; border-radius: 50%; } html[data-look="field"] .bd-tones button.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+html[data-look="field"] .bd-sizes { top: 54px; left: 78px; padding: 4px; } html[data-look="field"] .bd-sizes button { width: 32px; height: 32px; border-radius: 50%; background: none; } html[data-look="field"] .bd-sizes button.on { background: var(--panel-hi); color: var(--ink); }
+html[data-look="field"] .bd-hud { right: 16px; bottom: 16px; gap: 4px; padding: 5px 14px 5px 8px; font-size: 13px; } html[data-look="field"] .bd-hud > span { padding: 0 6px; } html[data-look="field"] .bd-hud button { min-width: 32px; height: 32px; justify-content: center; border-radius: 99px; } html[data-look="field"] .bd-hud button svg { width: 15px; height: 15px; } html[data-look="field"] .bd-hud button:hover { background: var(--panel-hi); color: var(--ink); } html[data-look="field"] .bd-hud .bd-title { padding: 0 12px; font-size: 13px; } html[data-look="field"] .bd-hud button.on { color: var(--arc); }
+html[data-look="field"] .bd-hud.bd-note { bottom: 210px; padding-left: 16px; }
+html[data-look="field"] .bd-arr { bottom: 70px; padding: 4px; gap: 2px; } html[data-look="field"] .bd-arr button { width: 34px; height: 34px; border-radius: 50%; background: none; } html[data-look="field"] .bd-arr button:hover { background: var(--panel-hi); color: var(--ink); } html[data-look="field"] .bd-arr-n { background: none; color: var(--ink); padding: 0 12px; }
+html[data-look="field"] .bd-find { top: 16px; right: 16px; padding: 7px 14px; } html[data-look="field"] .bd-menu { border-radius: 14px; padding: 6px; } html[data-look="field"] .bd-menu > button { background: none; border-radius: 9px; font-size: 13px; padding: 9px 12px; } html[data-look="field"] .bd-menu > button:hover { background: var(--panel-hi); } html[data-look="field"] .bd-menu-tones { background: none; gap: 8px; } html[data-look="field"] .bd-menu-tones button { border-radius: 50%; border: 0; }
+html[data-look="field"] .bd-map { right: 16px; bottom: 74px; border-radius: 14px; opacity: 1; }
+html[data-look="field"] .bd-hint h2 { font-size: 30px; font-weight: 300; letter-spacing: -.03em; color: var(--ink); } html[data-look="field"] .bd-hint p { font-size: 14px; color: var(--ink-3); } html[data-look="field"] .bd-hint kbd { border-radius: 6px; }
+html[data-look="field"] .bd-drop { border-radius: var(--r); color: var(--ink); border-color: var(--ink-3); font-size: 20px; }
+@media (max-width: 700px) {
+  html[data-look="field"] .bd:not(.bd-embed) { margin: 0; border-radius: 0; }
+  html[data-look="field"] .bd-tools { inset: auto 8px 66px 8px; flex-direction: row; overflow-x: auto; scrollbar-width: none; } html[data-look="field"] .bd-tools button { flex: none; width: 44px; height: 44px; } html[data-look="field"] .bd-tools button[data-group="start"] { margin: 0 0 0 10px; } html[data-look="field"] .bd-tools button[data-group="start"]::before { inset: 12px auto 12px -7px; width: 1px; height: auto; }
+  html[data-look="field"] .bd-tones { left: 16px; } html[data-look="field"] .bd-sizes { left: 12px; } html[data-look="field"] .bd-hud:not(.bd-note) { left: 8px; right: 8px; bottom: 8px; overflow-x: auto; scrollbar-width: none; } html[data-look="field"] .bd-hud .cnt { display: none; } html[data-look="field"] .bd-hud button { flex: none; min-width: 40px; height: 40px; } html[data-look="field"] .bd-hud.bd-note { bottom: 140px; }
 }

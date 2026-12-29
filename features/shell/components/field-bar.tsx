@@ -1,8 +1,8 @@
 "use client";
 
-/** Where you are, the one box that finds anything, and the standing figures. */
+/** The pages next to this one, the box that finds anything, and the time. */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
@@ -12,10 +12,8 @@ import { sound } from "@/lib/sound";
 import { usePulse } from "@/features/pulse/use-pulse";
 import { LookSwitch } from "@/components/look";
 import { useShellStore } from "@/features/shell/store";
-import { pageAt } from "./pages";
+import { PAGES, pageAt } from "./pages";
 import { VoiceButton } from "./instrument-bar";
-
-interface Quote { symbol: string; price: number; change24h: number }
 
 function Now() {
   // In an effect: a clock rendered on the server is wrong before it paints.
@@ -39,26 +37,25 @@ export function FieldBar() {
   const path = usePathname();
   const open = useShellStore((s) => s.setCoreOpen);
   const weather = useFeed<{ temp: number }>("/api/weather", { everyMs: 15 * 60_000 });
-  const quotes = useFeed<Quote[]>("/api/markets", { everyMs: 5 * 60_000 });
   const { pulse, failed } = usePulse();
-  const title = path === "/dashboard" ? "Home" : pageAt(path)?.label ?? "SAGE";
+  const here = pageAt(path);
+  const near = PAGES.filter((p) => p.group === (here?.group ?? "NOW"));
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = tabs.current, on = row?.querySelector<HTMLElement>("[aria-current]");
+    if (row && on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, [path]);
   const faults = pulse?.lines.filter((l) => l.state === "down").length ?? 0;
   const state = failed ? "down" : pulse ? (faults ? "down" : pulse.state === "watch" ? "watch" : "ok") : "";
 
   return (
     <header className="fb">
-      <h2 className="fb-title">{title}</h2>
-      <button className="fb-find" onClick={() => { sound.tick(); open(true); }}>
-        <Search size={16} strokeWidth={1.75} aria-hidden /><span>Search or ask anything</span><kbd>⌘K</kbd>
+      <nav className="fb-tabs" ref={tabs} aria-label="Pages next to this one">
+        {near.map((p) => <Link key={p.href} href={p.href} aria-current={p === here ? "page" : undefined} onPointerEnter={() => sound.hover()}>{p.label}</Link>)}
+      </nav>
+      <button className="fb-find" onClick={() => { sound.tick(); open(true); }} aria-label="Search or ask anything">
+        <Search size={16} strokeWidth={1.6} aria-hidden /><span>Search or ask</span><kbd>⌘K</kbd>
       </button>
-      <div className="fb-quotes">
-        {(Array.isArray(quotes.data) ? quotes.data : []).slice(0, 4).map((q) => (
-          <Link key={q.symbol} href="/markets" className="fb-q">
-            <i>{q.symbol}</i>{q.price.toLocaleString("en-US", { maximumFractionDigits: q.price > 100 ? 0 : 2 })}
-            <span className={q.change24h >= 0 ? "up" : "dn"}>{q.change24h >= 0 ? "▲" : "▽"} {Math.abs(q.change24h).toFixed(1)}%</span>
-          </Link>
-        ))}
-      </div>
       <div className="fb-now">
         {weather.data && <span className="fb-temp">{Math.round(weather.data.temp)}°</span>}
         <Now />

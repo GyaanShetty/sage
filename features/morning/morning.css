@@ -1,19 +1,32 @@
-/* The morning, one source at a time. */
-.mbp { height: 100%; }
-.mbp-run { height: 8px; background: repeating-linear-gradient(90deg, var(--line-2) 0 4px, transparent 4px 7px); }
-.mbp-run i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--arc) 0 4px, transparent 4px 7px); transition: width .4s cubic-bezier(.2, .8, .2, 1); }
-.mbp-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; }
-.mbp-rail { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
-.mbp-rail button { display: flex; align-items: center; gap: 11px; min-height: 38px; padding: 0 12px; border: 1px solid transparent; background: none; color: var(--ink-3); font: 400 13px/1.2 var(--mono); text-align: left; cursor: pointer; }
-.mbp-rail svg { width: 15px; height: 15px; flex: none; }
-.mbp-rail button:hover { color: var(--ink); background: var(--arc-4); }
-.mbp-rail button[data-done] { color: var(--muted); } .mbp-rail button[data-done] svg { color: var(--arc); }
-.mbp-rail button[aria-current] { color: var(--ink); border-color: var(--arc-2); background: var(--arc-4); }
-.mbp-rail button:focus-visible { outline: 1px solid var(--arc); outline-offset: -2px; }
-.mbp-main { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.mbp-main .mb-body { flex: 1; min-height: 0; overflow-y: auto; }
-.mbp-main .mb-foot { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
-@media (max-width: 860px) {
-  .mbp { height: auto; } .mbp-cols { grid-template-columns: minmax(0, 1fr); } .mbp-main { overflow: visible; }
-  .mbp-rail { flex-direction: row; overflow-x: auto; margin: 0 -12px; padding: 0 12px; } .mbp-rail button { flex: none; min-height: 44px; }
-}
+/* The morning: nine things in order on one line, and the one you are on below it. */
+.mbp .k-scene-in { min-height: 340px; }
+.mbp-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; } .mbp-do { display: flex; flex-wrap: wrap; gap: 8px; }
+.mbp .mbp-do .act { background: var(--k-glass); color: #fff; } .mbp .mbp-do .act:hover { background: rgb(60 60 60 / .8); }
+.mbp-run { height: 3px; border-radius: 99px; background: rgb(255 255 255 / .2); overflow: hidden; } .mbp-run i { display: block; height: 100%; background: var(--arc); transition: width .8s var(--ease); }
+.mbp-main { animation: k-pop .45s var(--ease) both; }
+.mbp-h { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; } .mbp-main .mbp-h h2 { font: 300 28px/1.15 var(--mono) !important; letter-spacing: -.028em !important; } .mbp-h .act { margin-left: auto; }
+
+.mbp-news { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 16px; align-items: start; }
+.mbp-news article > button { width: 100%; display: grid; gap: 10px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; } .mbp-news article > button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.mbp-news button > span:last-child { display: grid; gap: 6px; } .mbp-news b { font: 500 14px/1.42 var(--mono); } .mbp-news button:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ink-4); } .mbp-news small { font-size: 12.5px; color: var(--muted); }
+.mbp-news .first { grid-column: span 2; grid-row: span 2; } .mbp-news .first b { font-weight: 300; font-size: 24px; line-height: 1.22; letter-spacing: -.02em; } .mbp-news .first > button { gap: 16px; }
+.mbp-news .bare { padding-top: 14px; border-top: 1px solid var(--line); }
+.mbp-news .sum { display: grid; gap: 10px; justify-items: start; margin-top: 12px; padding: 14px 16px; border-radius: var(--k-r-sm); background: var(--sunken); font: 400 13.5px/1.65 var(--mono); color: var(--ink-2); animation: k-pop .3s var(--ease) both; }
+
+.mbp .mb-lab { font: 500 14px/1.4 var(--mono); color: var(--ink); }
+.mbp .mb-digest { border: 0; border-radius: var(--k-r-sm); background: var(--sunken); padding: 16px 18px; margin-bottom: 20px; } .mbp .mb-digestgist { font-size: 15px; line-height: 1.6; color: var(--ink-2); max-width: 76ch; } .mbp .mb-theme { border: 0; border-radius: 99px; padding: 5px 12px; background: var(--panel-hi); color: var(--ink-2); font-size: 12.5px; } .mbp .mb-digestpick { font-size: 13.5px; color: var(--ink); } .mbp .mb-digestskip { font-size: 13px; font-style: normal; color: var(--muted); }
+.mbp .mb-mailsec h3 { display: flex; gap: 8px; margin-bottom: 8px; } .mbp .mb-mailsec h3 span { color: var(--muted); font-weight: 400; }
+.mbp .mb-list { gap: 0; background: none; border: 0; } .mbp .mb-item { padding: 12px 0; background: none; border-top: 1px solid var(--line); } .mbp .mb-item:hover .mb-title { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ink-4); } .mbp .mb-from { font-size: 13px; color: var(--ink-3); } .mbp .mb-snip { font-size: 13px; color: var(--muted); }
+.mbp .mb-lc { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; } .mbp .mb-lc > .mb-empty { grid-column: 1 / -1; } .mbp .mb-lccard { grid-row: span 2; align-self: stretch; } .mbp .mb-lc > .mb-heat { grid-column: 2; grid-row: 2; margin: 0; } .mbp .mb-stats { order: 1; }
+.mbp .mb-lccard { gap: 10px; padding: 22px; border: 0; border-radius: var(--k-r-sm); background: var(--sunken); } .mbp .mb-lctitle { font-size: 30px; letter-spacing: -.03em; line-height: 1.15; } .mbp .mb-diff { border: 0; border-radius: 99px; background: var(--panel-hi); color: var(--ink-2); font-size: 13px; padding: 4px 12px; } .mbp .mb-go { color: var(--ink-3); font-size: 13px; }
+.mbp .mb-lcsolve { justify-content: center; margin: 0; min-height: 44px; border: 0; border-radius: var(--k-pill); background: var(--ink); color: var(--deep); font: 500 14px/1 var(--mono); }
+.mbp .mb-stats { grid-column: 1 / -1; gap: 10px; border: 0; background: none; } .mbp .mb-stat { border-radius: var(--k-r-sm); background: var(--sunken); text-align: left; padding: 14px 18px; } .mbp .mb-stat b { font-size: 34px; letter-spacing: -.03em; } .mbp .mb-stat span { font-size: 13px; color: var(--muted); }
+.mbp .mb-heatcol span { width: 14px; height: 14px; flex-basis: 14px; border-radius: 4px; }
+.mbp .mb-vids { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mbp .mb-vid { border: 0; background: none; border-radius: 0; } .mbp :is(.mb-vidthumb, .mb-vidframe) { border-radius: var(--k-r-sm); overflow: hidden; } .mbp .mb-vidthumb img { filter: grayscale(1); transition: filter .3s; } .mbp .mb-vidthumb:hover img { filter: none; } .mbp .mb-vidplay svg { box-sizing: content-box; padding: 12px; border-radius: 99px; background: var(--k-glass); filter: none; } .mbp .mb-vidmeta { padding: 10px 0; } .mbp .mb-vidtitle { font-size: 14px; } .mbp .mb-vidch { font-size: 12.5px; color: var(--muted); }
+.mbp .mb-synsum { font-size: 22px; line-height: 1.5; letter-spacing: -.015em; max-width: 60ch; } .mbp .mb-synlist li { font-size: 14px; color: var(--ink-2); max-width: 76ch; } .mbp .mb-synlist li::before { border-radius: 50%; transform: none; background: var(--ink-4); } .mbp .mb-synhead { gap: 8px; }
+.mbp :is(.mb-synspeak, .mb-synact, .mb-synauto, .mb-synsave, .mb-synmkt) { border: 0; border-radius: var(--k-pill); padding: 9px 16px; background: var(--panel-hi); color: var(--ink); font-size: 13px; } .mbp :is(.mb-synspeak, .mb-synact, .mb-synauto, .mb-synsave, .mb-synmkt):hover:not(:disabled) { background: var(--line-2); } .mbp .mb-synspeak.on { background: var(--arc); color: #101010; } .mbp .mb-synact { border-radius: 18px; }
+.mbp .mb-dig { display: flex; gap: 8px; margin-top: 4px; } .mbp .mb-dig .fld { flex: 1; min-width: 0; }
+.mbp .mb-empty { padding: 30px 0; text-align: left; font-size: 14px; color: var(--ink-3); } .mbp .mb-empty a { color: var(--ink); }
+@media (max-width: 1100px) { .mbp-news { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .mbp .mb-lccard { grid-row: auto; } .mbp .mb-lc > .mb-heat { grid-column: auto; grid-row: auto; order: 2; } .mbp-news, .mbp .mb-lc, .mbp .mb-vids { grid-template-columns: minmax(0, 1fr); } .mbp-news .first { grid-column: auto; grid-row: auto; } .mbp-news article:not(.first):not(.bare) > button { grid-template-columns: 108px minmax(0, 1fr); align-items: start; } .mbp-news article:not(.first) .k-shot { aspect-ratio: 1.25; } .mbp-h { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .mbp-main, .mbp-news .sum { animation: none; } .mbp-run i { transition: none; } }

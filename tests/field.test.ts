@@ -10,17 +10,19 @@ import { LOOK_SCRIPT, readLook } from "@/lib/look";
 
 /* ── the look ────────────────────────────────────────────────────────────── */
 
-test("the terminal is the default, and the field look is one cookie away", () => {
-  assert.equal(readLook("a=1; sage-look=field; b=2"), "field");
-  assert.equal(readLook("sage-look=field"), "field");
-  assert.equal(readLook(""), "terminal");
-  assert.equal(readLook("sage-look=nonsense"), "terminal");
-  assert.equal(readLook("sage-look=fieldish"), "terminal");
-  assert.equal(readLook("not-sage-look=field"), "terminal");
+test("the picture look is the default, and the terminal is one cookie away", () => {
+  assert.equal(readLook("a=1; sage-ui=terminal; b=2"), "terminal");
+  assert.equal(readLook("sage-ui=terminal"), "terminal");
+  assert.equal(readLook(""), "field");
+  assert.equal(readLook("sage-ui=nonsense"), "field");
+  assert.equal(readLook("sage-ui=terminals"), "field");
+  assert.equal(readLook("not-sage-ui=terminal"), "field");
+  // The choice made under the old name was between two other looks.
+  assert.equal(readLook("sage-look=terminal"), "field");
 });
 
 test("the script that runs before paint agrees with the server about the look", () => {
-  for (const cookie of ["", "sage-look=terminal", "x=1; sage-look=terminal", "sage-look=field", "x=1; sage-look=field; y=2", "sage-look=fieldish", "not-sage-look=field"]) {
+  for (const cookie of ["", "sage-ui=terminal", "x=1; sage-ui=terminal", "sage-ui=field", "x=1; sage-ui=terminal; y=2", "sage-ui=terminals", "not-sage-ui=terminal"]) {
     let set = "";
     const document = { cookie, documentElement: { setAttribute: (_: string, v: string) => { set = v; } } };
     new Function("document", LOOK_SCRIPT)(document);

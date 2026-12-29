@@ -40,6 +40,7 @@ const STOP = new Set([
   "monday","tuesday","wednesday","thursday","friday","saturday","sunday",
   "january","february","march","april","may","june","july","august","september","october","november","december",
   "india","indian","us","u.s.","uk","exclusive","opinion","analysis","watch","read","here","amid","over",
+  "check","govt","government","full","list","set","gets","get","may","top","big","why","all","now","day","year","week","today","tomorrow","crore","lakh","rs","ceo","ipo","ai","stock","stocks","market","markets","price","prices","share","shares","record",
 ]);
 
 /** Capitalised runs of one to three words — names, places, companies, tickers. */

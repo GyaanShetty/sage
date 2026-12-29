@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { runCode, LANGUAGES, type LangKey } from "@/infrastructure/exec/piston";
+import { runCode, LANGUAGES, type LangKey } from "@/infrastructure/exec/runner";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;

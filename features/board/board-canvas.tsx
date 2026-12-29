@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   MousePointer2, Hand, StickyNote, Type, Square, Circle, Frame, Pen, Eraser,
   ArrowRight, Search, Undo2, Redo2, Maximize2, Download, Grid3x3, Trash2, Copy,
-  Layers, X,
+  BringToFront, SendToBack, X, ImagePlus, FileText, Minus, Plus,
+  AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
+  AlignHorizontalSpaceAround, AlignVerticalSpaceAround,
 } from "lucide-react";
 import {
   type BoardDoc, type BoardNode, type Edge, type Tone, type Align, type Rect,
@@ -124,6 +126,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [note, setNote] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
+  const pickRef = useRef<HTMLInputElement>(null);
 
   const hostRef = useRef<HTMLDivElement>(null);
   const hist = useRef<History>(emptyHistory());
@@ -681,8 +684,14 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
     const host = hostRef.current;
     const r = contentBounds(docRef.current);
     if (!host || !r) { setView({ x: 0, y: 0, k: 1 }); return; }
-    setView(fitView(r, host.clientWidth, host.clientHeight));
+    // Beside the tools and above the bar, not underneath them.
+    const phone = host.clientWidth < 720, left = phone ? 0 : 84, under = phone ? 120 : 70;
+    const v = fitView(r, host.clientWidth - left, host.clientHeight - under);
+    setView({ ...v, x: v.x + left });
   }, []);
+
+  // A board opens with everything on it in sight.
+  useEffect(() => { zoomToFit(); }, [zoomToFit]);
 
   /** Order matters on a canvas: a note under a shape is a note you cannot read. */
   const restack = useCallback((dir: "front" | "back") => {
@@ -803,10 +812,12 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setDropping(false);
-    const files = Array.from(e.dataTransfer.files);
-    if (!files.length) return;
-    const p = toBoard(e);
+    await attach(Array.from(e.dataTransfer.files), toBoard(e));
+  };
 
+  /** Dropped or picked, it lands the same way. */
+  const attach = async (files: File[], p: { x: number; y: number }) => {
+    if (!files.length) return;
     for (const [i, file] of files.entries()) {
       const fd = new FormData();
       fd.append("file", file);
@@ -843,6 +854,14 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
   /* ── render ───────────────────────────────────────────────────────────── */
 
   const byId = useMemo(() => new Map(doc.nodes.map((n) => [n.id, n])), [doc.nodes]);
+
+  /** In or out about the middle of what is on screen. */
+  const zoomBy = (by: number) => {
+    const host = hostRef.current;
+    if (!host) return;
+    const cx = host.clientWidth / 2, cy = host.clientHeight / 2;
+    setView((v) => { const k = Math.min(MAX_K, Math.max(MIN_K, v.k * by)), f = k / v.k; return { k, x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f }; });
+  };
 
   /** Both ends of an edge, resolved to points on the boxes they connect. */
   const edgeGeom = (e: Edge) => {
@@ -1073,6 +1092,12 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
             <Icon className="size-[15px]" strokeWidth={1.6} />
           </button>
         ))}
+        <button data-group="start" title="Add a picture or a file" aria-label="Add a picture or a file" onClick={() => pickRef.current?.click()}><ImagePlus className="size-[15px]" strokeWidth={1.6} /></button>
+        <input ref={pickRef} type="file" multiple hidden onChange={(e) => {
+          const host = hostRef.current, files = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          if (host) void attach(files, { x: (host.clientWidth / 2 - view.x) / view.k - 130, y: (host.clientHeight / 2 - view.y) / view.k - 100 });
+        }} />
       </div>
 
       <div className="bd-tones" onPointerDown={(e) => e.stopPropagation()}>
@@ -1089,16 +1114,16 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
       */}
       {sel.length > 1 && (
         <div className="bd-arr" onPointerDown={(e) => e.stopPropagation()}>
-          <span className="bd-arr-n">{sel.length} SELECTED</span>
+          <span className="bd-arr-n">{sel.length} selected</span>
           {([
-            ["left", "⇤", "Align left"], ["hcentre", "⇹", "Align centres"], ["right", "⇥", "Align right"],
-            ["top", "⤒", "Align top"], ["vmiddle", "⇳", "Align middles"], ["bottom", "⤓", "Align bottom"],
-            ["dist-x", "⇼", "Space evenly across"], ["dist-y", "⇵", "Space evenly down"],
-          ] as [Align | "dist-x" | "dist-y", string, string][]).map(([how, glyph, label]) => (
-            <button key={how} title={label} aria-label={label} onClick={() => arrange(how)}>{glyph}</button>
+            ["left", AlignStartVertical, "Align left"], ["hcentre", AlignCenterVertical, "Align centres"], ["right", AlignEndVertical, "Align right"],
+            ["top", AlignStartHorizontal, "Align top"], ["vmiddle", AlignCenterHorizontal, "Align middles"], ["bottom", AlignEndHorizontal, "Align bottom"],
+            ["dist-x", AlignHorizontalSpaceAround, "Space evenly across"], ["dist-y", AlignVerticalSpaceAround, "Space evenly down"],
+          ] as [Align | "dist-x" | "dist-y", typeof X, string][]).map(([how, Icon, label]) => (
+            <button key={how} title={label} aria-label={label} onClick={() => arrange(how)}><Icon className="size-3.5" /></button>
           ))}
-          <button title="Bring to front" aria-label="Bring to front" onClick={() => restack("front")}><Layers className="size-3.5" /></button>
-          <button title="Send to back" aria-label="Send to back" onClick={() => restack("back")}><Layers className="size-3.5 rotate-180" /></button>
+          <button title="Bring to front" aria-label="Bring to front" onClick={() => restack("front")}><BringToFront className="size-3.5" /></button>
+          <button title="Send to back" aria-label="Send to back" onClick={() => restack("back")}><SendToBack className="size-3.5" /></button>
           <button title="Duplicate" aria-label="Duplicate" onClick={() => { copy(); paste(); }}><Copy className="size-3.5" /></button>
           <button title="Delete" aria-label="Delete selection" onClick={() => removeSelection()}><Trash2 className="size-3.5" /></button>
         </div>
@@ -1197,9 +1222,10 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
 
       <div className="bd-hud" onPointerDown={(e) => e.stopPropagation()}>
         <button onClick={rename} title="Rename this board" className="bd-title">{doc.title}</button>
-        <span><b>{doc.nodes.length}</b> nodes</span>
-        <span><b>{doc.strokes.length}</b> strokes</span>
-        <button onClick={() => setView({ x: 0, y: 0, k: 1 })} title="Reset zoom (⌘0)">{Math.round(view.k * 100)}%</button>
+        <span className="cnt">{doc.nodes.length} thing{doc.nodes.length === 1 ? "" : "s"}{doc.strokes.length ? `, ${doc.strokes.length} drawn` : ""}</span>
+        <button onClick={() => zoomBy(1 / 1.25)} title="Smaller" aria-label="Zoom out"><Minus className="size-3" /></button>
+        <button onClick={() => setView({ x: 0, y: 0, k: 1 })} title="Reset zoom (⌘0)" className="pc">{Math.round(view.k * 100)}%</button>
+        <button onClick={() => zoomBy(1.25)} title="Bigger" aria-label="Zoom in"><Plus className="size-3" /></button>
         <button onClick={zoomToFit} title="Fit everything on screen (⌘1)" aria-label="Zoom to fit"><Maximize2 className="size-3" /></button>
         <button onClick={() => setFindOpen(true)} title="Find on this board (⌘F)" aria-label="Find"><Search className="size-3" /></button>
         <button onClick={() => undo()} title="Undo (⌘Z)" aria-label="Undo"><Undo2 className="size-3" /></button>
@@ -1216,7 +1242,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
         <div className="bd-hud bd-note"
           onPointerDown={(e) => e.stopPropagation()}>
           {note}
-          <button onClick={() => setNote(null)}>✕</button>
+          <button onClick={() => setNote(null)} aria-label="Dismiss"><X className="size-3" /></button>
         </div>
       )}
 
@@ -1226,10 +1252,9 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
         <div className="bd-hint">
           <h2>{doc.title}</h2>
           <p>
-            Pick a tool on the left, or press <kbd>N</kbd> for a note,{" "}
-            <kbd>P</kbd> to draw, <kbd>F</kbd> for a frame.<br />
-            Drop a file anywhere. Drag from a note&rsquo;s edge to connect it.<br />
-            <kbd>Space</kbd>-free panning with two fingers or <kbd>alt</kbd>-drag.
+            <kbd>N</kbd> puts down a note, <kbd>P</kbd> draws, <kbd>F</kbd> frames a region.<br />
+            Drop a picture or a file anywhere. Drag from the edge of a note to join it to another.<br />
+            Two fingers move the sheet, and so does <kbd>alt</kbd> with a drag.
           </p>
         </div>
       )}
@@ -1295,6 +1320,7 @@ function NodeView({
    * feel like one tool with a bug.
    */
   const bareText = n.kind === "text";
+  const Icon = ({ sticky: StickyNote, text: Type, rect: Square, ellipse: Circle, frame: Frame, image: ImagePlus, file: FileText, live: FileText } as const)[n.kind];
 
   return (
     <div
@@ -1309,6 +1335,7 @@ function NodeView({
         <header className="bd-n-hd" onPointerDown={(e) => { e.stopPropagation(); onSelect(e.shiftKey || e.metaKey); onDragStart(e); }}>
           {/* A frame's title is its header. A caption floating in the middle
               of an empty region reads as a note someone left there. */}
+          <i className="bd-ic" aria-hidden><Icon /></i>
           <span>{n.kind === "frame" ? (n.text || "Frame") : label}</span>
           <button title="Delete" aria-label="Delete node"
             onPointerDown={(e) => e.stopPropagation()} onClick={onRemove}><X className="size-3" /></button>

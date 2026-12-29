@@ -103,6 +103,8 @@ export function flattenStatement(html: string): string {
   return (html ?? "")
     .replace(/<sup>(\d+)<\/sup>/g, "^$1")      // 10<sup>4</sup> reads as 10^4
     .replace(/<sub>([^<]*)<\/sub>/g, "_$1")    // nums<sub>i</sub> reads as nums_i
+    // A table reads across: one line a row, its cells side by side.
+    .replace(/<table[\s\S]*?<\/table>/gi, (t) => "\n" + t.replace(/\s*\n\s*/g, " ").replace(/<\/t[dh]>\s*(?=<t[dh])/gi, " | ").replace(/<\/tr>/gi, "<br>").replace(/> +</g, "><") + "\n")
     .replace(/<\/(p|div|li|pre)>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, "")
@@ -111,6 +113,8 @@ export function flattenStatement(html: string): string {
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&ne;/g, "!=").replace(/&times;/g, "x").replace(/&minus;/g, "-")
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'")
+    .replace(/&rarr;/g, "->").replace(/&larr;/g, "<-").replace(/&mdash;/g, "-").replace(/&ndash;/g, "-").replace(/&hellip;/g, "...")
+    .replace(/&[lr]squo;/g, "'").replace(/&[lr]dquo;/g, '"').replace(/&lfloor;/g, "floor(").replace(/&rfloor;/g, ")").replace(/&pi;/g, "pi").replace(/&infin;/g, "infinity")
     // Numeric entities, whatever they happen to be.
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
     // Last: decoding &amp; earlier would corrupt every entity written &amp;lt;

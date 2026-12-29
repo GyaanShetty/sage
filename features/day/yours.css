@@ -1,0 +1,30 @@
+/* His own things, joined. The tiles share walls; packYours leaves no hole. */
+.yr { background: var(--line-2); box-shadow: 0 0 0 1px var(--line-2); display: grid; gap: 1px; }
+html[data-look="field"] .yr { background: var(--f-seam); box-shadow: 0 0 0 1px var(--f-seam); }
+.yr-top, .yr-off { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 16px 24px; background: var(--panel); }
+.yr .yr-top h2 { margin: 0; font: 300 26px/1.1 var(--mono); } .yr-top > .act { margin-left: auto; }
+html[data-look="field"] main.hud-grid .yr .yr-top h2 { font-weight: 300; letter-spacing: -.025em !important; }
+.yr-g { display: grid; grid-auto-rows: minmax(252px, auto); gap: 1px; }
+.yr-g > section { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px 24px 22px; background: var(--panel); transition: background .2s; }
+.yr-g > section:hover { background: color-mix(in srgb, var(--panel), #fff 1.8%); }
+.yr-g > section > header { display: flex; align-items: center; justify-content: space-between; min-height: 24px; } .yr h3 { margin: 0; font: 500 14px/1.4 var(--mono); color: var(--ink); }
+.yr-g header > a { display: grid; place-items: center; width: 28px; height: 28px; margin-right: -6px; color: var(--muted); } .yr-g header > a:hover { color: var(--ink); } .yr-g header svg { width: 16px; height: 16px; }
+.yr-ed { display: flex; } .yr-ed button { display: grid; place-items: center; width: 30px; height: 28px; border: 0; border-radius: var(--k-r-sm, 0); background: none; color: var(--ink-2); cursor: pointer; } .yr-ed button:hover { color: var(--ink); background: var(--panel-hi); } .yr-ed [aria-pressed="true"] { color: var(--arc); }
+.yr.edit .yr-in { opacity: .45; pointer-events: none; }
+.yr-in { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; font: 400 13.5px/1.45 var(--mono); }
+.yr-in .k-big { font-size: 40px; } .yr-in p { margin: 0; } .yr-in > .k-bar { margin: 4px 0; } .yr-none a { color: var(--ink); text-underline-offset: 3px; }
+.yr-in ul { list-style: none; margin: auto 0 0; padding: 0; } .yr-in > ul:first-child, .yr-in > form + ul { margin-top: 0; }
+.yr-in li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 37px; padding: 6px 0; } .yr-in li + li { border-top: 1px solid var(--line); }
+.yr-in li > :is(span, a) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); text-decoration: none; } .yr-in li > a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.yr-in li > b { flex: none; font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; } .yr-in li small { flex: none; font-size: 12.5px; color: var(--muted); } .yr-in li span > small { margin-left: 8px; } .yr-in .hot { color: var(--arc); } .yr-in li .dn { color: var(--down); }
+.yr-hb li { justify-content: flex-start; } .yr-hb li > span { flex: 1; } .yr-hb i { display: flex; gap: 3px; } .yr-hb u { width: 7px; height: 7px; border-radius: 50%; background: var(--panel-hi); } .yr-hb u.on { background: var(--ink-2); }
+.yr-tick { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1.5px solid var(--ink-4); border-radius: 50%; background: none; color: transparent; cursor: pointer; transition: background .16s, transform .16s; } .yr-tick:hover { border-color: var(--ink); } .yr-tick:active { transform: scale(.88); } .yr-tick svg { width: 13px; height: 13px; stroke-width: 3; } .yr-tick[aria-pressed="true"] { background: var(--arc); border-color: var(--arc); color: var(--deep); }
+.yr-do li { min-height: 44px; } .yr-do li > span { display: grid; } .yr-do li span > small { margin: 0; } .yr .yr-do .act { height: 30px; padding: 0 13px; font-size: 12.5px; }
+.yr-bars li { flex-wrap: wrap; gap: 2px 12px; padding: 7px 0; } .yr-bars .k-bar { flex: 1 0 100%; }
+.yr-add { display: flex; gap: 6px; } .yr-add .fld { flex: 1; min-width: 0; }
+.yr-ml li { padding: 0; } .yr-ml a { display: grid; width: 100%; padding: 7px 0; } .yr-ml b { font-weight: 500; } .yr-ml :is(b, span) { overflow: hidden; text-overflow: ellipsis; } .yr-ml a span { color: var(--ink-2); }
+.yr-bd { display: grid; gap: 8px; color: var(--ink); text-decoration: none; } .yr-bd .bd-thumb { width: 100%; height: 108px; border-radius: var(--k-r-sm, 0); background: var(--sunken); padding: 10px; }
+.yr-bd .bx { fill: var(--panel-hi); stroke: var(--ink-4); } .yr-bd .fr { fill: none; stroke: var(--ink-4); } .yr-bd :is(.ln, .ink) { fill: none; stroke: var(--ink-3); }
+.yr-heat { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin: 6px 0; } .yr-heat i { aspect-ratio: 1; max-height: 14px; border-radius: 3px; background: var(--panel-hi); } .yr-heat .on { background: var(--arc); }
+@media (max-width: 640px) { .yr-top, .yr-off { padding: 14px 18px; } .yr-g { grid-auto-rows: auto; } .yr-g > section { padding: 18px; } .yr-tick { width: 26px; height: 26px; } .yr .yr-do .act { height: 40px; } .yr-ed button { width: 42px; height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .yr-g > section, .yr-tick { transition: none; } }

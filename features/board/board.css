@@ -644,7 +644,6 @@ g:hover > .bd-edge { stroke-width: 2.5; }
 
 /* Round tools that float, a dotted sheet, and notes that are cards. */
 html[data-look="field"] .bd { background: var(--sunken); }
-html[data-look="field"] .bd:not(.bd-embed) { border-radius: var(--r); margin: 0 16px 16px 4px; width: auto; }
 html[data-look="field"] .bd-grid { opacity: 1; background-image: radial-gradient(circle at 1px 1px, var(--line-2) 1px, transparent 1.4px); }
 html[data-look="field"] .bd-n { border-radius: 14px; border-color: transparent; box-shadow: 0 1px 0 rgb(255 255 255 / .05) inset, 0 14px 34px -18px rgb(0 0 0 / .9); font-size: 14px; line-height: 1.5; }
 html[data-look="field"] .bd-n:is(.k-rect, .k-ellipse) { border: 1.5px solid var(--ink-3); box-shadow: none; } html[data-look="field"] .bd-n.k-ellipse { border-radius: 50%; }

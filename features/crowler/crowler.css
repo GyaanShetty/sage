@@ -99,3 +99,4 @@ html[data-look="field"] .cw :is(.cw-ret, .cw-co) { border-color: transparent; } 
 html[data-look="field"] .cw-find ul { border-color: transparent; border-radius: 14px; background: var(--panel-hi); } html[data-look="field"] .cw-find .fld { border-radius: 99px; }
 html[data-look="field"] .cw-px b { font-size: 34px; letter-spacing: -.03em; } html[data-look="field"] .cw-co h2 { font-size: 22px; font-weight: 500; }
 html[data-look="field"] .cw-mix div { border-radius: 10px; }
+.cw-at { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .cw-at label { flex: 1 0 100%; font: 400 13px/1.4 var(--mono); color: var(--ink-2); } .cw-at > div { display: flex; flex: 1 0 100%; gap: 8px; } .cw-at .fld { flex: 1; min-width: 0; } .cw-at .k-err { flex: 1 0 100%; }

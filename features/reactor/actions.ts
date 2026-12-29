@@ -1,6 +1,6 @@
 import {
   Activity, AlarmClock, Boxes, Bug, CalendarClock, CalendarRange, CheckSquare, Crosshair, Feather, Flame, GraduationCap, Hand, IdCard, Keyboard, Layers, LogOut, Mic, Moon, MoonStar, NotebookPen, Palette, Radar, Receipt, Scan,
-  Sparkles, Split, Sunrise, Tag, Vault, Volume2, type LucideIcon,
+  Sparkles, Split, Sunrise, Tag, Vault, Volume2, type LucideIcon, Timer
 } from "lucide-react";
 import { toggleLock } from "@/components/target-lock";
 import { nextSuit, SUITS } from "@/lib/suit";
@@ -15,6 +15,8 @@ export const VERBS: { word: string; label: string; example: string; icon: Lucide
   { word: "note ", label: "Note", example: "note the thing you just thought of", icon: NotebookPen },
   { word: "spent ", label: "Spent", example: "spent 250 on coffee", icon: Receipt },
   { word: "done ", label: "Done", example: "done gym", icon: Flame },
+  { word: "focus ", label: "Focus", example: "focus 50 on dbms", icon: Timer },
+  { word: "slept ", label: "Slept", example: "slept 7h 30, or 500 ml water, or 8000 steps", icon: Moon },
   { word: "ask ", label: "Ask", example: "ask what the plan is for monday", icon: Sparkles },
   { word: "about ", label: "About", example: "about priya, or a company, or an exam", icon: IdCard },
   { word: "what if ", label: "What if", example: "what if I take the internship in june", icon: Split },

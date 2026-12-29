@@ -14,6 +14,8 @@ export interface PageRef { href: string; label: string; hint?: string; group?: s
 /** Something SAGE works out and shows, rather than does. */
 export type Reading = "about" | "if" | "split" | "teach" | "next" | "off" | "week" | "night" | "worth" | "dates" | "products";
 
+export type Measure = "waterMl" | "sleepHours" | "weightKg" | "steps";
+
 export type Command =
   | { kind: "page"; href: string }
   | { kind: "task"; title: string; at: string | null }
@@ -23,6 +25,9 @@ export type Command =
   | { kind: "read"; what: Reading; text: string }
   | { kind: "spend"; amount: number; merchant: string; category?: string }
   | { kind: "habit"; name: string }
+  /** A figure for today's body. Water adds up, the rest replace. */
+  | { kind: "measure"; what: Measure; value: number }
+  | { kind: "focus"; minutes: number; on: string }
   /** Someone was spoken to today. */
   | { kind: "touch"; name: string }
   /** A product and what happened to it. The name is matched by whoever has the list. */
@@ -139,6 +144,25 @@ const READ_ALONE: [Reading, RegExp][] = [
   ["products", /^(?:how are my products(?: doing)?|my products|products? report|is everything up|what(?:['’]?s| is) down)\??$/i],
 ];
 
+/** "500 ml water", "slept 7h 30", "weigh 71.2 kg", "8,000 steps". */
+export function readMeasure(text: string): { what: Measure; value: number } | null {
+  const t = text.trim().toLowerCase().replace(/(\d),(?=\d{2,3}\b)/g, "$1");
+  const ok = (what: Measure, value: number, from: number, to: number) => (value >= from && value <= to ? { what, value } : null);
+  const wet = /\b(water|drank)\b/.test(t);
+  let m = t.match(/^(?:i\s+)?(?:(?:drank|had|water)[:\s]+)?(\d+(?:\.\d+)?|an?|half an?)\s*(ml|l|lit(?:re|er)s?|glass(?:es)?|cups?)(?:\s+(?:of\s+)?water)?$/);
+  if (m && (wet || /^(ml|l|lit)/.test(m[2]))) {
+    const n = /^half/.test(m[1]) ? 0.5 : /^an?$/.test(m[1]) ? 1 : Number(m[1]);
+    return ok("waterMl", Math.round(n * (m[2] === "ml" ? 1 : m[2][0] === "l" ? 1000 : 250)), 10, 6000);
+  }
+  m = t.match(/^(?:i\s+)?(?:slept|sleep)[:\s]+(?:for\s+)?(\d+(?:\.\d+)?)(?:\s*(?:h(?:ours?|rs?)?|:)\s*(?:and\s+)?(\d{1,2})?\s*(?:m(?:in(?:ute)?s?)?)?)?$/) ?? t.match(/^(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?(?:\s*(\d{1,2})\s*m(?:in(?:ute)?s?)?)?\s+(?:of\s+)?sleep$/);
+  if (m) return ok("sleepHours", Math.round((Number(m[1]) + Number(m[2] ?? 0) / 60) * 100) / 100, 0.5, 20);
+  m = t.match(/^(?:i\s+)?weigh(?:ed|t)?[:\s]+(?:is\s+)?(\d+(?:\.\d+)?)\s*(kgs?|kilos?|lbs?|pounds?)?$/);
+  if (m) return ok("weightKg", Math.round(Number(m[1]) * (/^(lb|po)/.test(m[2] ?? "") ? 0.45359 : 1) * 10) / 10, 25, 350);
+  m = t.match(/^(?:i\s+)?(?:(?:walked|did)\s+)?(\d+(?:\.\d+)?)\s*(k)?\s*steps$/) ?? t.match(/^steps[:\s]+(\d+(?:\.\d+)?)\s*(k)?$/);
+  if (m) return ok("steps", Math.round(Number(m[1]) * (m[2] ? 1000 : 1)), 1, 150_000);
+  return null;
+}
+
 /**
  * Read a line that starts with a verb. Null when it is only a search, which is
  * most of what gets typed.
@@ -189,6 +213,14 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
     const merchant = m[2].replace(/#[\w-]+/, "").trim();
     if (amount > 0) return { kind: "spend", amount, merchant: capital(merchant || "Cash"), ...(tag ? { category: tag[1].toLowerCase() } : {}) };
   }
+
+  const measured = readMeasure(text);
+  if (measured) return { kind: "measure", ...measured };
+
+  m = text.match(/^(?:focus|pomodoro)\s+(?:for\s+)?(\d{1,3})\s*(?:m|mins?|minutes?)?(?:\s+(?:on\s+)?(.+))?$/i);
+  if (m && Number(m[1]) >= 1 && Number(m[1]) <= 240) return { kind: "focus", minutes: Number(m[1]), on: (m[2] ?? "").trim() };
+  m = text.match(/^focus\s+on\s+(.+)$/i);
+  if (m) return { kind: "focus", minutes: 25, on: m[1].trim() };
 
   m = text.match(/^(sold|restock(?:ed)?|returned|counted)[:\s]+(?:(\d{1,6})\s*(?:x\s+)?)?(.+?)(?:\s+(at|for)\s+(?:₹|rs\.?\s*)?([\d,]+(?:\.\d+)?))?$/i);
   if (m) {

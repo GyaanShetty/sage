@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Pause, Play, Plus, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import type { Overview } from "@/core/crowler";
@@ -13,6 +13,8 @@ import { useFeed } from "@/lib/feed";
 import { notifyDataChanged } from "@/lib/live";
 import { sound } from "@/lib/sound";
 import { VERSES } from "@/lib/verses";
+import { useLeft } from "@/features/focus/focus-bits";
+import { sayLeft, useFocus } from "@/features/focus/use-focus";
 import { lastDays, useHabits } from "@/features/habits/use-habits";
 import { Area, ago, Blank, inr } from "./bits";
 import { Sky } from "./sky";
@@ -135,59 +137,25 @@ function Stocks({ size }: TileProps) {
 }
 
 interface Subject { id: string; name: string }
-const FOCUS = "sage-focus";
 function Focus() {
   const subjects = useFeed<{ subjects: Subject[] }>("/api/study", { everyMs: 10 * 60_000, scopes: ["study"] });
-  const [mins, setMins] = useState(25);
-  const [subject, setSubject] = useState("");
-  const [ends, setEnds] = useState<number | null>(null);
-  const [now, setNow] = useState(0);
-  const [said, setSaid] = useState("");
-  const list = subjects.data?.subjects ?? [];
-
-  // Survives a reload: a timer that a refresh kills is not a timer.
-  useEffect(() => {
-    try {
-      const s = JSON.parse(localStorage.getItem(FOCUS) ?? "null") as { ends: number; mins: number; subject: string } | null;
-      if (s?.ends) { setEnds(s.ends); setMins(s.mins); setSubject(s.subject); setNow(Date.now()); }
-    } catch { /* nothing running */ }
-  }, []);
-  const stop = () => { setEnds(null); try { localStorage.removeItem(FOCUS); } catch { /* private window */ } };
-  useEffect(() => {
-    if (!ends) return;
-    const tick = () => {
-      setNow(Date.now());
-      if (Date.now() < ends) return;
-      stop(); sound.chime();
-      if (!subject) { setSaid(`${mins} minutes done.`); return; }
-      void post("/api/study", { action: "session", subjectId: subject, session: { minutes: mins } })
-        .then((r) => { setSaid(r?.ok ? `${mins} minutes logged.` : `${mins} minutes done, but not logged.`); if (r?.ok) notifyDataChanged("study"); });
-    };
-    tick();
-    const id = setInterval(tick, 500);
-    return () => clearInterval(id);
-  }, [ends, mins, subject]);
-
-  const left = ends ? Math.max(0, ends - now) : mins * 60_000;
-  const m = Math.floor(left / 60_000), s = Math.floor((left % 60_000) / 1000);
-  const start = () => {
-    const e = Date.now() + mins * 60_000;
-    setEnds(e); setNow(Date.now()); setSaid(""); sound.tick();
-    try { localStorage.setItem(FOCUS, JSON.stringify({ ends: e, mins, subject })); } catch { /* runs until reload */ }
-  };
+  const [mins, setMins] = useState(25), [subject, setSubject] = useState("");
+  const { run, said } = useFocus(), ms = useLeft();
+  const list = subjects.data?.subjects ?? [], left = run ? ms : mins * 60_000;
+  const go = () => (run ? useFocus.getState().stop() : useFocus.getState().start(mins, subject, list.find((x) => x.id === subject)?.name));
   return (
     <div className="fc">
-      <div className="fc-bar" style={{ transform: `scaleX(${ends ? 1 - left / (mins * 60_000) : 0})` }} aria-hidden />
-      <b className="fig" role="timer">{String(m).padStart(2, "0")}:{String(s).padStart(2, "0")}</b>
-      {said ? <span className="fc-said" role="status">{said}</span> : !ends && (
+      <div className="fc-bar" style={{ transform: `scaleX(${run ? 1 - left / (run.mins * 60_000) : 0})` }} aria-hidden />
+      <b className="fig" role="timer">{sayLeft(left)}</b>
+      {said ? <span className="fc-said" role="status">{said}</span> : !run && (
         <div className="fc-set">
           {[25, 50, 90].map((n) => <button key={n} aria-pressed={mins === n} onClick={() => setMins(n)}>{n}</button>)}
         </div>
       )}
       <div className="fc-go">
-        <button onClick={() => (ends ? stop() : start())}>{ends ? <><RotateCcw size={15} aria-hidden />Stop</> : <><Play size={15} aria-hidden />Start</>}</button>
+        <button onClick={go}>{run ? <><RotateCcw size={15} aria-hidden />Stop</> : <><Play size={15} aria-hidden />Start</>}</button>
         {list.length > 0 && (
-          <select value={subject} onChange={(e) => setSubject(e.target.value)} disabled={!!ends} aria-label="Log it to">
+          <select value={run?.subject ?? subject} onChange={(e) => setSubject(e.target.value)} disabled={!!run} aria-label="Log it to">
             <option value="">Not logged</option>{list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         )}
@@ -197,7 +165,7 @@ function Focus() {
 }
 
 function Money() {
-  const f = useFeed<{ plan: unknown; status: { totalBudget: number; totalSpent: number; leftToSpend: number } | null }>("/api/budget", { everyMs: 5 * 60_000, scopes: ["finance"] });
+  const f = useFeed<{ plan: unknown; status: { totalBudget: number; totalSpent: number; leftToSpend: number } | null }>("/api/budget", { everyMs: 5 * 60_000, scopes: ["finance", "expenses"] });
   const s = f.data?.status;
   if (!f.data) return <Blank>{f.loading ? "Adding it up" : "Spending could not be read."}</Blank>;
   if (!s) return <Blank act={<Link href="/budget">Set a budget</Link>}>No budget for this month.</Blank>;

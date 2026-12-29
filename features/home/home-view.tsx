@@ -44,7 +44,7 @@ export function HomeView() {
   const still = useReducedMotion();
   const [round, setRound] = useState(0);
   const home = useFeed<Home>(`/api/home?r=${round}`, { everyMs: 60_000, scopes: ["tasks", "memory"] });
-  const map = useFeed<Ontology>("/api/ontology", { everyMs: 5 * 60_000, scopes: ["tasks", "memory", "habits", "finance"] });
+  const map = useFeed<Ontology>("/api/ontology", { everyMs: 5 * 60_000, scopes: ["tasks", "memory", "habits", "finance", "expenses"] });
   const next = useFeed<{ sitrep: { nextEventAt: string | null; nextEventTitle: string | null } }>("/api/sitrep/live", { everyMs: 60_000 });
   const { pulse } = usePulse(1200);
   const [lens, setLensRaw] = useState<Lens>("web");

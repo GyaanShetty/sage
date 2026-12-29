@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import { db, DEFAULT_USER_ID, ensureDefaultUser } from "@/infrastructure/db/supabase";
 import { journalDay } from "@/lib/config";
 
+/** The last few written in, newest first. */
+export async function GET() {
+  const { data, error } = await db.from("Note").select("id, title, kind, updatedAt").eq("userId", DEFAULT_USER_ID).order("updatedAt", { ascending: false }).limit(8);
+  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 503 });
+  return NextResponse.json({ ok: true, data: data ?? [] }, { headers: { "cache-control": "no-store" } });
+}
+
 /** Create a note. Pass { journal: true } to get-or-create today's journal entry. */
 export async function POST(req: Request) {
   await ensureDefaultUser();

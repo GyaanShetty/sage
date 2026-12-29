@@ -107,6 +107,32 @@ export function nameLift(said: string, known: string[] = []): string {
   return (t[0].toUpperCase() + t.slice(1)).slice(0, 60);
 }
 
+/** Whether a name is a lift at all, and not "eggs". */
+export const isLift = (said: string, known: string[] = []): boolean => {
+  const w = words(said), n = nameLift(said, known);
+  return !!w && (known.includes(n) || SHORT.some(([re, name]) => re.test(w) || words(name) === w) || musclesOf(said).main.length > 0);
+};
+
+/** Every plate there is in most gyms, heaviest first. */
+export const PLATES_KG = [25, 20, 15, 10, 5, 2.5, 1.25];
+/** What goes on each side of the bar. `over` is what the plates can't make up, both sides together. */
+export function platesFor(kg: number, bar = 20): { each: number[]; over: number } | null {
+  if (!(kg >= bar) || kg > 600) return null;
+  const each: number[] = [];
+  let side = (kg - bar) / 2;
+  for (const p of PLATES_KG) while (side >= p - 1e-9) { each.push(p); side -= p; }
+  return { each, over: Math.round(side * 200) / 100 };
+}
+
+/** The last time this was trained, set for set, to be done again today. */
+export function repeatOf(sessions: Session[], today: string, now = Date.now()): { title: string; day: string; log: SetLog[] } | null {
+  const last = [...sessions].filter((s) => s.day < today && s.exercises.length).sort((a, b) => b.day.localeCompare(a.day))[0];
+  if (!last) return null;
+  const sets = last.log?.length ? last.log.map((s) => ({ lift: s.lift, kg: s.kg, reps: s.reps }))
+    : last.exercises.flatMap((e) => Array.from({ length: e.sets }, () => ({ lift: e.name, kg: e.topSetKg ?? 0, reps: 8 })));
+  return { title: last.title, day: last.day, log: sets.slice(0, 80).map((s, i) => ({ ...s, at: new Date(now + i).toISOString() })) };
+}
+
 /**
  * "bench 80 x 5", "squat 100kg 5 reps", "3x8 @ 60", "pull ups 12".
  * With no name it is another set of the last thing. Null when it isn't a set.

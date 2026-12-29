@@ -143,11 +143,20 @@ export async function listDays(days = 30): Promise<DayMetrics[]> {
 }
 
 /** Record a metric report (manual entry or backfill). */
-export async function addReport(payload: Record<string, unknown>): Promise<void> {
-  await db.from("Event").insert({
-    id: crypto.randomUUID(), userId: DEFAULT_USER_ID, type: REPORT,
+export async function addReport(payload: Record<string, unknown>): Promise<string> {
+  const id = crypto.randomUUID();
+  const { error } = await db.from("Event").insert({
+    id, userId: DEFAULT_USER_ID, type: REPORT,
     payload: { ...payload, day: payload.day ?? today() },
   });
+  if (error) throw new Error(error.message);
+  return id;
+}
+
+/** Take back one report, by the id it was given. */
+export async function dropReport(id: string): Promise<void> {
+  const { error } = await db.from("Event").delete().eq("id", id).eq("userId", DEFAULT_USER_ID).eq("type", REPORT);
+  if (error) throw new Error(error.message);
 }
 
 /**

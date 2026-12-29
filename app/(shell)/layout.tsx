@@ -20,6 +20,7 @@ import { VoiceContinue } from "@/components/voice-continue";
 import { NavGuard } from "@/components/nav-guard";
 import { OnlyLook } from "@/components/look";
 import { FieldRail } from "@/features/shell/components/field-rail";
+import { FocusHost } from "@/features/focus/focus-bits";
 import { JumpKeys } from "@/features/shell/components/jump-keys";
 import { FieldBar } from "@/features/shell/components/field-bar";
 
@@ -30,6 +31,7 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
       <BootBriefing />
       <ReminderTicker />
       <AppClock />
+      <FocusHost />
       <VoiceContinue />
 
       {/* The rail is the places opened every day. The Core is everything. */}

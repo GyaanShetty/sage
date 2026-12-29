@@ -96,7 +96,7 @@ html[data-look="terminal"] :is(.fl, .fb) { display: none; }
 /* ── the shell ────────────────────────────────────────────────────────────── */
 
 html[data-look="field"] .shellframe { background: var(--f-ground); }
-html[data-look="field"] main.hud-grid { background: none; padding: 0; scroll-behavior: smooth; }
+html[data-look="field"] main.hud-grid { padding: 0; scroll-behavior: smooth; }
 
 .fl {
   flex: 0 0 auto; width: 68px; display: flex; flex-direction: column;
@@ -225,7 +225,7 @@ html[data-look="field"] main.hud-grid :is(pre:not(.cl-statement), code, samp, .c
 
 /* A panel is a panel wherever it was written. */
 html[data-look="field"] main.hud-grid :is(.border.p-3, .border.p-4, .border.p-5, .border.p-6, .pane, .wall-cell) {
-  border-radius: var(--r); border-color: transparent; background-color: var(--f-panel);
+  border-radius: 0; border-color: transparent; background-color: var(--f-panel);
 }
 html[data-look="field"] main.hud-grid :is(button, input, select, textarea).border { border-radius: var(--r-sm); }
 html[data-look="field"] :is(.pane, .wall-cell)::before,
@@ -246,9 +246,6 @@ html[data-look="field"] :is(.pg, .life, .k-page) textarea.fld { height: auto; }
 html[data-look="field"] :is(.pg, .life, .k-page) .fld:focus { border-color: var(--f-line-2); }
 html[data-look="field"] .pg-box { border-color: transparent; border-radius: var(--r); padding: 18px 20px 20px; }
 html[data-look="field"] .pg-box-h h2 { font-size: 15px; font-weight: 500; }
-html[data-look="field"] :is(.pg, .pg-split, .pg-half, .pg-stack) { gap: 12px; }
-html[data-look="field"] .pg { padding: 4px 20px 48px 4px; }
-@media (max-width: 899px) { html[data-look="field"] .pg { padding: 4px 12px 40px; } html[data-look="field"] .pg-box { padding: 16px; } }
 @media (max-width: 640px) { html[data-look="field"] :is(.pg, .life, .k-page) :is(.act, .fld) { height: 42px; } html[data-look="field"] :is(.pg, .life, .k-page) .act.icon { width: 42px; } }
 
 /* Nothing here yet: words on the card, no instrument behind them. */
@@ -256,3 +253,99 @@ html[data-look="field"] .stby canvas { display: none; }
 html[data-look="field"] .stby { min-height: 220px; }
 html[data-look="field"] .stby-in h2 { font-size: 22px !important; font-weight: 300 !important; letter-spacing: -0.02em; }
 html[data-look="field"] .stby-in p { font-size: 13.5px; }
+
+/* ============================================================================
+   One object
+   ----------------------------------------------------------------------------
+   Everything the app has on it is one slab. The menu, the tabs and the page are
+   the same piece: the tab and the menu entry you are on run into it with no
+   edge between them, and the blocks on a page share their edges the way rooms
+   share walls. Nothing floats.
+
+   A block draws a one-pixel ring in an opaque colour and sits one pixel from the
+   next, so two neighbours draw the same line. Columns that end at different
+   heights leave plain slab and not a hole.
+   ========================================================================= */
+html[data-look="field"] {
+  --f-seam: #2b2b2b;
+  --slab-r: 22px;
+}
+html[data-look="field"] main.hud-grid {
+  margin: 0 10px 10px 0; border: 6px solid var(--f-panel); border-radius: var(--slab-r); background: var(--f-panel);
+}
+
+/* the tab you are on */
+.fb { height: calc(56px + var(--sat)); gap: 1px; padding-left: 0; }
+.fb-tabs { align-self: stretch; align-items: flex-end; gap: 0; padding-left: 38px; margin-right: 14px; }
+.fb-tabs a { position: relative; height: 42px; padding: 0 17px; border-radius: 14px 14px 0 0; background: none; color: var(--f-ink-2); }
+.fb-tabs a:hover { background: none; color: var(--f-ink); }
+.fb-tabs a[aria-current] { background: var(--f-panel); color: var(--f-ink); font-weight: 500; }
+.fb-tabs a[aria-current]::before, .fb-tabs a[aria-current]::after { content: ""; position: absolute; bottom: 0; width: 14px; height: 14px; pointer-events: none; }
+.fb-tabs a[aria-current]::before { left: -14px; background: radial-gradient(circle at 0 0, transparent 13.5px, var(--f-panel) 14px); }
+.fb-tabs a[aria-current]::after { right: -14px; background: radial-gradient(circle at 100% 0, transparent 13.5px, var(--f-panel) 14px); }
+
+/* the menu entry you are on */
+.fl { padding-right: 0; }
+.fl-list { margin-top: 18px; padding-top: 18px; }
+.fl a.fl-stop, .fl button.fl-stop { width: calc(100% - 12px); }
+.fl-stop:hover { background: none; }
+.fl a.fl-stop.on { width: 100%; border-radius: 12px 0 0 12px; background: var(--f-panel); }
+.fl-stop.on::before, .fl-stop.on::after { content: ""; position: absolute; right: 0; width: 12px; height: 12px; pointer-events: none; }
+.fl-stop.on::before { top: -12px; background: radial-gradient(circle at 0 0, transparent 11.5px, var(--f-panel) 12px); }
+.fl-stop.on::after { bottom: -12px; background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--f-panel) 12px); }
+
+/* everything on the right of the bar is one strip */
+.fb-find { border-radius: 99px 0 0 99px; }
+.fb-now { gap: 1px; margin-left: 0; height: 36px; }
+.fb-now > * { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; background: var(--f-panel); }
+.fb-now > :last-child { border-radius: 0 99px 99px 0; }
+.fb-now .fb-state { border-radius: 0; }
+html[data-look="field"] .fb-now .look-sw { width: 40px; padding: 0; justify-content: center; border: 0; border-radius: 0; }
+html[data-look="field"] .fb-now .look-sw:last-child { border-radius: 0 99px 99px 0; width: 44px; }
+
+/* the blocks */
+html[data-look="field"] :is(.k-page, .pg) { padding: 0; gap: 1px; }
+html[data-look="field"] :is(.k-page, .pg) :is(.k-grid, .k-stack, .k-stats, .pg-split, .pg-half, .pg-stack, .pg-cards) { gap: 1px; }
+html[data-look="field"] main.hud-grid :is(.k-card, .k-scene, .pg-box, .pane, .wall-cell) { border: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--f-seam); }
+html[data-look="field"] .pg-head { padding: 26px 28px 24px; }
+html[data-look="field"] :is(.k-card, .pg-box) { padding: 22px 24px 24px; }
+html[data-look="field"] :is(.k-page, .pg) > :is(p, .k-note, .k-err) { padding: 14px 28px; max-width: none; }
+/* and every grid a page lays its blocks out in */
+html[data-look="field"] main.hud-grid { --k-r: 0px; }
+html[data-look="field"] main.hud-grid :is(.as-top, .bg-cols, .bk-cols, .mkp-main, .mkp-low, .sv-pack, .pls-page, .hbt-page, .ms-course, .ms-read, .ms-two, .ms-bench, .ms-tools, .pd-top, .rs-wrap, .ws-notes, .au-list, .bd-ix, .cl-grid, .cw-floor, .cw-lists, .cw-pics, .hlt-gym, .hlt-two, .nw-top, .nw-side, .nw-body, .nw-cards, .hd-row, .bord-g, .bord-s) { gap: 1px; }
+html[data-look="field"] main.hud-grid .as-groups { column-gap: 1px; } html[data-look="field"] main.hud-grid .as-groups > .pg-box { margin-bottom: 1px; }
+html[data-look="field"] main.hud-grid :is(.border.p-3, .border.p-4, .border.p-5, .border.p-6, .nw-lead, .nw-side button, .mkp-tiles) { border: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--f-seam); }
+html[data-look="field"] main.hud-grid .mkp-tiles { background: var(--f-seam); }
+html[data-look="field"] main.hud-grid .tl { border-radius: 0; box-shadow: 0 0 0 1px var(--f-seam); }
+html[data-look="field"] main.hud-grid .hm { --gap: 1px; }
+html[data-look="field"] main.hud-grid .life { background: var(--f-seam); box-shadow: 0 0 0 1px var(--f-seam); } html[data-look="field"] main.hud-grid .life > * { background: var(--f-panel); }
+html[data-look="field"] main.hud-grid .nw-bar { padding: 16px 24px; }
+html[data-look="field"] main.hud-grid :is(.k-page, .pg) > .pick { margin: 14px 24px; justify-self: start; align-self: flex-start; }
+html[data-look="field"] main.hud-grid .bd:not(.bd-embed) { border-radius: 0; margin: 0; width: 100%; }
+/* what floats over a picture is still a card */
+html[data-look="field"] main.hud-grid :is(.hd-today, .k-scene .k-pane) { border-radius: 14px; }
+/* rows that stand on the page with no card round them */
+html[data-look="field"] main.hud-grid .ag-ask { padding: 20px 24px; }
+html[data-look="field"] main.hud-grid .rs-side { padding: 18px 20px; }
+html[data-look="field"] main.hud-grid .rs-main { border: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--f-seam); }
+html[data-look="field"] main.hud-grid .cw-body .pg-stack { gap: 18px; }
+/* the assistant, joined to the rest */
+html[data-look="field"] .rt-page .act { border: 0; border-radius: 99px; background: var(--f-raise); color: var(--f-ink-2); height: 36px; padding: 0 16px; font-size: 13px; }
+html[data-look="field"] .rt-page .act:hover:not(:disabled) { color: var(--f-ink); background: #303030; }
+html[data-look="field"] .rt-page .act:is(.go, .on) { color: #101010; background: var(--f-ink); }
+html[data-look="field"] .rt-foot { background: none; backdrop-filter: none; border: 0; padding-bottom: 8px; }
+html[data-look="field"] .rt-composer { border: 0; border-radius: 26px; background: var(--f-raise); padding: 8px 10px 8px 20px; } html[data-look="field"] .rt-caret { display: none; }
+html[data-look="field"] .rt-btn { border: 0; border-radius: 99px; background: none; } html[data-look="field"] .rt-btn:hover { background: #303030; }
+html[data-look="field"] .rt-side { border-color: var(--f-seam); padding: 18px 14px; } html[data-look="field"] .rt-side a { border-radius: 10px; }
+html[data-look="field"] .rt-side a[aria-current] { color: var(--f-ink); background: var(--f-raise); }
+@media (max-width: 899px) {
+  html[data-look="field"] main.hud-grid { margin: 0 6px; border-width: 4px; }
+  .fb-tabs { padding-left: 34px; margin-right: 4px; }
+  .fb-find { border-radius: 99px; margin-right: 6px; }
+  .fl, .fl.wide { padding-right: 10px; } .fl-list { margin: 0; padding: 0; }
+  .fl a.fl-stop, .fl button.fl-stop, .fl a.fl-stop.on { width: auto; background: none; }
+  .fl-stop.on::before, .fl-stop.on::after { display: none; }
+  html[data-look="field"] .pg-head { padding: 20px 18px; }
+  html[data-look="field"] :is(.k-card, .pg-box) { padding: 18px; }
+  html[data-look="field"] :is(.k-page, .pg) > :is(p, .k-note, .k-err) { padding: 12px 18px; }
+}

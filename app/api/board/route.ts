@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { listBoards, createBoard, deleteBoard } from "@/core/board/store";
+import { listBoards, listDrawn, createBoard, deleteBoard } from "@/core/board/store";
 import { startBoard } from "@/core/board/starts";
 
 /** The board index: list, create, delete. One board's contents live at [id]. */
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
+  const drawn = Number(new URL(req.url).searchParams.get("drawn"));
+  if (drawn > 0) return NextResponse.json({ ok: true, data: (await listDrawn()).slice(0, Math.min(12, drawn)) });
   return NextResponse.json({ ok: true, data: await listBoards() });
 }
 

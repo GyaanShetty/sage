@@ -53,7 +53,7 @@ export function Papers() {
   };
 
   return (
-    <GlassPanel className="mt-4 p-4">
+    <GlassPanel className="p-4">
       <p className="flex items-center gap-2 text-sm font-medium"><BookOpen className="size-3.5" /> Papers</p>
       <p className="mt-1 text-xs text-subtle">
         Search arXiv and keep what matters. Saving ingests the full PDF, so it becomes

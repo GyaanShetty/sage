@@ -10,6 +10,7 @@ import { agoShort } from "@/lib/ago";
 import { notifyDataChanged } from "@/lib/live";
 import { rupees } from "@/lib/money";
 import { sound } from "@/lib/sound";
+import { AtPrice } from "./at-price";
 import { call, money, pct, tone } from "./say";
 
 interface File { symbol: string; name: string; candles: Candle[]; read: Reading }
@@ -90,6 +91,7 @@ export function Company({ symbol, against, watched, open, close }: { symbol: str
                 <span className="cw-span" aria-hidden><i style={{ left: `calc(${r.place * 100}% - 1px)` }} /></span>
                 <p className="cw-ends"><span>{money(r.low)}</span><span>{Math.round(r.place * 100)}% of the way up</span><span>{money(r.high)}</span></p>
               </div>
+              <AtPrice symbol={symbol} price={r.price} />
               <dl className="cw-rows">
                 {r.over200 !== null && <div><dt><Lesson id="averages">200-day average</Lesson></dt><dd className={tone(r.over200)}>{Math.abs(r.over200).toFixed(1)}% {r.over200 >= 0 ? "above it" : "below it"}</dd></div>}
                 {r.swing !== null && <div><dt><Lesson id="drawdown">A usual year&apos;s swing</Lesson></dt><dd>± {r.swing.toFixed(0)}%</dd></div>}

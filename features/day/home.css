@@ -7,6 +7,7 @@
 .hd-ask { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 22px; border: 1px solid rgb(255 255 255 / .14); border-radius: var(--k-pill); background: var(--k-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); transition: border-color .16s; }
 .hd-ask:focus-within { border-color: rgb(255 255 255 / .5); }
 .hd-ask input { flex: 1; min-width: 0; height: 42px; border: 0; background: none; color: #fff; font: 400 16px/1 var(--mono); outline: none; }
+html .hd-ask input:focus-visible { outline: none !important; }
 .hd-ask input::placeholder { color: rgb(255 255 255 / .62); }
 .hd-ask button { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 20px 0 15px; border: 0; border-radius: var(--k-pill); background: #f2f2f0; color: #101010; font: 500 14px/1 var(--mono); cursor: pointer; }
 .hd-ask button:disabled { background: rgb(255 255 255 / .16); color: rgb(255 255 255 / .74); cursor: default; } .hd-ask button svg { width: 17px; height: 17px; }
@@ -32,7 +33,7 @@
 
 .hd-row { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 
-.hd-fit .k-h h2 { margin-right: auto; }
+.hd-fit .k-h h2 { margin-right: auto; } .hd-row > * > .k-h { min-height: 36px; }
 .hd-fit-b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 26px; }
 .hd-fig { display: grid; gap: 12px; align-content: start; --fig-h: 306px; } .hd-fig p { text-align: center; }
 .hd-fit-r { display: grid; gap: 14px; align-content: start; min-width: 0; }

@@ -121,9 +121,11 @@ html:not([data-look="field"]) .life-console { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .life * { transition: none !important; } }
 
-/* Cards, in the picture look. */
-html[data-look="field"] .life { gap: 12px; background: none; }
-html[data-look="field"] .life > * { background: var(--panel); border-radius: var(--r); }
+/* Joined to the page, in the picture look. */
+html[data-look="field"] .life { gap: 1px; }
+html[data-look="field"] .life > * { background: var(--panel); }
+html .k-page .life h3 { margin: 18px 0 5px; } html .k-page .life h2 { margin: 0 0 8px; }
+html[data-look="field"] .life-detail { padding: 20px 24px 24px; }
 html[data-look="field"] .life-areas { padding: 6px 0; }
 html[data-look="field"] .life-area { border-bottom: 0; padding: 8px 18px; }
 html[data-look="field"] .life-area[aria-pressed="true"] { background: var(--panel-hi); }

@@ -15,7 +15,10 @@ import { useFeed } from "@/lib/feed";
 import { notifyDataChanged } from "@/lib/live";
 import { sound } from "@/lib/sound";
 import { FitnessCard } from "./fitness-card";
+import { useGym } from "@/features/health/use-gym";
+import { useHabits } from "@/features/habits/use-habits";
 import { Planner } from "./planner";
+import { Yours } from "./yours";
 import "@/components/page.css";
 import "./home.css";
 
@@ -107,6 +110,9 @@ function Market() {
 
 export function HomeView() {
   const feed = useFeed<Life>("/api/life", { everyMs: 2 * 60_000 }), life = feed.data, now = useNow();
+  // Held here because the box and the cards change the same rows. Two copies
+  // would each save over what the other had just added.
+  const gym = useGym(), habits = useHabits();
   const hour = now ? tzHour(now) : null;
   const late = life?.late ?? 0;
   const ahead = life?.slots.find((s) => !s.past && !s.done && s.at !== "any time");
@@ -118,11 +124,12 @@ export function HomeView() {
             <h1 className="k-h1">{hour === null ? "Hello" : greeting(hour)}</h1>
             <p className="k-sub">{now ? `${day.format(now)}. ` : ""}{!life ? "" : [late ? `${late} ${late === 1 ? "task is" : "tasks are"} late.` : "", ahead ? `${ahead.text} at ${ahead.at}.` : late ? "" : "Nothing else has a time today."].filter(Boolean).join(" ")}</p>
           </div>
-          <Planner />
+          <Planner gym={gym} habits={habits.list} />
         </div>
         <Today life={life} failed={feed.failed} now={now} />
       </Scenery>
-      <div className="hd-row"><FitnessCard /><Papers /><Market /></div>
+      <div className="hd-row"><FitnessCard gym={gym} /><Papers /><Market /></div>
+      <Yours habits={habits} />
       <LifeView />
     </div>
   );

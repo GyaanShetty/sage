@@ -12,6 +12,7 @@ import { sound } from "@/lib/sound";
 import { usePulse } from "@/features/pulse/use-pulse";
 import { LookSwitch } from "@/components/look";
 import { useShellStore } from "@/features/shell/store";
+import { FocusChip } from "@/features/focus/focus-bits";
 import { PAGES, pageAt } from "./pages";
 import { VoiceButton } from "./instrument-bar";
 
@@ -57,6 +58,7 @@ export function FieldBar() {
         <Search size={16} strokeWidth={1.6} aria-hidden /><span>Search or ask</span><kbd>⌘K</kbd>
       </button>
       <div className="fb-now">
+        <FocusChip />
         {weather.data && <span className="fb-temp">{Math.round(weather.data.temp)}°</span>}
         <Now />
         <Link href="/pulse" className={`fb-state ${state}`}>

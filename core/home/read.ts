@@ -1,3 +1,4 @@
+import { tidyYours, type Tile } from "./yours";
 import { db, DEFAULT_USER_ID, ensureDefaultUser } from "@/infrastructure/db/supabase";
 import { endOfTodayUtc, startOfTodayUtc, tzHour, TZ } from "@/lib/config";
 import { normalise, type Placed } from "./layout";
@@ -25,6 +26,7 @@ function whenOf(payload: unknown, createdAt: unknown): string {
 }
 
 const LAYOUT = "home.layout";
+const CLUSTER = "home.yours";
 
 export interface HomeTask { id: string; title: string; priority: number; dueAt: string | null }
 export interface Home {
@@ -85,6 +87,20 @@ export async function saveLayout(tiles: unknown): Promise<Placed[]> {
     { id: LAYOUT, userId: DEFAULT_USER_ID, type: LAYOUT, payload: { tiles: clean, at: new Date().toISOString() } },
     { onConflict: "id" },
   );
+  if (error) throw new Error(error.message);
+  return clean;
+}
+
+/** How his own cluster on Home is arranged. */
+export async function readYours(): Promise<Tile[]> {
+  const { data, error } = await db.from("Event").select("payload").eq("userId", DEFAULT_USER_ID).eq("type", CLUSTER).limit(1);
+  if (error) throw new Error(error.message);
+  return tidyYours((data?.[0]?.payload as { tiles?: unknown } | undefined)?.tiles);
+}
+export async function saveYours(tiles: unknown): Promise<Tile[]> {
+  await ensureDefaultUser();
+  const clean = tidyYours(tiles);
+  const { error } = await db.from("Event").upsert({ id: CLUSTER, userId: DEFAULT_USER_ID, type: CLUSTER, payload: { tiles: clean, at: new Date().toISOString() } }, { onConflict: "id" });
   if (error) throw new Error(error.message);
   return clean;
 }

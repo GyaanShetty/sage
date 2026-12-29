@@ -7,7 +7,7 @@ import { Bar } from "@/components/kit";
 import { sayWorked, worked } from "@/core/health/lift";
 import { Body } from "@/features/health/body";
 import { SetLine } from "@/features/health/set-line";
-import { useGym } from "@/features/health/use-gym";
+import type { GymState } from "@/features/health/use-gym";
 import { useFeed } from "@/lib/feed";
 import { notifyDataChanged } from "@/lib/live";
 import { sound } from "@/lib/sound";
@@ -20,8 +20,7 @@ interface Health {
 const SPANS = [["Today", 0], ["7 days", 6], ["30 days", 29]] as const;
 const back = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
-export function FitnessCard() {
-  const gym = useGym();
+export function FitnessCard({ gym }: { gym: GymState }) {
   const h = useFeed<Health>("/api/health?days=30", { everyMs: 10 * 60_000, scopes: ["health"] }).data;
   const [span, setSpan] = useState<number | null>(null), [err, setErr] = useState("");
   // Opens on today once there is something in it, and on the week until then.

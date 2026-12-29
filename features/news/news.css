@@ -5,6 +5,7 @@
 .nw-from { display: flex; gap: 6px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .nw-from button { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: var(--k-pill); background: none; color: var(--ink-2); font-size: 13px; cursor: pointer; }
 .nw-from button:hover { color: var(--ink); background: var(--panel); } .nw-from button[aria-pressed="true"] { background: var(--panel-hi); color: var(--ink); } .nw-from i { font-style: normal; color: var(--muted); font-size: 12px; }
+.nw-fol .k-note { flex: none; } .nw-fol .act { flex: none; } .nw-from .add { color: var(--arc); } .nw-from .add svg { width: 14px; height: 14px; }
 .nw-find { position: relative; flex: 0 0 220px; } .nw-find svg { position: absolute; left: 13px; top: 10px; width: 16px; height: 16px; color: var(--muted); }
 .nw-find input { width: 100%; height: 36px; padding: 0 14px 0 38px; border: 1px solid var(--k-edge); border-radius: var(--k-pill); background: var(--panel); color: var(--ink); font: 400 13px/1 var(--mono); } .nw-find input::placeholder { color: var(--muted); }
 

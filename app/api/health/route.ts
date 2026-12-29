@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import {
-  listDays, listWorkouts, addWorkout, deleteWorkout, addReport,
+  listDays, listWorkouts, addWorkout, deleteWorkout, addReport, dropReport,
   getGoals, setGoals, stepStreak, average, correlate, today, dayKey, type Goals,
 } from "@/core/health/store";
 import { getLeetStats } from "@/infrastructure/integrations/leetcode";
@@ -81,12 +81,18 @@ export async function POST(req: Request) {
   if (!Object.keys(metrics).length) {
     return NextResponse.json({ ok: false, error: "nothing to record" }, { status: 400 });
   }
-  await addReport(metrics);
-  return NextResponse.json({ ok: true });
+  try {
+    return NextResponse.json({ ok: true, data: { id: await addReport(metrics) } });
+  } catch (e) {
+    return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 });
+  }
 }
 
 export async function DELETE(req: Request) {
-  const id = new URL(req.url).searchParams.get("id");
+  const q = new URL(req.url).searchParams, id = q.get("id"), report = q.get("report");
+  if (report) {
+    try { await dropReport(report); return NextResponse.json({ ok: true }); } catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 }); }
+  }
   if (!id) return NextResponse.json({ ok: false, error: "id required" }, { status: 400 });
   await deleteWorkout(id);
   return NextResponse.json({ ok: true });

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKey } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowUpRight, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, CornerDownLeft, Dumbbell, Equal, Feather, FileText,
+  ArrowUpRight, Timer, HeartPulse, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, CornerDownLeft, Dumbbell, Equal, Feather, FileText,
   Eye, GraduationCap, Microscope, PackageCheck, Bug, Mic, Paperclip, Receipt, ScanSearch, Sparkles, TriangleAlert, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { Gauge } from "@/components/gauge";
@@ -17,6 +17,8 @@ import { pageScore, readCommand, type Command, type Reading } from "@/lib/comman
 import { fmt, TZ, tzDay } from "@/lib/config";
 import { notifyDataChanged } from "@/lib/live";
 import { shareJson } from "@/lib/share";
+import { sayMeasure } from "@/core/day/log";
+import { useFocus } from "@/features/focus/use-focus";
 import { sound } from "@/lib/sound";
 import { ACTS, READS, VERBS } from "./actions";
 import { Dial, slotAt, SLOTS, turnTo } from "./dial";
@@ -200,6 +202,14 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       const r = await post("/api/expenses", { amount: c.amount, merchant: c.merchant, category: c.category });
       out = r.ok ? { ok: true, text: `₹${c.amount.toLocaleString("en-IN")} at ${c.merchant}, filed`, href: "/budget" } : { ok: false, text: r.error ?? "Not saved" };
       if (r.ok) notifyDataChanged("expenses");
+    } else if (c.kind === "measure") {
+      const [n, of] = sayMeasure(c.what, c.value), r = await post("/api/health", { [c.what]: c.value });
+      out = r.ok ? { ok: true, text: `${n} ${of}, in`, href: "/health" } : { ok: false, text: r.error ?? "Not saved" };
+      if (r.ok) notifyDataChanged("health");
+    } else if (c.kind === "focus") {
+      const list = ((await fetch("/api/study").then((r) => r.json()).catch(() => null))?.data?.subjects ?? []) as { id: string; name: string }[], hit = c.on ? findHabit(list, c.on) : null;
+      useFocus.getState().start(c.minutes, hit?.id, hit?.name ?? c.on);
+      out = { ok: true, text: `${c.minutes} minutes${hit ? `, logged to ${hit.name} at the end` : c.on ? ` on ${c.on}` : ""}`, href: "/study" };
     } else if (c.kind === "watch") {
       const known = asArray<{ symbol: string }>((await shareJson(`/api/crowler?q=${encodeURIComponent(c.symbol)}`, 60_000).catch(() => null))?.data);
       if (!known.some((x) => x.symbol === c.symbol)) out = { ok: false, text: known.length ? `No ${c.symbol} on the NSE. Did you mean ${known.slice(0, 3).map((x) => x.symbol).join(", ")}?` : `No ${c.symbol} on the NSE`, href: "/crowler" };
@@ -276,6 +286,8 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
           : command.kind === "remind" ? [Clock3, `Remind you: ${command.text}`, when(command.at)]
             : command.kind === "note" ? [FileText, `Save note: ${command.text}`, undefined]
               : command.kind === "spend" ? [Receipt, `File ₹${command.amount.toLocaleString("en-IN")} at ${command.merchant}`, command.category]
+                : command.kind === "measure" ? [HeartPulse, sayMeasure(command.what, command.value).join(" "), "today"]
+                : command.kind === "focus" ? [Timer, `Focus for ${command.minutes} minutes`, command.on || undefined]
                 : command.kind === "habit" ? [CheckSquare, `Tick off ${findHabit(tel.habits, command.name)?.name ?? command.name}`, "today"]
                   : command.kind === "sum" ? [Equal, command.value.toLocaleString("en-IN", { maximumFractionDigits: 6 }), "copy"]
                     : command.kind === "touch" ? [CheckSquare, `Spoke to ${command.name}`, "today"]

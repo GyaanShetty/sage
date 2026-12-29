@@ -12,6 +12,8 @@ export interface PriceAlert {
   /** Price level for above/below; percentage move for pct_up/pct_down. */
   value: number;
   enabled: boolean;
+  /** Told once, then done. Otherwise it is told again every day it holds. */
+  once?: boolean;
   note?: string | null;
   lastFiredAt?: string | null;
 }
@@ -34,6 +36,7 @@ export async function addAlert(a: Partial<PriceAlert>): Promise<string> {
     condition: (["above", "below", "pct_up", "pct_down"] as const).includes(a.condition as never) ? a.condition : "above",
     value: Number(a.value) || 0,
     enabled: a.enabled !== false,
+    once: a.once === true,
     note: a.note ?? null,
     lastFiredAt: null,
   };
@@ -93,6 +96,17 @@ export async function evaluateAlerts(): Promise<{ checked: number; fired: string
   for (const c of coins ?? []) quote.set(c.symbol.toUpperCase(), { price: c.price, changePct: c.change24h });
   for (const s of stocks ?? []) quote.set(s.symbol.toUpperCase(), { price: s.price, changePct: s.change });
 
+  // Anything else is a company off the Stocks page. Those lists are fixed, so an
+  // alert on one of the other two thousand would have been set and never read.
+  const rest = [...new Set(alerts.filter((a) => a.kind === "stock").map((a) => a.symbol.toUpperCase()))].filter((s) => !quote.has(s)).slice(0, 25);
+  if (rest.length) {
+    const [{ fetchQuote }, { onNse }] = await Promise.all([import("@/infrastructure/markets/quotes"), import("@/infrastructure/markets/candles")]);
+    await Promise.all(rest.map(async (s) => {
+      const q = (await fetchQuote(onNse(s)).catch(() => null)) ?? (await fetchQuote(s).catch(() => null));
+      if (q) quote.set(s, { price: q.price, changePct: q.changePct ?? 0 });
+    }));
+  }
+
   const fired: string[] = [];
   for (const a of alerts) {
     const q = quote.get(a.symbol.toUpperCase());
@@ -108,14 +122,14 @@ export async function evaluateAlerts(): Promise<{ checked: number; fired: string
         tzDay(new Date());
     if (firedToday) continue;
 
-    await updateAlert(a.id, { lastFiredAt: new Date().toISOString() });
+    await updateAlert(a.id, { lastFiredAt: new Date().toISOString(), ...(a.once ? { enabled: false } : {}) });
 
     const { sendPush } = await import("@/infrastructure/push");
     await sendPush({
       title: `📈 ${a.symbol}`,
       body: `${describeAlert(a)} — now ${q.price.toLocaleString()} (${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(1)}%)${a.note ? ` · ${a.note}` : ""}`,
       tag: `alert-${a.id}`,
-      url: "/portfolio",
+      url: a.kind === "stock" ? `/crowler?s=${encodeURIComponent(a.symbol)}` : "/portfolio",
     }).catch(() => 0);
 
     fired.push(describeAlert(a));

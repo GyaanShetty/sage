@@ -179,7 +179,7 @@ export function ChatView({
         </div>
       </div>
 
-      <div className="border-t border-border-glass bg-black/60 backdrop-blur-xl">
+      <div className="rt-foot border-t border-border-glass bg-black/60 backdrop-blur-xl">
         <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6 sm:py-4">
           <div className="rt-composer">
             <span className="rt-caret" aria-hidden="true">&gt;</span>

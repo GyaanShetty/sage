@@ -5,7 +5,7 @@ import { Bike, Dumbbell, Footprints, Plus, RefreshCw, Send, Smartphone, Target, 
 import { Bar, Big, Scenery, Stat, Timeline, Trend, type Dot, type Node } from "@/components/kit";
 import { Box } from "@/components/page";
 import { Standby } from "@/components/standby";
-import { lifts, sayWorked, worked } from "@/core/health/lift";
+import { lifts, sayWorked, worked, MUSCLE_NAMES, type Muscle } from "@/core/health/lift";
 import { TZ } from "@/lib/config";
 import { useFeed } from "@/lib/feed";
 import { notifyDataChanged } from "@/lib/live";
@@ -230,15 +230,22 @@ export function HealthView() {
 const SPANS = [["Today", 0], ["Last 7", 6], ["Last 30", 29]] as const;
 const before = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
+const MAIN: Muscle[] = ["chest", "upper-back", "deltoids", "quadriceps", "hamstring", "gluteal", "biceps", "triceps", "abs"];
 function Muscles({ gym }: { gym: GymState }) {
   const [span, setSpan] = useState<number | null>(null), at = span ?? (gym.log.length ? 0 : 1);
   const lit = useMemo(() => (gym.today ? worked(gym.sessions.filter((s) => s.day >= before(gym.today, SPANS[at][1]))) : {}), [gym.sessions, gym.today, at]);
   const say = sayWorked(lit, 5);
+  const missed = useMemo(() => {
+    if (!gym.today) return [];
+    const week = worked(gym.sessions.filter((s) => s.day >= before(gym.today, 6))), month = worked(gym.sessions.filter((s) => s.day >= before(gym.today, 29)));
+    return MAIN.filter((m) => month[m] && !week[m]).map((m) => MUSCLE_NAMES[m]);
+  }, [gym.sessions, gym.today]);
   return (
     <section className="k-card hlt-fig">
       <header className="k-h"><h2>What you worked</h2><div className="pick" role="group" aria-label="Over">{SPANS.map(([name], i) => <button key={name} aria-pressed={at === i} onClick={() => setSpan(i)}>{name}</button>)}</div></header>
       <Body worked={lit} say={say} />
       <p className="k-note">{say || (at ? "Nothing trained in that stretch." : "Nothing trained yet today.")}</p>
+      {missed.length > 0 && <p className="k-note">Not in seven days: {missed.join(", ")}.</p>}
     </section>
   );
 }

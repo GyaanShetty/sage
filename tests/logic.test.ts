@@ -4340,7 +4340,8 @@ test("SAGE can read, log against and set up a subject", async () => {
   // And the tools have to be reachable from voice and chat, which both take
   // the domain pack.
   assert.match(readFileSync("core/voice/turn.ts", "utf8"), /domainTools/);
-  assert.match(readFileSync("app/api/chat/route.ts", "utf8"), /nativeTools/);
+  assert.match(readFileSync("app/api/chat/route.ts", "utf8"), /tools: allTools/);
+  assert.match(readFileSync("core/tools/index.ts", "utf8"), /\.\.\.nativeTools, \.\.\.planningTools, \.\.\.domainTools/);
 });
 
 test("the study page is a real route, reachable from the launcher", async () => {

@@ -69,7 +69,7 @@ export function JumpKeys() {
           </section>
           <section>
             <h3>Anywhere</h3>
-            <ul><li><kbd>Ctrl K</kbd>Search and run commands</li><li><kbd>?</kbd>This list</li></ul>
+            <ul><li><kbd>Ctrl K</kbd>Search and run commands</li><li><kbd>Ctrl J</kbd>Ask about this page</li><li><kbd>?</kbd>This list</li></ul>
             <h3>On the home page</h3>
             <ul>{HOME_KEYS.map((k) => <li key={k.key}><kbd>{k.key}</kbd>{k.label}</li>)}</ul>
           </section>

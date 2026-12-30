@@ -7,7 +7,9 @@ import { TileGuard } from "@/components/tile-guard";
 import { Bar, Big } from "@/components/kit";
 import type { BoardSummary } from "@/core/board/types";
 import type { Sketch } from "@/core/board/starts";
-import { moveYours, packYours, tidyYours, YOURS, type Tile, type YourId } from "@/core/home/yours";
+import { SERIES, SERIES_IDS, readSpecId, specId, tidySpec, type Chart, type SeriesId } from "@/core/chart";
+import { isChart, moveYours, nameOf, packYours, pinChart, tidyYours, YOURS, type Tile, type TileId, type YourId } from "@/core/home/yours";
+import { Drawn } from "@/features/ask/chart-card";
 import type { Registers } from "@/core/registers";
 import type { State } from "@/core/upkeep";
 import { Drawing } from "@/features/board/drawing";
@@ -173,10 +175,16 @@ const VIEW: Record<YourId, ComponentType<{ habits: HabitsOf }>> = {
   study: Study, recall: Recall, notes: Notes, mail: Mail, products: Products, boards: Boards, code: Code,
 };
 
+/** A chart he asked for, and kept. */
+function Pinned({ id }: { id: string }) {
+  const f = useFeed<Chart>(`/api/chart?id=${encodeURIComponent(id)}`, { everyMs: 15 * 60_000, scopes: ["health", "expenses", "tasks", "habits", "study"] });
+  return f.data ? <div className="yr-ch"><Drawn chart={f.data} height={132} /></div> : <Wait f={f} none="" />;
+}
+
 /** Everything that is his, in one joined block that he can rearrange. */
 export function Yours({ habits }: { habits: HabitsOf }) {
   const box = useRef<HTMLElement>(null), [cols, setCols] = useState(4), [near, setNear] = useState(false);
-  const saved: Feed<Tile[]> = useFeed<Tile[]>("/api/home/yours"), [mine, setMine] = useState<Tile[] | null>(null);
+  const saved: Feed<Tile[]> = useFeed<Tile[]>("/api/home/yours", { scopes: ["yours"] }), [mine, setMine] = useState<Tile[] | null>(null);
   const [edit, setEdit] = useState(false), [err, setErr] = useState("");
   const tiles = mine ?? tidyYours(saved.data), off = tiles.filter((t) => t.hidden);
 
@@ -192,16 +200,18 @@ export function Yours({ habits }: { habits: HabitsOf }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const put = (next: Tile[]) => {
     setMine(next); sound.tick(); clearTimeout(timer.current);
-    timer.current = setTimeout(async () => { const r = await post("/api/home/yours", { tiles: next }, "PUT"); setErr(r?.ok ? "" : "The arrangement was not saved. Move something to try again."); }, 500);
+    timer.current = setTimeout(async () => { timer.current = undefined; const r = await post("/api/home/yours", { tiles: next }, "PUT"); setErr(r?.ok ? "" : "The arrangement was not saved. Move something to try again."); }, 500);
   };
-  const change = (id: YourId, by: Partial<Tile>) => put(tiles.map((t) => (t.id === id ? { ...t, ...by } : t)));
+  // Pinned from an answer while this page is open: the saved arrangement has it, and this copy doesn't.
+  useEffect(() => { if (saved.data && !timer.current) setMine(null); }, [saved.data]);
+  const change = (id: TileId, by: Partial<Tile>) => put(tiles.map((t) => (t.id === id ? { ...t, ...by } : t)));
 
   return (
     <section className={`yr${edit ? " edit" : ""}`} ref={box} aria-label="Yours">
       <header className="yr-top"><h2>Yours</h2>{err && <p className="k-err" role="alert">{err}</p>}<button className={`act${edit ? " on" : ""}`} aria-pressed={edit} onClick={() => setEdit(!edit)} disabled={saved.loading}><LayoutGrid aria-hidden /> {edit ? "Finished" : "Arrange"}</button></header>
       <div className="yr-g" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {packYours(tiles, cols).map(({ id, span }) => {
-          const y = YOURS.find((x) => x.id === id)!, View = VIEW[id], t = tiles.find((x) => x.id === id)!;
+          const chart = isChart(id) ? readSpecId(id) : null, View = isChart(id) ? null : VIEW[id], y = { name: nameOf(id), href: chart ? SERIES[chart.series].href : YOURS.find((x) => x.id === id)!.href }, t = tiles.find((x) => x.id === id)!;
           return (
             <section key={id} style={{ gridColumn: `span ${span}` }} aria-label={y.name}>
               <header><h3>{y.name}</h3>
@@ -210,16 +220,18 @@ export function Yours({ habits }: { habits: HabitsOf }) {
                     <button onClick={() => put(moveYours(tiles, id, -1))} aria-label={`${y.name} earlier`} title="Earlier"><ArrowLeft aria-hidden /></button>
                     <button onClick={() => put(moveYours(tiles, id, 1))} aria-label={`${y.name} later`} title="Later"><ArrowRight aria-hidden /></button>
                     <button onClick={() => change(id, { wide: !t.wide })} aria-pressed={t.wide} aria-label={`${y.name} wide`} title="Wide"><StretchHorizontal aria-hidden /></button>
-                    <button onClick={() => change(id, { hidden: true })} aria-label={`Hide ${y.name}`} title="Hide"><EyeOff aria-hidden /></button>
+                    <button onClick={() => (chart ? put(tiles.filter((x) => x.id !== id)) : change(id, { hidden: true }))} aria-label={chart ? `Take down ${y.name}` : `Hide ${y.name}`} title={chart ? "Take down" : "Hide"}><EyeOff aria-hidden /></button>
                   </span>
                 ) : <Link href={y.href} aria-label={`Open ${y.name}`}><ArrowUpRight aria-hidden /></Link>}
               </header>
-              <div className="yr-in">{near && <TileGuard name={y.name} bare><View habits={habits} /></TileGuard>}</div>
+              <div className="yr-in">{near && <TileGuard name={y.name} bare>{View ? <View habits={habits} /> : <Pinned id={id} />}</TileGuard>}</div>
             </section>
           );
         })}
       </div>
-      {edit && off.length > 0 && <footer className="yr-off"><span className="k-note">Put back</span>{off.map((t) => <button key={t.id} className="act" onClick={() => change(t.id, { hidden: false })}><Plus aria-hidden /> {YOURS.find((y) => y.id === t.id)!.name}</button>)}</footer>}
+      {edit && <footer className="yr-off">
+        <select className="fld" value="" aria-label="Add a chart" onChange={(e) => { const s = tidySpec({ series: e.target.value as SeriesId, days: 30, by: "day" }); if (s) put(pinChart(tiles, specId(s))); }}><option value="">Add a chart of</option>{SERIES_IDS.map((s) => <option key={s} value={s}>{SERIES[s].name}</option>)}</select>
+        {off.length > 0 && <span className="k-note">Put back</span>}{off.map((t) => <button key={t.id} className="act" onClick={() => change(t.id, { hidden: false })}><Plus aria-hidden /> {nameOf(t.id)}</button>)}</footer>}
     </section>
   );
 }

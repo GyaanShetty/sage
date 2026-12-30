@@ -1,3 +1,5 @@
+import { readSpecId, titleOf } from "@/core/chart";
+
 /**
  * The cluster on Home: his own things, one tile each, joined.
  *
@@ -20,7 +22,13 @@ export const YOURS = [
   { id: "code", name: "LeetCode", href: "/code" },
 ] as const;
 export type YourId = (typeof YOURS)[number]["id"];
-export interface Tile { id: YourId; wide: boolean; hidden: boolean }
+/** A chart he asked for and pinned. Its name is the whole of it: see core/chart. */
+export type ChartId = `chart:${string}`;
+export type TileId = YourId | ChartId;
+export interface Tile { id: TileId; wide: boolean; hidden: boolean }
+const MOST_CHARTS = 8;
+export const isChart = (id: string): id is ChartId => id.startsWith("chart:");
+export const nameOf = (id: TileId): string => { const s = isChart(id) ? readSpecId(id) : null; return s ? titleOf(s) : YOURS.find((y) => y.id === id)?.name ?? id; };
 
 const START: Tile[] = YOURS.map((y) => ({ id: y.id, wide: false, hidden: y.id === "products" }));
 
@@ -29,17 +37,20 @@ export function tidyYours(raw: unknown): Tile[] {
   const out: Tile[] = [];
   for (const x of Array.isArray(raw) ? raw : []) {
     const t = (x ?? {}) as Partial<Tile>;
-    if (YOURS.some((y) => y.id === t.id) && !out.some((o) => o.id === t.id)) out.push({ id: t.id!, wide: t.wide === true, hidden: t.hidden === true });
+    if (!t.id || out.some((o) => o.id === t.id)) continue;
+    // A chart put away is gone: it can be asked for again in the same words.
+    const chart = !!readSpecId(t.id) && t.hidden !== true && out.filter((o) => isChart(o.id)).length < MOST_CHARTS;
+    if (chart || YOURS.some((y) => y.id === t.id)) out.push({ id: t.id, wide: t.wide === true, hidden: t.hidden === true });
   }
-  if (!out.length) return START.map((t) => ({ ...t }));
+  if (!out.some((t) => !isChart(t.id))) return [...out, ...START.map((t) => ({ ...t }))];
   for (const t of START) if (!out.some((o) => o.id === t.id)) out.push({ ...t, hidden: true });
   return out;
 }
 
-export function packYours(tiles: Tile[], cols: number): { id: YourId; span: number }[] {
-  const left = tiles.filter((t) => !t.hidden), out: { id: YourId; span: number }[] = [];
+export function packYours(tiles: Tile[], cols: number): { id: TileId; span: number }[] {
+  const left = tiles.filter((t) => !t.hidden), out: { id: TileId; span: number }[] = [];
   while (left.length) {
-    const row: { id: YourId; span: number }[] = [];
+    const row: { id: TileId; span: number }[] = [];
     let room = cols;
     while (room > 0) {
       const i = left.findIndex((t) => Math.min(cols, t.wide ? 2 : 1) <= room);
@@ -54,7 +65,7 @@ export function packYours(tiles: Tile[], cols: number): { id: YourId; span: numb
 }
 
 /** One place along, past whatever is hidden. */
-export function moveYours(tiles: Tile[], id: YourId, step: 1 | -1): Tile[] {
+export function moveYours(tiles: Tile[], id: TileId, step: 1 | -1): Tile[] {
   const at = tiles.findIndex((t) => t.id === id);
   let to = at + step;
   while (tiles[to]?.hidden) to += step;
@@ -62,3 +73,6 @@ export function moveYours(tiles: Tile[], id: YourId, step: 1 | -1): Tile[] {
   const out = [...tiles]; [out[at], out[to]] = [out[to], out[at]];
   return out;
 }
+
+/** Pinned first, where it will be seen. */
+export const pinChart = (tiles: Tile[], id: string): Tile[] => (readSpecId(id) && !tiles.some((t) => t.id === id) ? [{ id: id as ChartId, wide: true, hidden: false }, ...tiles] : tiles);

@@ -23,6 +23,9 @@ import { FieldRail } from "@/features/shell/components/field-rail";
 import { FocusHost } from "@/features/focus/focus-bits";
 import { JumpKeys } from "@/features/shell/components/jump-keys";
 import { FieldBar } from "@/features/shell/components/field-bar";
+import { AskHost } from "@/features/ask/panel";
+import { PickText } from "@/features/ask/pick-text";
+import "@/features/ask/ask.css";
 
 export default function ShellLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -41,12 +44,16 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
       <div className="shellframe-col">
         <OnlyLook is="terminal"><InstrumentBar /></OnlyLook>
         <OnlyLook is="field"><FieldBar /></OnlyLook>
-        <main className="hud-grid flex-1 overflow-y-auto">{children}</main>
+        <div className="shellframe-body">
+          <main className="hud-grid flex-1 overflow-y-auto">{children}</main>
+          <AskHost />
+        </div>
       </div>
       <CoreHost />
       <TargetLock />
       <Toaster />
       <OnlyLook is="terminal"><MotionLayer /></OnlyLook>
+      <PickText />
       <JumpKeys />
       <VoiceOverlay />
       <WakeWord />

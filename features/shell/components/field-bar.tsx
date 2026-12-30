@@ -14,6 +14,7 @@ import { LookSwitch } from "@/components/look";
 import { useShellStore } from "@/features/shell/store";
 import { FocusChip } from "@/features/focus/focus-bits";
 import { PAGES, pageAt } from "./pages";
+import { AskButton } from "@/features/ask/panel";
 import { VoiceButton } from "./instrument-bar";
 
 function Now() {
@@ -54,9 +55,10 @@ export function FieldBar() {
       <nav className="fb-tabs" ref={tabs} aria-label="Pages next to this one">
         {near.map((p) => <Link key={p.href} href={p.href} aria-current={p === here ? "page" : undefined} onPointerEnter={() => sound.hover()}>{p.label}</Link>)}
       </nav>
-      <button className="fb-find" onClick={() => { sound.tick(); open(true); }} aria-label="Search or ask anything">
-        <Search size={16} strokeWidth={1.6} aria-hidden /><span>Search or ask</span><kbd>⌘K</kbd>
+      <button className="fb-find" onClick={() => { sound.tick(); open(true); }} aria-label="Search">
+        <Search size={16} strokeWidth={1.6} aria-hidden /><span>Search</span><kbd>⌘K</kbd>
       </button>
+      <AskButton className="fb-ask" />
       <div className="fb-now">
         <FocusChip />
         {weather.data && <span className="fb-temp">{Math.round(weather.data.temp)}°</span>}

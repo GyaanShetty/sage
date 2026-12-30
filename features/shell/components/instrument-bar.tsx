@@ -9,6 +9,7 @@
  * anything is broken, and the pages next door to this one.
  */
 
+import { AskButton } from "@/features/ask/panel";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -91,6 +92,7 @@ export function InstrumentBar() {
         {weather.data && <span className="ib-temp" title="Outside"><SunMedium size={14} strokeWidth={1.75} aria-hidden />{Math.round(weather.data.temp)}°</span>}
         <Clock />
         <StatusChip />
+        <AskButton className="ib-b ib-ask" />
         <VoiceButton />
         <LookSwitch />
       </div>

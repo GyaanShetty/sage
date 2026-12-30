@@ -1,22 +1,23 @@
-.rt-page { display: grid; grid-template-columns: 232px minmax(0, 1fr); height: 100%; }
+.rt-page { display: grid; grid-template-columns: 244px minmax(0, 1fr); height: 100%; }
 .rt-main { min-width: 0; min-height: 0; }
-.rt-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 12px; border-right: 1px solid var(--line); }
-.rt-side nav { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; }
-.rt-side a { display: block; padding: 7px 10px; font: 400 12.5px/1.45 var(--mono); color: var(--ink-3); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .14s, background .14s; }
-.rt-side a:hover { color: var(--ink); background: var(--panel-hi); }
-.rt-side a[aria-current] { color: var(--arc); background: var(--arc-4); }
-@media (max-width: 720px) {
-  .rt-page { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
-  .rt-side { flex-direction: row; align-items: center; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); }
-  .rt-side .act { flex: none; }
-  .rt-side nav { display: flex; overflow: auto hidden; scrollbar-width: none; }
-  .rt-side a { flex: none; max-width: 190px; padding-block: 10px; }
-}
+.rt-main .ak-col { max-width: 800px; margin: 0 auto; padding: 32px 28px; gap: 28px; font: 400 15px/1.6 var(--mono); } .rt-main .ak-col:has(.rt-start) { max-width: none; padding: 0; }
+.rt-main .ak-box { width: 100%; max-width: 800px; margin: 0 auto; border: 0; padding-inline: 28px; padding-bottom: 20px; } .rt-main .ak-said:has(.rt-start) + .ak-box { padding-top: 20px; }
+.rt-main .ak-line-in { padding: 8px; } .rt-main .ak-line-in textarea { font-size: 15px; } .rt-main .ak-card { padding: 22px; }
+.rt-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 18px 14px; border-right: 1px solid var(--line); }
+.rt-side nav { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 18px; scrollbar-width: thin; }
+.rt-side h2 { margin: 0 0 4px; padding: 0 12px; font: 400 12.5px/1.4 var(--mono) !important; color: var(--muted); } .rt-side section { min-width: 0; }
+.rt-side a { display: block; padding: 8px 12px; border-radius: var(--k-r-sm, 0); font: 400 13px/1.45 var(--mono); color: var(--ink-3); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .14s, background .14s; }
+.rt-side a:hover, .rt-side a[aria-current] { color: var(--ink); background: var(--panel-hi); }
+html[data-look="field"] .rt-side { border-color: var(--f-seam); } html[data-look="field"] .rt-side .act { height: 38px; border: 0; border-radius: 99px; background: var(--f-ink); color: #101010; font-size: 13px; } html[data-look="field"] .rt-side .act:hover:not(:disabled) { background: #fff; color: #101010; }
 
-/* The empty chat: something awake, and a few ways in. */
-.rt-start { min-height: calc(100dvh - 330px); display: grid; justify-items: center; align-content: center; gap: 12px; text-align: center; }
-.rt-start canvas { width: 210px; height: 210px; margin-bottom: 8px; }
-.rt-start h1 { margin: 0; font: 400 23px/1.3 var(--mono); color: var(--ink); }
-.rt-start p { margin: 0; max-width: 52ch; font: 400 13px/1.6 var(--mono); color: var(--ink-3); }
-.rt-asks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; max-width: 640px; }
-@media (max-width: 640px) { .rt-start { min-height: calc(100dvh - 380px); } .rt-asks .act { width: 100%; height: auto; min-height: 40px; white-space: normal; line-height: 1.4; } .rt-start canvas { width: 150px; height: 150px; } }
+/* Before anything has been said: one picture, and three kinds of thing to ask. */
+.rt-start { flex: 1; display: grid; grid-template-rows: minmax(240px, 1fr) auto; } .rt-start .k-scene { min-height: 0; } .rt-start .k-scene-in { align-content: end; } .rt-start .k-sub { max-width: 58ch; }
+.rt-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border-block: 1px solid var(--line); } html[data-look="field"] .rt-ways { background: var(--f-seam); border-color: var(--f-seam); }
+.rt-ways section { padding: 20px 0 10px; background: var(--panel); } .rt-ways h2 { margin: 0 0 6px; padding: 0 24px; font: 500 14px/1.4 var(--mono) !important; color: var(--ink); } .rt-ways ul { list-style: none; margin: 0; padding: 0; }
+.rt-ways li button { width: 100%; padding: 11px 24px; border: 0; background: none; color: var(--ink-2); font: 400 14px/1.45 var(--mono); text-align: left; cursor: pointer; transition: color .14s, background .14s; } .rt-ways li button:hover { color: var(--ink); background: var(--panel-hi); } .rt-ways li button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (max-width: 1100px) { .rt-ways { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 899px) {
+  .rt-page { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); } .rt-side { flex-direction: row; align-items: center; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); } .rt-side > .act { flex: none; } .rt-side > .fld { display: none; }
+  .rt-side nav, .rt-side section { display: flex; gap: 4px; } .rt-side nav { overflow: auto hidden; scrollbar-width: none; } .rt-side h2 { display: none; } .rt-side a { flex: none; max-width: 190px; padding-block: 11px; }
+  .rt-main .ak-col { padding: 20px 16px; } .rt-main .ak-box { padding: 10px 14px 14px; } .rt-start { grid-template-rows: 250px auto; } .rt-ways section { padding: 16px 0 6px; } .rt-ways :is(h2, li button) { padding-inline: 18px; }
+}

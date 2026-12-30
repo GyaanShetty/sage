@@ -115,14 +115,17 @@ function normalise(p: Record<string, unknown>): Partial<DayMetrics> {
 export async function listDays(days = 30): Promise<DayMetrics[]> {
   const since = new Date();
   since.setDate(since.getDate() - days);
-  const { data } = await db
-    .from("Event").select("payload, createdAt")
-    .eq("userId", DEFAULT_USER_ID).eq("type", REPORT)
-    .gte("createdAt", since.toISOString())
-    .order("createdAt", { ascending: true }).limit(1000);
+  // A thousand at a time, oldest first: stopping after one page would lose the newest days.
+  const data: { payload: unknown; createdAt: unknown }[] = [];
+  for (let page = 0; page < 5; page++) {
+    const got = (await db.from("Event").select("payload, createdAt").eq("userId", DEFAULT_USER_ID).eq("type", REPORT)
+      .gte("createdAt", since.toISOString()).order("createdAt", { ascending: true }).order("id").range(page * 1000, page * 1000 + 999)).data ?? [];
+    data.push(...got);
+    if (got.length < 1000) break;
+  }
 
   const byDay = new Map<string, DayMetrics>();
-  for (const row of data ?? []) {
+  for (const row of data) {
     const p = (row.payload ?? {}) as Record<string, unknown>;
     // an explicit day in the payload wins, so backfills land on the right date
     const day = typeof p.day === "string" ? p.day : dayOf(row.createdAt as string);

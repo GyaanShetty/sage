@@ -28,3 +28,4 @@ html[data-look="field"] main.hud-grid .yr .yr-top h2 { font-weight: 300; letter-
 .yr-heat { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin: 6px 0; } .yr-heat i { aspect-ratio: 1; max-height: 14px; border-radius: 3px; background: var(--panel-hi); } .yr-heat .on { background: var(--arc); }
 @media (max-width: 640px) { .yr-top, .yr-off { padding: 14px 18px; } .yr-g { grid-auto-rows: auto; } .yr-g > section { padding: 18px; } .yr-tick { width: 26px; height: 26px; } .yr .yr-do .act { height: 40px; } .yr-ed button { width: 42px; height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .yr-g > section, .yr-tick { transition: none; } }
+.yr-ch { display: grid; gap: 12px; } .yr-ch .ak-link { padding-top: 10px; } .yr-off > .fld { width: auto; min-width: 170px; }

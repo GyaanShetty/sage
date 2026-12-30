@@ -23,13 +23,6 @@ import { tzDay } from "@/lib/config";
  * spoken path and the visual one can never drift apart.
  */
 
-const EVENT = {
-  holding: "portfolio.holding",
-  expense: "finance.expense",
-  health: "health.report",
-  workout: "health.workout",
-} as const;
-
 /** Newest-first Event payloads of one type. */
 async function events<T>(type: string, limit = 50): Promise<T[]> {
   const { data } = await db
@@ -315,15 +308,17 @@ export const domainTools = {
       "The user's investment holdings and what they are worth. Use for questions about their portfolio, stocks, crypto or net worth.",
     inputSchema: z.object({}),
     execute: async () => {
-      const holdings = await events<{ symbol?: string; qty?: number; avgPrice?: number; kind?: string }>(EVENT.holding, 100);
-      if (holdings.length === 0) return { ok: true, holdings: [], note: "No holdings recorded yet." };
-      // Only the recorded book value — quotes live in the markets layer, and
-      // inventing a current price here would be worse than saying nothing.
-      const rows = holdings.slice(0, 40).map((h) => ({
-        symbol: h.symbol ?? "?", qty: h.qty ?? 0, avgPrice: h.avgPrice ?? null, kind: h.kind ?? "equity",
-      }));
-      const bookValue = rows.reduce((s, r) => s + (r.qty ?? 0) * (r.avgPrice ?? 0), 0);
-      return { ok: true, count: rows.length, bookValue: Math.round(bookValue), holdings: rows };
+      const { getPositions } = await import("@/core/portfolio/store");
+      try {
+        const { positions, totals } = await getPositions();
+        if (!positions.length) return { ok: true, holdings: [], note: "No holdings recorded yet.", page: "/portfolio" };
+        const whole = (n: number | null) => (n === null ? null : Math.round(n));
+        return {
+          ok: true, count: positions.length, worth: whole(totals.value), paid: whole(totals.cost), gain: whole(totals.pnl), gainPct: Math.round(totals.pnlPct * 10) / 10,
+          notPriced: totals.unpriced, note: "All in rupees. Anything not priced just now is left out of the totals.", page: "/portfolio",
+          holdings: positions.slice(0, 40).map((h) => ({ symbol: h.symbol, kind: h.kind, qty: h.qty, worth: whole(h.value), gain: whole(h.pnl), gainPct: h.pnlPct === null ? null : Math.round(h.pnlPct * 10) / 10 })),
+        };
+      } catch (e) { return { ok: false, error: (e as Error).message }; }
     },
   }),
 
@@ -334,20 +329,16 @@ export const domainTools = {
       days: z.number().int().min(1).max(365).default(30),
     }),
     execute: async ({ days }) => {
-      const since = Date.now() - days * 86_400_000;
-      const all = await events<{ amount?: number; category?: string; label?: string; at?: string }>(EVENT.expense, 300);
-      const recent = all.filter((e) => !e.at || new Date(e.at).getTime() >= since);
-      const total = recent.reduce((s, e) => s + (e.amount ?? 0), 0);
+      const { listExpenses, normaliseCategory } = await import("@/core/finance/expenses");
+      const recent = await listExpenses(days);
+      // "Food" and "food" are one place the money went.
       const byCategory: Record<string, number> = {};
-      for (const e of recent) byCategory[e.category ?? "other"] = (byCategory[e.category ?? "other"] ?? 0) + (e.amount ?? 0);
+      for (const e of recent) { const c = normaliseCategory(e.category || "other"); byCategory[c] = (byCategory[c] ?? 0) + e.amount; }
       return {
-        ok: true,
-        days,
-        count: recent.length,
-        total: Math.round(total),
-        byCategory,
-        largest: recent.slice().sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0)).slice(0, 5)
-          .map((e) => ({ label: e.label ?? e.category ?? "expense", amount: e.amount ?? 0 })),
+        ok: true, days, count: recent.length, total: Math.round(recent.reduce((s, e) => s + e.amount, 0)),
+        byCategory: Object.fromEntries(Object.entries(byCategory).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v)])),
+        largest: [...recent].sort((a, b) => b.amount - a.amount).slice(0, 5).map((e) => ({ merchant: e.merchant, amount: e.amount, category: e.category, on: tzDay(new Date(e.date)) })),
+        subscriptions: [...new Map(recent.filter((e) => e.recurring).map((e) => [e.merchant, { merchant: e.merchant, amount: e.amount }])).values()], page: "/budget",
       };
     },
   }),
@@ -358,19 +349,13 @@ export const domainTools = {
       "The user's latest health figures — steps, sleep, activity — and recent workouts. Use for questions about fitness, sleep, training or how they are doing physically.",
     inputSchema: z.object({}),
     execute: async () => {
-      const [reports, workouts] = await Promise.all([
-        events<{ steps?: number; sleepHours?: number; activeMinutes?: number; at?: string }>(EVENT.health, 7),
-        events<{ kind?: string; minutes?: number; at?: string }>(EVENT.workout, 7),
-      ]);
-      const latest = reports[0] ?? null;
+      const { average, getGoals, listDays, listWorkouts } = await import("@/core/health/store");
+      const [days, workouts, goals] = await Promise.all([listDays(14), listWorkouts(14), getGoals()]);
+      const week = days.slice(-7), last = days.at(-1) ?? null, tidy = (n: number | null) => (n === null ? null : Math.round(n * 10) / 10);
       return {
-        ok: true,
-        latest: latest ? { steps: latest.steps ?? null, sleepHours: latest.sleepHours ?? null, activeMinutes: latest.activeMinutes ?? null } : null,
-        recentDays: reports.length,
-        avgSteps: reports.length
-          ? Math.round(reports.reduce((s, r) => s + (r.steps ?? 0), 0) / reports.length)
-          : null,
-        workouts: workouts.slice(0, 5).map((w) => ({ kind: w.kind ?? "session", minutes: w.minutes ?? null })),
+        ok: true, latest: last ? { day: last.day, steps: last.steps, sleepHours: last.sleepHours, waterMl: last.waterMl, weightKg: last.weightKg, restingHr: last.restingHr } : null,
+        average7: { steps: tidy(average(week, "steps")), sleepHours: tidy(average(week, "sleepHours")), waterMl: tidy(average(week, "waterMl")) }, goals,
+        workouts: workouts.slice(0, 6).map((w) => ({ kind: w.type, minutes: w.minutes || null, day: w.day, note: w.note })), page: "/health",
       };
     },
   }),
@@ -878,7 +863,7 @@ export const domainTools = {
       const { listExpenses } = await import("@/core/finance/expenses");
 
       const plan = await getPlan(currentMonth());
-      if (!plan) return { ok: true, note: "No budget set for this month yet — there is one on the portfolio page." };
+      if (!plan) return { ok: true, note: "No budget set for this month yet — it is made on the Budget page." };
 
       const s = budgetStatus(plan, await listExpenses(60));
       return {
@@ -891,7 +876,7 @@ export const domainTools = {
         leftToSpend: s.leftToSpend,
         lines: s.lines.map((l) => ({ category: l.category, spent: l.spent, limit: l.limit, state: l.state })),
         unbudgeted: s.unbudgetedTotal,
-        notes: s.notes,
+        notes: s.notes, page: "/budget",
       };
     },
   }),

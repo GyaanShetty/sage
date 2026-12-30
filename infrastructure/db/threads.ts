@@ -79,24 +79,39 @@ export async function startFreshThread(): Promise<ThreadRow> {
 export async function loadThreadMessages(threadId: string): Promise<UIMessage[]> {
   const { data } = await db
     .from("Message")
-    .select("id, role, content")
+    .select("id, role, content, createdAt")
     .eq("threadId", threadId)
-    .order("createdAt", { ascending: true })
+    .order("createdAt", { ascending: false })
     .limit(200);
-  return (data ?? []).map((row) => ({
-    id: row.id,
+  // The question before its answer, where both were written in the same instant.
+  const at = (r: { createdAt: string; role: string }) => `${r.createdAt}${r.role === "user" ? 0 : 1}`;
+  return (data ?? []).sort((a, b) => at(a).localeCompare(at(b))).map((row) => ({
+    id: row.id || crypto.randomUUID(),
     role: row.role as UIMessage["role"],
     parts: row.content as UIMessage["parts"],
   }));
 }
 
+/**
+ * Both halves of a turn.
+ *
+ * A turn can finish twice: once to ask for a yes, and again once it has it. The
+ * second time the question is already there and the answer has grown, so one is
+ * left as it is and the other is written over.
+ */
 export async function saveExchange(threadId: string, user: UIMessage, assistant: UIMessage) {
-  const { error } = await db.from("Message").insert([
-    { id: user.id, threadId, role: "user", content: user.parts },
-    { id: assistant.id, threadId, role: "assistant", content: assistant.parts },
-  ]);
+  const now = Date.now(), at = (ms: number) => new Date(now + ms).toISOString();
+  const [asked, answered] = [
+    await db.from("Message").upsert({ id: user.id, threadId, role: "user", content: user.parts, createdAt: at(-1) }, { onConflict: "id", ignoreDuplicates: true }),
+    await db.from("Message").upsert({ id: assistant.id, threadId, role: "assistant", content: assistant.parts, createdAt: at(0) }, { onConflict: "id" }),
+  ];
+  const error = asked.error ?? answered.error;
   if (error) console.error("[threads] saveExchange failed:", error.message);
-  await db.from("Thread").update({ updatedAt: new Date().toISOString() }).eq("id", threadId);
+  await db.from("Thread").update({ updatedAt: at(0) }).eq("id", threadId);
+}
+
+export async function dropMessage(threadId: string, id: string) {
+  await db.from("Message").delete().eq("threadId", threadId).eq("id", id).eq("role", "assistant");
 }
 
 export async function getThreadSummary(threadId: string): Promise<string | null> {
@@ -113,6 +128,8 @@ export async function maybeTitleThread(threadId: string, firstUserText: string) 
   const { data } = await db.from("Thread").select("title").eq("id", threadId).maybeSingle();
   const current = data?.title as string | null | undefined;
   if (current && current !== "New chat" && current !== "General") return;
-  const title = firstUserText.replace(/\s+/g, " ").trim().slice(0, 60);
+  // Named for what was asked, not for the lines it was asked about.
+  const asked = firstUserText.replace(/^> .*$/gm, "").trim() || firstUserText;
+  const title = asked.replace(/\s+/g, " ").trim().slice(0, 60);
   if (title) await db.from("Thread").update({ title }).eq("id", threadId);
 }

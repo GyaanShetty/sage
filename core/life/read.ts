@@ -88,7 +88,7 @@ async function allTasks(): Promise<Tasked[]> {
 
 interface Diary { text: string; start: string; minutes: number; area: AreaId }
 /** Everything with a time on one day: the calendars, the timetable, and reminders. */
-async function diary(day: string): Promise<Diary[]> {
+export async function diary(day: string): Promise<Diary[]> {
   const start = new Date(`${day}T00:00:00Z`);
   // Midnight here, whatever the server's clock is set to.
   start.setTime(start.getTime() - offsetAt(start));

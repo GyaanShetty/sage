@@ -16,6 +16,9 @@ import { findOpportunities, fromGmail } from "@/core/career/inbox";
 import { RECRUITING_QUERY } from "@/core/career/scan";
 import { describeMail, gatherMail, rankMail } from "@/core/mail/triage";
 
+/** A sign-in that has run out answers 401, and "Calendar 401" tells nobody what to do. */
+const SIGN_IN = "Google didn't let SAGE in. The sign-in has most likely run out: reconnect Google in Settings.";
+
 /**
  * Native tools, MCP-shaped (name + description + JSON-schema input + execute).
  * Registered with the chat model so SAGE can act, not just talk.
@@ -58,7 +61,7 @@ export const nativeTools = {
     execute: async () => {
       const { data, error } = await db
         .from("Task")
-        .select("title, status, priority, dueAt")
+        .select("id, title, status, priority, dueAt")
         .eq("userId", DEFAULT_USER_ID)
         .in("status", ["todo", "doing"])
         .order("dueAt", { ascending: true, nullsFirst: false })
@@ -92,9 +95,8 @@ export const nativeTools = {
     description: "List the user's upcoming Google Calendar events. Use for 'what's my day/week look like' questions.",
     inputSchema: z.object({}),
     execute: async () => {
-      const events = await listUpcomingEvents().catch((e: Error) => {
-        throw e;
-      });
+      const events = await listUpcomingEvents().catch(() => undefined);
+      if (events === undefined) return { ok: false, error: SIGN_IN };
       if (events === null)
         return { ok: false, error: "Google Calendar not connected (Settings → Connect Google)" };
       return { ok: true, events };
@@ -105,9 +107,8 @@ export const nativeTools = {
     description: "List the user's unread Gmail inbox messages (sender, subject, snippet).",
     inputSchema: z.object({}),
     execute: async () => {
-      const emails = await listUnreadEmails().catch((e: Error) => {
-        throw e;
-      });
+      const emails = await listUnreadEmails().catch(() => undefined);
+      if (emails === undefined) return { ok: false, error: SIGN_IN };
       if (emails === null)
         return { ok: false, error: "Gmail not connected (Settings → Connect Google)" };
       return { ok: true, emails };
@@ -427,9 +428,12 @@ export const nativeTools = {
           }
         } catch {}
       }
-      // No GNews key (or it failed) — fall back to general web search.
+      // The papers SAGE already reads, before the open web: no key, and with a date on each.
+      const [{ getAllSourceHeadlines }, { about }] = await Promise.all([import("@/infrastructure/news"), import("@/core/news/page")]);
+      const read = (await getAllSourceHeadlines(30).catch(() => [])).filter((h) => about(h, topic)).slice(0, 8);
+      if (read.length >= 2) return { ok: true, articles: read.map((h) => ({ title: h.title, source: h.source, publishedAt: h.published ? new Date(h.published).toISOString() : "", url: h.link })) };
       const results = await webSearch(`latest news: ${topic}`).catch(() => null);
-      if (results === null) return { ok: false, error: "No news source configured" };
+      if (results === null) return { ok: false, error: `Nothing about ${topic} in the papers SAGE reads, and web search isn't set up.` };
       return { ok: true, results };
     },
   }),

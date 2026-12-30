@@ -296,7 +296,7 @@ html[data-look="field"] main.hud-grid {
 
 /* everything on the right of the bar is one strip */
 .fb-find { border-radius: 99px 0 0 99px; }
-.fb-now { gap: 1px; margin-left: 0; height: 36px; }
+.fb-now { gap: 1px; margin-left: 1px; height: 36px; }
 .fb-now > * { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; background: var(--f-panel); }
 .fb-now > :last-child { border-radius: 0 99px 99px 0; }
 .fb-now .fb-state { border-radius: 0; }
@@ -329,15 +329,6 @@ html[data-look="field"] main.hud-grid .ag-ask { padding: 20px 24px; }
 html[data-look="field"] main.hud-grid .rs-side { padding: 18px 20px; }
 html[data-look="field"] main.hud-grid .rs-main { border: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--f-seam); }
 html[data-look="field"] main.hud-grid .cw-body .pg-stack { gap: 18px; }
-/* the assistant, joined to the rest */
-html[data-look="field"] .rt-page .act { border: 0; border-radius: 99px; background: var(--f-raise); color: var(--f-ink-2); height: 36px; padding: 0 16px; font-size: 13px; }
-html[data-look="field"] .rt-page .act:hover:not(:disabled) { color: var(--f-ink); background: #303030; }
-html[data-look="field"] .rt-page .act:is(.go, .on) { color: #101010; background: var(--f-ink); }
-html[data-look="field"] .rt-foot { background: none; backdrop-filter: none; border: 0; padding-bottom: 8px; }
-html[data-look="field"] .rt-composer { border: 0; border-radius: 26px; background: var(--f-raise); padding: 8px 10px 8px 20px; } html[data-look="field"] .rt-caret { display: none; }
-html[data-look="field"] .rt-btn { border: 0; border-radius: 99px; background: none; } html[data-look="field"] .rt-btn:hover { background: #303030; }
-html[data-look="field"] .rt-side { border-color: var(--f-seam); padding: 18px 14px; } html[data-look="field"] .rt-side a { border-radius: 10px; }
-html[data-look="field"] .rt-side a[aria-current] { color: var(--f-ink); background: var(--f-raise); }
 @media (max-width: 899px) {
   html[data-look="field"] main.hud-grid { margin: 0 6px; border-width: 4px; }
   .fb-tabs { padding-left: 34px; margin-right: 4px; }

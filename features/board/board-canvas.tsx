@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
+import { Sparkles,
   MousePointer2, Hand, StickyNote, Type, Square, Circle, Frame, Pen, Eraser,
   ArrowRight, Search, Undo2, Redo2, Maximize2, Download, Grid3x3, Trash2, Copy,
   BringToFront, SendToBack, X, ImagePlus, FileText, Minus, Plus,
@@ -690,6 +690,26 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
     setView({ ...v, x: v.x + left });
   }, []);
 
+  // Said in words: put down clear of what is already here, and picked up as one step by undo.
+  const [saying, setSaying] = useState<string | null>(null), [drawing, setDrawing] = useState(false);
+  const drawIt = async () => {
+    const ask = saying?.trim() ?? "";
+    if (ask.length < 3 || drawing) return;
+    setDrawing(true); setNote(null);
+    const on = docRef.current.nodes.filter((n) => sel.includes(n.id) && n.text).map((n) => n.text!);
+    const j = await fetch("/api/board/draw", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ask, on }) }).then((r) => r.json()).catch(() => null) as { ok?: boolean; error?: string; data?: { nodes: BoardNode[]; edges: Edge[] } } | null;
+    setDrawing(false);
+    if (!j?.ok || !j.data) { setNote(j?.error ?? "It was not drawn. Try it again."); return; }
+    const there = contentBounds(docRef.current), mine = contentBounds({ ...docRef.current, nodes: j.data.nodes, edges: [], strokes: [] });
+    // Under what is wide, beside what is tall: the whole board stays readable at one size.
+    const under = !!there && there.w > there.h;
+    const dx = mine ? (there ? (under ? there.x : there.x + there.w + 120) : 0) - mine.x : 0, dy = mine ? (there ? (under ? there.y + there.h + 120 : there.y) : 0) - mine.y : 0;
+    const nodes = j.data.nodes.map((n) => ({ ...n, x: Math.round(n.x + dx), y: Math.round(n.y + dy) }));
+    mutate((d) => ({ ...d, nodes: [...d.nodes, ...nodes], edges: [...d.edges, ...j.data!.edges] }), "draw");
+    setSel(nodes.map((n) => n.id)); setSaying(null);
+    requestAnimationFrame(() => requestAnimationFrame(zoomToFit));
+  };
+
   // A board opens with everything on it in sight.
   useEffect(() => { zoomToFit(); }, [zoomToFit]);
 
@@ -1092,7 +1112,8 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
             <Icon className="size-[15px]" strokeWidth={1.6} />
           </button>
         ))}
-        <button data-group="start" title="Add a picture or a file" aria-label="Add a picture or a file" onClick={() => pickRef.current?.click()}><ImagePlus className="size-[15px]" strokeWidth={1.6} /></button>
+        <button data-group="start" className={saying !== null ? "on" : ""} title="Draw it from words" aria-label="Draw it from words" aria-pressed={saying !== null} onClick={() => setSaying(saying === null ? "" : null)}><Sparkles className="size-[15px]" strokeWidth={1.6} /></button>
+        <button title="Add a picture or a file" aria-label="Add a picture or a file" onClick={() => pickRef.current?.click()}><ImagePlus className="size-[15px]" strokeWidth={1.6} /></button>
         <input ref={pickRef} type="file" multiple hidden onChange={(e) => {
           const host = hostRef.current, files = Array.from(e.target.files ?? []);
           e.target.value = "";
@@ -1218,6 +1239,13 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
             </>
           )}
         </div>
+      )}
+
+      {saying !== null && (
+        <form className="bd-say on" onPointerDown={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void drawIt(); }}>
+          <input autoFocus value={saying} onChange={(e) => setSaying(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") setSaying(null); }} disabled={drawing} aria-label="Say what to draw" placeholder={sel.length ? "What to add to the ones you picked" : "Say what to draw"} />
+          <button className="act go" disabled={drawing || saying.trim().length < 3}>{drawing ? <i className="spin-b" /> : <Sparkles aria-hidden />} {drawing ? "Drawing" : "Draw it"}</button>
+        </form>
       )}
 
       <div className="bd-hud" onPointerDown={(e) => e.stopPropagation()}>

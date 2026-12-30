@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Sparkles, Trash2 } from "lucide-react";
 import { Scenery } from "@/components/kit";
 import { STARTS, startBoard, sketchOf, type Sketch } from "@/core/board/starts";
 import type { BoardSummary } from "@/core/board/types";
@@ -26,6 +26,14 @@ export function BoardIndex({ initial }: { initial: (BoardSummary & { sketch: Ske
     if (j?.ok) router.push(`/board/${j.data.id}`);
     else { setNote("The board was not made. Try it again."); setBusy(""); }
   };
+  // Words in, a board out, with the notes already joined up.
+  const [ask, setAsk] = useState("");
+  const draw = async () => {
+    if (ask.trim().length < 3) return;
+    setBusy("ask"); setNote("");
+    const j = await fetch("/api/board/draw", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ask, save: true }) }).then((r) => r.json()).catch(() => null);
+    if (j?.ok) router.push(`/board/${j.data.id}`); else { setNote(j?.error ?? "It was not drawn. Try it again."); setBusy(""); }
+  };
   const remove = async (id: string, title: string) => {
     if (!confirm(`Delete "${title}"? The drawing cannot be recovered.`)) return;
     const before = boards;
@@ -41,6 +49,10 @@ export function BoardIndex({ initial }: { initial: (BoardSummary & { sketch: Ske
           <h1 className="k-h1">{boards.length ? `${boards.length} board${boards.length === 1 ? "" : "s"}` : "Put it on the wall"}</h1>
           <p className="k-sub">Draw, write, drop pictures in, and join them up. The sheet never runs out.</p>
         </div>
+        <form className="bd-say" onSubmit={(e) => { e.preventDefault(); void draw(); }}>
+          <input value={ask} onChange={(e) => setAsk(e.target.value)} disabled={!!busy} aria-label="Say what to draw" placeholder="Say what to draw: how a page loads, my week, the plan for a trip" />
+          <button className="act go" disabled={!!busy || ask.trim().length < 3}>{busy === "ask" ? <i className="spin-b" /> : <Sparkles aria-hidden />} {busy === "ask" ? "Drawing" : "Draw it"}</button>
+        </form>
         <div className="bd-starts" role="group" aria-label="Start a board">
           {shapes.map((s) => <button key={s.id} onClick={() => void create(s.id, s.name)} disabled={!!busy}><Drawing of={s.sketch} /><b>{s.name}{busy === s.id && <i className="spin-b" />}</b><small>{s.say}</small></button>)}
         </div>

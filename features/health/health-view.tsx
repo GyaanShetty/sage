@@ -16,7 +16,7 @@ import { SetLine } from "./set-line";
 import { SetSheet } from "./set-sheet";
 import { useGym, type GymState } from "./use-gym";
 import "./health.css";
-import { FromPhone } from "./components/from-phone";
+import { PhoneLink } from "@/features/fitness/links";
 import { ProgressPanel } from "./components/progress-panel";
 import { ReadinessPanel } from "./components/readiness-panel";
 import { TrainingPanel } from "./components/training-panel";
@@ -119,7 +119,7 @@ export function HealthView() {
           <p className="k-sub">{d ? [!!d.streak && `${d.streak} days running at your step goal`, d.sleepDebt > 0.5 && `${n1(d.sleepDebt)} h of sleep owed`].filter(Boolean).join(", ") || "Steps, sleep and training, in one place." : ""}</p>
         </div>
         <div className="hlt-act">
-          <button onClick={() => setPhone((x) => !x)} className={`act${phone ? " on" : ""}`} aria-expanded={phone}><Smartphone aria-hidden /> Send from iPhone</button>
+          <button onClick={() => setPhone((x) => !x)} className={`act${phone ? " on" : ""}`} aria-expanded={phone}><Smartphone aria-hidden /> Connect my phone</button>
           <button onClick={() => { setGoalDraft(d?.goals ?? null); setEditGoals((x) => !x); }} disabled={!d} className={`act${editGoals ? " on" : ""}`} aria-expanded={editGoals}><Target aria-hidden /> Goals</button>
           <button className="act" onClick={() => void post({ waterMl: 250 })} disabled={busy}><Plus aria-hidden /> 250 ml water</button>
           <button className="act" onClick={() => void post({ waterMl: 500 })} disabled={busy}><Plus aria-hidden /> 500 ml</button>
@@ -127,7 +127,7 @@ export function HealthView() {
         </div>
       </Scenery>
 
-      {phone && <FromPhone />}
+      {phone && <PhoneLink />}
       {editGoals && goalDraft && (
         <Box title="What counts as a good day">
           <form className="hlt-form" onSubmit={(e) => { e.preventDefault(); void saveGoals(); }}>
@@ -146,7 +146,7 @@ export function HealthView() {
           <div className="k-stats">
             <Stat label="Steps" v={t?.steps == null ? null : n0(t.steps)} note={`of ${n0(g.steps)}`} change={against(t?.steps, avg?.steps)}><Bar of={t?.steps == null ? null : t.steps / g.steps} /></Stat>
             <Stat label="Sleep" v={t?.sleepHours == null ? null : n1(t.sleepHours)} unit="h" note={`of ${g.sleepHours} h`} change={against(t?.sleepHours, avg?.sleepHours)}><Bar of={t?.sleepHours == null ? null : t.sleepHours / g.sleepHours} /></Stat>
-            <Stat label="Burned" v={t?.activeKcal == null ? null : n0(t.activeKcal)} unit="kcal" note={`of ${n0(g.activeKcal)}`} change={against(t?.activeKcal, avg?.activeKcal)}><Bar of={t?.activeKcal == null ? null : t.activeKcal / g.activeKcal} /></Stat>
+            <Stat label="Active" v={t?.activeKcal == null ? null : n0(t.activeKcal)} unit="kcal" note={`of ${n0(g.activeKcal)}`} change={against(t?.activeKcal, avg?.activeKcal)}><Bar of={t?.activeKcal == null ? null : t.activeKcal / g.activeKcal} /></Stat>
             <Stat label="Water" v={t?.waterMl == null ? null : (t.waterMl / 1000).toFixed(2)} unit="l" note={`of ${g.waterMl / 1000} l`}><Bar of={t?.waterMl == null ? null : t.waterMl / g.waterMl} /></Stat>
             <Stat label="Resting heart" v={t?.restingHr == null ? null : n0(t.restingHr)} unit="bpm" note={avg?.restingHr ? `${n0(avg.restingHr)} on average` : "none in yet"} change={against(t?.restingHr, avg?.restingHr, false)} />
           </div>

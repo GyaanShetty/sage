@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SAGE</title><link rel="stylesheet" href="panel.css"></head>
+<body>
+<main id="all" aria-busy="true">
+  <header><a id="home" target="_blank" rel="noopener"><img src="icon-48.png" alt="" width="20" height="20">SAGE</a><button id="side" type="button">Keep at the side</button></header>
+  <dl><div><dt>Steps</dt><dd><span id="steps">–</span><small id="steps-of"></small><i><b id="steps-bar"></b></i></dd></div><div><dt id="burn-k">Burned</dt><dd><span id="burn">–</span><small id="burn-of"></small></dd></div></dl>
+  <section><p class="row"><span>Water</span><span id="water"></span></p><i><b id="water-bar"></b></i><div id="cups"></div></section>
+  <section><a id="workout" class="row" target="_blank" rel="noopener"></a></section>
+  <section><ul id="tasks"></ul><form id="add"><input id="what" aria-label="Add a task" placeholder="Add a task" maxlength="200" autocomplete="off"><button>Add</button></form></section>
+  <p id="said" role="status"></p>
+</main>
+<script src="config.js"></script><script src="panel.js"></script>
+</body>
+</html>

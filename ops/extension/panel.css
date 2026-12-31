@@ -1,0 +1,16 @@
+:root { color-scheme: dark; --ink: #f2f2f2; --dim: #a3a3a3; --seam: #2b2b2b; --high: #2a2a2a; }
+* { box-sizing: border-box; margin: 0; }
+body { min-width: 330px; background: #141414; color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header, section, dl > div { padding: 14px 18px; } section { border-top: 1px solid var(--seam); }
+header, .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+header a { display: flex; align-items: center; gap: 8px; font-weight: 500; } a { color: inherit; text-decoration: none; } a:hover { text-decoration: underline; text-underline-offset: 3px; }
+dl { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--seam); } dl > div + div { border-left: 1px solid var(--seam); }
+dt, small, #water, #workout span + span, #tasks small { color: var(--dim); font-size: 12px; } dd { font-size: 30px; font-weight: 300; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } small { display: block; } dd small { font-weight: 400; letter-spacing: 0; line-height: 1.45; }
+i { display: block; height: 4px; margin-top: 10px; border-radius: 2px; background: #333; overflow: hidden; } i b { display: block; width: 0; height: 100%; background: var(--ink); transition: width .4s; }
+button { min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--high); color: var(--ink); font: inherit; cursor: pointer; } button:hover { background: #3a3a3a; } button:disabled { opacity: .5; } header button { font-size: 12px; }
+#cups { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+ul { list-style: none; padding: 0; } li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; } li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+form { display: flex; gap: 8px; margin-top: 10px; } input { flex: 1; min-width: 0; min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: #0d0d0d; color: var(--ink); font: inherit; } input::placeholder { color: var(--dim); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#said { padding: 0 18px 14px; color: var(--dim); font-size: 12px; } #said:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { i b { transition: none; } }

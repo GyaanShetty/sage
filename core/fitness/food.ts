@@ -99,6 +99,12 @@ export interface Facts { sex: "male" | "female" | ""; born: number | null; heigh
 export const ACTIVE: [string, number][] = [["Mostly sitting", 1.2], ["On my feet a bit, or training 1 to 3 days", 1.375], ["Training 3 to 5 days", 1.55], ["Training hard 6 or 7 days", 1.725]];
 export interface Target extends Sums { keep: number; bmi: number; note: string }
 
+/** What a body uses lying still for a day, by Mifflin and St Jeor's equation. */
+export function restingOf(f: Facts, year: number): number | null {
+  if (!f.heightCm || !f.weightKg || !f.born) return null;
+  return 10 * f.weightKg + 6.25 * f.heightCm - 5 * (year - f.born) + (f.sex === "male" ? 5 : f.sex === "female" ? -161 : -78);
+}
+
 /**
  * How much, from height, weight, age and how much you move.
  *
@@ -110,7 +116,7 @@ export function targetOf(f: Facts, year: number): Target | null {
   if (!f.heightCm || !f.weightKg || !f.born) return null;
   const age = year - f.born, m = f.heightCm / 100, bmi = f.weightKg / (m * m);
   if (age < 13 || age > 100 || m < 1.2 || m > 2.3 || f.weightKg < 30 || f.weightKg > 300) return null;
-  const rest = 10 * f.weightKg + 6.25 * f.heightCm - 5 * age + (f.sex === "male" ? 5 : f.sex === "female" ? -161 : -78);
+  const rest = restingOf(f, year)!;
   const keep = rest * ACTIVE[f.active][1];
   let goal = f.goal, note = "";
   if (goal === "lose" && age < 18) { goal = "keep"; note = "You are still growing, so this is what holds you steady. Losing weight before 18 is one to do with a doctor."; }

@@ -127,10 +127,13 @@ export async function listDays(days = 30): Promise<DayMetrics[]> {
   }
 
   const byDay = new Map<string, DayMetrics>();
+  const first = dayOf(since.toISOString());
   for (const row of data) {
     const p = (row.payload ?? {}) as Record<string, unknown>;
     // an explicit day in the payload wins, so backfills land on the right date
     const day = typeof p.day === "string" ? p.day : dayOf(row.createdAt as string);
+    // A phone can send last month in one go, all of it written down today.
+    if (day < first) continue;
     const cur = byDay.get(day) ?? {
       day, steps: null, sleepHours: null, activeKcal: null, spo2: null,
       dietaryKcal: null, proteinG: null,

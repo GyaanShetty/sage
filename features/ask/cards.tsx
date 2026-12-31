@@ -86,6 +86,8 @@ function Made({ tool, output, input }: { tool: string; output: Bag; input: Bag }
     log_expense: [`${rupees(Number(input.amount))}, ${String(input.merchant ?? "")}`, (() => { const b = output.budget as { category?: string; remaining?: number } | undefined; return b?.category && typeof b.remaining === "number" ? `${b.category}, ${b.remaining < 0 ? `${rupees(-b.remaining)} over` : `${rupees(b.remaining)} left this month`}` : String(input.category ?? "spent"); })()],
     log_income: [`${rupees(Number(input.amount))}, ${String(input.from ?? "")}`, typeof output.balanceNow === "number" ? `in, ${rupees(output.balanceNow)} now` : "came in"],
     set_balance: [String(output.said ?? "Balance written down"), typeof output.notWrittenDown === "number" ? `${rupees(output.notWrittenDown)} was never logged` : "balance"],
+    log_water: [`${Number(output.ml) || 0} ml of water`, `${(Number(output.todayMl) || 0) / 1000} of ${(Number(output.goalMl) || 0) / 1000} l today`],
+    make_routine: [String(output.name ?? "Routine"), String(output.lifts ?? "routine")],
     log_food: [String(output.logged ?? "Food"), `${Number(output.kcal) || 0} kcal, ${Math.round(Number(output.protein) || 0)} g protein`],
     make_automation: [String(output.name ?? "Automation"), `${String(output.when ?? "")}, then ${(Array.isArray(output.then) ? output.then : []).join(", then ").toLowerCase()}. Switched off until you say so`],
     log_workout: [cap(String(input.type ?? "Workout")), `${input.minutes} minutes`],
@@ -216,7 +218,7 @@ export function cardFor(tool: string, input: unknown, output: unknown): ReactNod
     case "plan_my_day": return Array.isArray(o.blocks) ? <PlanCard plan={o as unknown as DayPlan} /> : null;
     case "draw_board": return <Card title={String(o.title)} note={count(Number(o.things), "note")} href={String(o.page)}><Link href={String(o.page)} className="ak-draw"><Drawing of={(o.sketch ?? null) as Sketch | null} /></Link></Card>;
     case "list_tasks": return <Tasks tasks={list<Task>(o.tasks)} />;
-    case "create_task": case "create_note": case "create_reminder": case "log_expense": case "log_income": case "set_balance": case "log_workout": case "log_food": case "make_automation": case "complete_task": return <Made tool={tool} output={o} input={i} />;
+    case "create_task": case "create_note": case "create_reminder": case "log_expense": case "log_income": case "set_balance": case "log_workout": case "log_food": case "log_water": case "make_routine": case "make_automation": case "complete_task": return <Made tool={tool} output={o} input={i} />;
     case "play_sound": return o.mix ? <SoundCard mix={o.mix as Mix} /> : null;
     case "show_picture": return <PictureCard of={String(o.of ?? "")} at={Number(o.at) || 0} />;
     case "money_status": return <Money o={o} />;
@@ -247,7 +249,7 @@ const DID: Record<string, string> = {
   dossier: "the file on it", whats_off: "what's off", readiness_check: "how ready you are", attention_drift: "where your time goes", shadow_book: "the trades not made", sitrep: "everything at once", overnight_report: "last night", calibration_check: "your past calls", show_chart: "your records", plan_my_day: "your day",
 };
 const DOES: Record<string, string> = {
-  create_task: "Adding a task", complete_task: "Ticking it off", create_note: "Writing a note", create_reminder: "Setting a reminder", snooze_reminder: "Moving a reminder", log_expense: "Writing down what you spent", log_income: "Writing down what came in", set_balance: "Setting your balance", log_workout: "Logging the session", log_food: "Writing down what you ate", remember: "Remembering that",
+  create_task: "Adding a task", complete_task: "Ticking it off", create_note: "Writing a note", create_reminder: "Setting a reminder", snooze_reminder: "Moving a reminder", log_expense: "Writing down what you spent", log_income: "Writing down what came in", set_balance: "Setting your balance", log_workout: "Logging the session", log_food: "Writing down what you ate", log_water: "Writing down the water", make_routine: "Writing the routine", remember: "Remembering that",
   connected_apps: "Your apps", send_to_app: "Sending it on", make_automation: "Writing an automation", play_sound: "Mixing a sound", show_picture: "Drawing it", draft_email: "Drafting an email", draft_reply: "Drafting a reply", draw_board: "Drawing it", add_asset: "Putting it on the books", product_update: "Writing it down", create_calendar_event: "Your calendar", move_calendar_event: "Your calendar", cancel_calendar_event: "Your calendar",
   create_github_repo: "A new repository", phone_action: "Your phone", set_reminder_lead: "Reminder timing", career_update: "Your applications", log_study: "Logging study", log_subject_session: "Logging study", mark_unit: "Marking a unit", plan_study: "Planning study", save_paper: "Saving a paper", record_decision: "Recording the decision", argue_against: "Arguing the other side", play_it_out: "Playing it out", link_items: "Linking them",
 };

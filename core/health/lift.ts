@@ -4,11 +4,13 @@
  * No database here, so the page can show the set on the figure before the
  * server has heard about it.
  */
-export interface SetLog { lift: string; kg: number; reps: number; at: string }
-export interface Exercise { name: string; sets: number; topSetKg: number | null }
+/** Warm-up, drop set, or taken to failure. Nothing at all is an ordinary set. */
+export type SetKind = "w" | "d" | "f";
+export interface SetLog { lift: string; kg: number; reps: number; at: string; kind?: SetKind; /** `reps` is seconds held. */ secs?: true; /** The muscle, for a lift the names below don't know. */ on?: Muscle }
+export interface Exercise { name: string; sets: number; topSetKg: number | null; on?: Muscle }
 export interface Session {
   id: string; day: string; title: string; minutes: number; source: "manual" | "hevy";
-  exercises: Exercise[]; log?: SetLog[];
+  exercises: Exercise[]; log?: SetLog[]; note?: string; /** What you called it, when that wasn't worked out. */ name?: string; start?: string;
 }
 
 /** The parts of the figure that can light up. */
@@ -75,7 +77,7 @@ export function worked(sessions: Pick<Session, "title" | "exercises">[]): Worked
   const add = (m: Muscle[], n: number) => { for (const x of m) out[x] = (out[x] ?? 0) + n; };
   for (const s of sessions) {
     if (!s.exercises.length) { const m = musclesOf(s.title, MOVES); add(m.main, 2); add(m.also, 1); continue; }
-    for (const e of s.exercises) { const m = musclesOf(e.name); add(m.main, e.sets); add(m.also, e.sets / 2); }
+    for (const e of s.exercises) { const m = musclesOf(e.name), own = e.on && !m.main.includes(e.on); add(own ? [e.on!] : m.main, e.sets); if (!own) add(m.also, e.sets / 2); }
   }
   return out;
 }
@@ -172,15 +174,17 @@ export function titleOf(exercises: Exercise[]): string {
 }
 
 /** The sets of one day, folded into the shape everything else already reads. */
-export function sessionOf(log: SetLog[]) {
+export function sessionOf(log: SetLog[], more: { name?: string; start?: string } = {}) {
   const by = new Map<string, SetLog[]>();
-  for (const s of log) by.set(s.lift, [...(by.get(s.lift) ?? []), s]);
-  const exercises: Exercise[] = [...by].map(([name, l]) => ({ name, sets: l.length, topSetKg: Math.max(...l.map((x) => x.kg)) || null }));
+  // A warm-up is written down and counts for nothing.
+  for (const s of log) if (s.kind !== "w") by.set(s.lift, [...(by.get(s.lift) ?? []), s]);
+  const exercises: Exercise[] = [...by].map(([name, l]) => ({ name, sets: l.length, topSetKg: Math.max(...l.map((x) => x.kg)) || null, ...(l[0].on ? { on: l[0].on } : {}) }));
   const at = log.map((s) => s.at).sort();
+  if (more.start && more.start < at[0] && Date.parse(at[0]) - Date.parse(more.start) < 3 * 3600_000) at.unshift(more.start);
   return {
-    exercises, title: titleOf(exercises), at: at[0],
+    exercises, title: more.name || titleOf(exercises), at: at[0],
     minutes: at.length > 1 ? Math.min(300, Math.max(1, Math.round((Date.parse(at[at.length - 1]) - Date.parse(at[0])) / 60_000) + 2)) : 0,
-    volumeKg: Math.round(log.reduce((a, s) => a + s.kg * s.reps, 0)),
+    volumeKg: Math.round(log.reduce((a, s) => a + (s.secs || s.kind === "w" ? 0 : s.kg * s.reps), 0)),
   };
 }
 
@@ -190,7 +194,7 @@ export function lifts(sessions: Session[]): Lift[] {
   const by = new Map<string, Lift>();
   for (const s of [...sessions].sort((a, b) => a.day.localeCompare(b.day))) {
     for (const e of s.exercises) {
-      const kg = e.topSetKg ?? 0, reps = s.log?.filter((x) => x.lift === e.name && x.kg === kg).reduce((a, x) => Math.max(a, x.reps), 0) || null;
+      const kg = e.topSetKg ?? 0, reps = s.log?.filter((x) => x.lift === e.name && x.kg === kg && x.kind !== "w").reduce((a, x) => Math.max(a, x.reps), 0) || null;
       const l = by.get(e.name) ?? { name: e.name, best: null, last: { kg, reps, sets: e.sets, day: s.day }, sessions: [] };
       if (!l.best || kg > l.best.kg || (kg === l.best.kg && (reps ?? 0) > (l.best.reps ?? 0))) l.best = { kg, reps, day: s.day };
       l.last = { kg, reps, sets: e.sets, day: s.day };
@@ -202,8 +206,9 @@ export function lifts(sessions: Session[]): Lift[] {
 }
 
 /** Beats what came before. The first of anything sets the bar and beats nothing. */
-export function isBest(set: { lift: string; kg: number; reps: number }, before: Lift[], today: SetLog[]): boolean {
-  const was = before.find((l) => l.name === set.lift)?.best, done = today.filter((s) => s.lift === set.lift);
+export function isBest(set: { lift: string; kg: number; reps: number; kind?: SetKind }, before: Lift[], today: SetLog[]): boolean {
+  if (set.kind === "w") return false;
+  const was = before.find((l) => l.name === set.lift)?.best, done = today.filter((s) => s.lift === set.lift && s.kind !== "w");
   const kg = Math.max(was?.kg ?? 0, ...done.map((s) => s.kg));
   if (!was && !done.length) return false;
   if (set.kg !== kg || !kg) return set.kg > kg;
@@ -212,3 +217,15 @@ export function isBest(set: { lift: string; kg: number; reps: number }, before: 
 }
 
 export const sayKg = (kg: number) => (kg ? `${kg} kg` : "body weight");
+
+/** One heavy rep, worked out from several. Epley's sum, which runs high past ten reps, so nothing longer is used. */
+export const oneRep = (s: { kg: number; reps: number }): number => (s.kg > 0 && s.reps >= 1 && s.reps <= 12 ? Math.round((s.reps === 1 ? s.kg : s.kg * (1 + s.reps / 30)) * 2) / 2 : 0);
+export interface Past { day: string; sets: SetLog[]; count: number; top: number; one: number; volume: number }
+/** Every time one lift was done, newest first. Imported sessions know the count and the top weight and no more. */
+export function pastOf(sessions: Session[], lift: string): Past[] {
+  return sessions.flatMap((s): Past[] => {
+    const e = s.exercises.find((x) => x.name === lift), sets = (s.log ?? []).filter((x) => x.lift === lift), real = sets.filter((x) => x.kind !== "w");
+    if (!e && !sets.length) return [];
+    return [{ day: s.day, sets, count: e?.sets ?? 0, top: e?.topSetKg ?? 0, one: Math.max(0, ...real.filter((x) => !x.secs).map(oneRep)), volume: real.reduce((a, x) => a + (x.secs ? 0 : x.kg * x.reps), 0) }];
+  }).sort((a, b) => b.day.localeCompare(a.day));
+}

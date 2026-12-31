@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readGym, saveToday, tidyLog } from "@/core/health/gym";
+import { readGym, saveDay, tidyLog, tidyMore, trainedOn } from "@/core/health/gym";
 
 export const dynamic = "force-dynamic";
 const no = (e: unknown, status: number) => NextResponse.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status });
@@ -9,9 +9,10 @@ export async function GET() {
   try { return NextResponse.json({ ok: true, data: await readGym() }); } catch (e) { return no(e, 503); }
 }
 
-/** Today's sets as they now stand. An empty list takes the session back. */
+/** A day's sets as they now stand, today's unless it says which. An empty list takes the session back. */
 export async function PUT(req: Request) {
-  const log = tidyLog(((await req.json().catch(() => null)) as { log?: unknown } | null)?.log);
+  const b = (await req.json().catch(() => null)) as { log?: unknown; day?: unknown } | null, log = tidyLog(b?.log), day = trainedOn(b?.day);
   if (!log) return no("That is not a list of sets", 400);
-  try { await saveToday(log); return NextResponse.json({ ok: true }); } catch (e) { return no(e, 500); }
+  if (!day) return no("That is not a day you could have trained on", 400);
+  try { await saveDay(day, log, tidyMore(b)); return NextResponse.json({ ok: true }); } catch (e) { return no(e, 500); }
 }

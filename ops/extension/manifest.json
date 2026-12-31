@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "SAGE",
+  "version": "1.0.0",
+  "description": "Steps, calories, water, today's workout and your tasks, one click away.",
+  "minimum_chrome_version": "116",
+  "action": { "default_popup": "panel.html", "default_title": "SAGE", "default_icon": { "48": "icon-48.png", "128": "icon-128.png" } },
+  "icons": { "48": "icon-48.png", "128": "icon-128.png" },
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "permissions": ["storage", "alarms", "contextMenus", "sidePanel"],
+  "host_permissions": ["https://sage.invalid/*"],
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+S" } } }
+}

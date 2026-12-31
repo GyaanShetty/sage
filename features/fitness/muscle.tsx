@@ -49,7 +49,7 @@ export function HowTo({ m, kit, setKit, log }: { m: Muscle; kit: Kit; setKit: (k
           {list.map((x) => (
             <li key={x.name} className={open === x.name ? "open" : ""}>
               <button type="button" aria-expanded={open === x.name} onClick={() => setOpen(open === x.name ? null : x.name)}><b>{x.name}</b><span>{x.sets} sets of {sayReps(x)}</span><ChevronDown aria-hidden /></button>
-              {open === x.name && <div><p>{x.how}</p><p><b>Avoid</b> {x.miss}</p><button type="button" className="act" onClick={() => log(x.name)}><Dumbbell aria-hidden /> Log a set</button></div>}
+              {open === x.name && <div><p>{x.how}</p><p><b>Avoid</b> {x.miss}</p><button type="button" className="act" onClick={() => log(x.name)}><Dumbbell aria-hidden /> Add to a workout</button></div>}
             </li>
           ))}
         </ul>

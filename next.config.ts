@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
    * static analysis can find.
    */
   outputFileTracingIncludes: {
+    // Read from disk and handed out with a key in them.
+    "/api/widget/**": ["./ops/extension/*", "./ops/widget/*"],
     "/api/**": [
       "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
       "./node_modules/pdfjs-dist/build/pdf.worker.mjs",

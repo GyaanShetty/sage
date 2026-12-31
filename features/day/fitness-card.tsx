@@ -8,6 +8,7 @@ import { sayWorked, worked } from "@/core/health/lift";
 import { Body } from "@/features/health/body";
 import { SetLine } from "@/features/health/set-line";
 import type { GymState } from "@/features/health/use-gym";
+import type { Now } from "@/core/health/now";
 import { useFeed } from "@/lib/feed";
 import { notifyDataChanged } from "@/lib/live";
 import { sound } from "@/lib/sound";
@@ -22,6 +23,7 @@ const back = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`)
 
 export function FitnessCard({ gym }: { gym: GymState }) {
   const h = useFeed<Health>("/api/health?days=30", { everyMs: 10 * 60_000, scopes: ["health"] }).data;
+  const burn = useFeed<Now>("/api/health/now", { everyMs: 10 * 60_000, scopes: ["health"] }).data?.burn;
   const [span, setSpan] = useState<number | null>(null), [err, setErr] = useState("");
   // Opens on today once there is something in it, and on the week until then.
   const at = span ?? (gym.log.length ? 0 : 1);
@@ -38,7 +40,7 @@ export function FitnessCard({ gym }: { gym: GymState }) {
     { k: "Steps", v: t?.steps ?? null, of: g.steps, say: n },
     { k: "Sleep", v: t?.sleepHours ?? null, of: g.sleepHours, say: (v: number) => `${Math.round(v * 10) / 10} h` },
     { k: "Water", v: t?.waterMl ?? null, of: g.waterMl, say: (v: number) => `${Math.round(v / 10) / 100} l` },
-    { k: "Burned", v: t?.activeKcal ?? null, of: g.activeKcal, say: (v: number) => `${n(Math.round(v))} kcal` },
+    { k: "Active", v: burn?.active || (t?.activeKcal ?? null), of: g.activeKcal, say: (v: number) => `${n(Math.round(v))} kcal` },
   ] : [];
 
   return (
@@ -60,6 +62,7 @@ export function FitnessCard({ gym }: { gym: GymState }) {
           <div className="hd-fit-a">
             <button className="act" onClick={() => void drink()}><Plus aria-hidden /> 250 ml water</button>
             {h && <span className="k-note">{h.workoutsThisWeek} of {h.goals.workoutsPerWeek} workouts this week</span>}
+            {!!burn?.total && <Link href="/fitness" className="k-note">{n(burn.total)} kcal burned in all today</Link>}
           </div>
           {err && <p className="k-err" role="alert">{err}</p>}
           <SetLine gym={gym} />

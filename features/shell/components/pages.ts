@@ -50,7 +50,7 @@ export const PAGES: Item[] = [
   { href: "/board", label: "Boards", icon: PenLine, hint: "draw · note · attach", group: "MIND" },
 
   { href: "/habits", label: "Habits", icon: Repeat, hint: "streaks", group: "SELF" },
-  { href: "/fitness", label: "Fitness", icon: Dumbbell, hint: "muscles · plan · food", group: "SELF" },
+  { href: "/fitness", label: "Fitness", icon: Dumbbell, hint: "steps · water · gym · food", group: "SELF" },
   { href: "/health", label: "Health", icon: Activity, hint: "sleep · steps · heart", group: "SELF" },
   { href: "/sound", label: "Sound", icon: AudioLines, hint: "noise · rain · music", group: "SELF" },
   { href: "/people", label: "People", icon: UsersRound, hint: "who to keep up with", group: "SELF" },
@@ -86,7 +86,7 @@ export const ALIASES: Record<string, string> = {
   map: "/atlas", planet: "/atlas", globe: "/atlas", world: "/atlas", satellite: "/atlas", "god's eye": "/atlas", "gods eye": "/atlas", earthquake: "/atlas", place: "/atlas",
   key: "/settings", preferences: "/settings", account: "/settings", profile: "/settings",
   doc: "/knowledge", source: "/knowledge", skill: "/education",
-  sleep: "/health", steps: "/health", workout: "/fitness", gym: "/fitness", muscle: "/fitness", lift: "/fitness", exercise: "/fitness", training: "/fitness", anatomy: "/fitness", stretch: "/fitness", stretching: "/fitness", food: "/fitness", diet: "/fitness", protein: "/fitness", calorie: "/fitness", meal: "/fitness", nutrition: "/fitness", body: "/fitness", heart: "/health", weight: "/health", water: "/health",
+  sleep: "/health", steps: "/fitness", workout: "/fitness", gym: "/fitness", muscle: "/fitness", lift: "/fitness", exercise: "/fitness", training: "/fitness", anatomy: "/fitness", stretch: "/fitness", stretching: "/fitness", food: "/fitness", diet: "/fitness", protein: "/fitness", calorie: "/fitness", meal: "/fitness", nutrition: "/fitness", body: "/fitness", heart: "/health", weight: "/health", water: "/fitness", step: "/fitness", routine: "/fitness", widget: "/fitness",
   headline: "/news", paper: "/news", story: "/news", wire: "/news", article: "/news",
   home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
   music: "/sound", song: "/sound", playlist: "/sound", radio: "/sound", noise: "/sound", "brown noise": "/sound", "white noise": "/sound", ambient: "/sound", ambience: "/sound", rain: "/sound", spotify: "/sound", player: "/sound", equaliser: "/sound", equalizer: "/sound",

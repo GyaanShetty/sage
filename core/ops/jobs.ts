@@ -211,6 +211,15 @@ export const JOBS: ScheduledJob[] = [
     },
   },
   {
+    // Off until it is switched on, on the Fitness page.
+    name: "water",
+    label: "Water reminder",
+    everyMin: 115,
+    hours: [8, 23],
+    maxMs: 15_000,
+    run: async () => (await import("@/core/health/now")).waterReminder(),
+  },
+  {
     // The day's close only means anything at the day's close, so neither this
     // nor the digest is marked catchUp.
     name: "close-day",

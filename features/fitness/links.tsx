@@ -27,12 +27,12 @@ const script = async () => { const r = await fetch("/api/widget/script"); if (!r
 
 /** Getting steps out of the phone. No website can read them, so the phone sends them to an address of its own. */
 export function PhoneLink({ heard }: { heard?: Heard | null }) {
-  const feed = useFeed<{ path: string | null; heard: Heard | null }>("/api/health/phone", { everyMs: 60_000, scopes: ["phone"] }), [kind, setKind] = useState<"iphone" | "android">("iphone"), [sure, setSure] = useState(false), [said, setSaid] = useState("");
+  const feed = useFeed<{ path: string | null; heard: Heard | null }>("/api/health/phone", { everyMs: 60_000, scopes: ["phone"] }), [kind, setKind] = useState<"iphone" | "android">("android"), [sure, setSure] = useState(false), [said, setSaid] = useState("");
   const last = feed.data?.heard ?? heard ?? null, url = feed.data?.path ? `${typeof window === "undefined" ? "" : location.origin}${feed.data.path}` : "";
   const renew = async () => { const r = await fetch("/api/health/phone", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ renew: "phone" }) }).then((x) => x.json()).catch(() => null); setSure(false); setSaid(r?.ok ? "The old address no longer works. Copy the new one into your phone." : "That did not work. Try it again."); if (r?.ok) { const { notifyDataChanged } = await import("@/lib/live"); notifyDataChanged("phone"); } };
   return (
     <section className="k-card lk">
-      <header className="k-h"><h2>Steps from my phone</h2><div className="pick" role="group" aria-label="Phone">{([["iphone", "iPhone"], ["android", "Android"]] as const).map(([k, say]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{say}</button>)}</div></header>
+      <header className="k-h"><h2>{kind === "android" ? "Google Fit" : "Steps from my phone"}</h2><div className="pick" role="group" aria-label="Phone">{([["android", "Android"], ["iphone", "iPhone"]] as const).map(([k, say]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{say}</button>)}</div></header>
       <p className="lk-heard">{last ? <>Last heard <b>{ago(last.at)}</b>: {last.read.join(", ")}.</> : "Nothing heard yet. Set this up once and it runs by itself."}</p>
       {feed.data && !url ? <p className="k-err">SAGE has no secret to make an address from. Set SAGE_PASSWORD or KEY_SECRET in Vercel.</p> : <div className="lk-url"><CopyBtn text={url} say="Copy my address" /><span>It is private. Anyone who has it can write to your health figures, though not read them.</span></div>}
       {kind === "iphone" ? <ol>
@@ -42,12 +42,13 @@ export function PhoneLink({ heard }: { heard?: Heard | null }) {
         <li>Press play once and allow it. The line above changes to “just now”.</li>
         <li>Under Automation choose <b>App</b>, pick one you open often, Is Opened, Run Immediately, and have it run the shortcut.</li>
       </ol> : <ol>
-        <li>In your fitness app, turn on sharing with <b>Health Connect</b>.</li>
+        <li>In Google Fit open Profile, then Settings, and turn on <b>Sync Fit with Health Connect</b>. Allow everything it asks for.</li>
         <li>Install <a href="https://owen282000.com/life-dashboard/android/" target="_blank" rel="noreferrer">Life Dashboard</a>. It is open source, free from its GitHub page and paid on Google Play.</li>
-        <li>On its Health tab tap <b>Add destination</b>, paste the address under Webhook URL and tap Add webhook.</li>
-        <li>Allow steps, active calories, distance, sleep and weight, then tap <b>Sync Now</b>.</li>
+        <li>Open this page on the phone and copy the address. In Life Dashboard, on the Health tab, tap <b>Add destination</b> or Use your own server, paste it under Webhook URL and tap <b>Add webhook</b>.</li>
+        <li>Allow steps, total calories, active calories, distance, sleep and weight, then tap <b>Sync Now</b>. The line above changes to “just now”.</li>
+        <li>For the days before today, tap <b>Send history</b> and choose 30 days.</li>
       </ol>}
-      <p className="k-note">{kind === "iphone" ? "An iPhone keeps Health shut while it is locked, which is why this runs when you open an app and not at a set time. More fields work too: distanceKm, sleepHours, restingHr, weightKg." : "It then sends by itself on a schedule."} {sure ? <><button type="button" className="ft-link" onClick={() => void renew()}>Yes, stop the old address</button> or <button type="button" className="ft-link" onClick={() => setSure(false)}>keep it</button></> : <button type="button" className="ft-link" onClick={() => setSure(true)}>Make a new address</button>}</p>
+      <p className="k-note">{kind === "iphone" ? "An iPhone keeps Health shut while it is locked, which is why this runs when you open an app and not at a set time. More fields work too: distanceKm, sleepHours, restingHr, weightKg." : "It then sends by itself on a schedule. Google closed Fit to new websites in 2024, so the phone has to pass the figures on. Any other app that shares with Health Connect comes through the same way."} {sure ? <><button type="button" className="ft-link" onClick={() => void renew()}>Yes, stop the old address</button> or <button type="button" className="ft-link" onClick={() => setSure(false)}>keep it</button></> : <button type="button" className="ft-link" onClick={() => setSure(true)}>Make a new address</button>}</p>
       {said && <p className="k-note" role="status">{said}</p>}
     </section>
   );

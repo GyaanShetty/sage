@@ -5,14 +5,14 @@
  * an iPhone, and Life Dashboard and Health Connect Export on Android. All come
  * out as days with the same few numbers. No database here.
  */
-export type Metric = "steps" | "activeKcal" | "distanceKm" | "restingHr" | "sleepHours" | "weightKg" | "waterMl" | "spo2" | "dietaryKcal" | "proteinG";
+export type Metric = "steps" | "activeKcal" | "totalKcal" | "distanceKm" | "restingHr" | "sleepHours" | "weightKg" | "waterMl" | "spo2" | "dietaryKcal" | "proteinG";
 export type PhoneDay = Partial<Record<Metric, number>>;
 export interface FromPhone { days: Record<string, PhoneDay>; /** Running totals from an app that may resend an old one, so the larger stands. */ grows: boolean }
 type Bag = Record<string, unknown>;
 
-const LIMIT: Record<Metric, [number, number]> = { steps: [1, 200_000], activeKcal: [1, 15_000], distanceKm: [0.01, 400], restingHr: [25, 220], sleepHours: [0.2, 24], weightKg: [20, 400], waterMl: [1, 20_000], spo2: [50, 100], dietaryKcal: [1, 20_000], proteinG: [1, 1000] };
-const WHOLE = new Set<Metric>(["steps", "activeKcal", "restingHr", "waterMl", "dietaryKcal", "proteinG"]);
-export const SAYS: Record<Metric, string> = { steps: "steps", activeKcal: "active energy", distanceKm: "distance", restingHr: "resting heart", sleepHours: "sleep", weightKg: "weight", waterMl: "water", spo2: "blood oxygen", dietaryKcal: "food energy", proteinG: "protein" };
+const LIMIT: Record<Metric, [number, number]> = { steps: [1, 200_000], activeKcal: [1, 15_000], totalKcal: [1, 20_000], distanceKm: [0.01, 400], restingHr: [25, 220], sleepHours: [0.2, 24], weightKg: [20, 400], waterMl: [1, 20_000], spo2: [50, 100], dietaryKcal: [1, 20_000], proteinG: [1, 1000] };
+const WHOLE = new Set<Metric>(["steps", "activeKcal", "totalKcal", "restingHr", "waterMl", "dietaryKcal", "proteinG"]);
+export const SAYS: Record<Metric, string> = { steps: "steps", activeKcal: "active energy", totalKcal: "calories burned", distanceKm: "distance", restingHr: "resting heart", sleepHours: "sleep", weightKg: "weight", waterMl: "water", spo2: "blood oxygen", dietaryKcal: "food energy", proteinG: "protein" };
 
 /** "8,420", "8420 count", "71,4", or a sample to a line, which is what a Shortcut gives when the samples aren't grouped. */
 export function amount(v: unknown, sum = false): number | null {
@@ -24,7 +24,7 @@ export function amount(v: unknown, sum = false): number | null {
 }
 
 const NAMES: [Metric, string[], boolean][] = [
-  ["steps", ["steps", "stepCount", "step_count"], true], ["activeKcal", ["activeKcal", "activeEnergy", "calories", "kcal"], true], ["distanceKm", ["distanceKm", "distance"], true],
+  ["steps", ["steps", "stepCount", "step_count"], true], ["activeKcal", ["activeKcal", "activeEnergy", "calories", "kcal"], true], ["totalKcal", ["totalKcal", "totalCalories"], true], ["distanceKm", ["distanceKm", "distance"], true],
   ["restingHr", ["restingHr", "hr", "heartRate"], false], ["sleepHours", ["sleepHours", "sleep"], false], ["weightKg", ["weightKg", "weight"], false], ["waterMl", ["waterMl", "water"], true],
   ["spo2", ["spo2", "oxygenSaturation", "bloodOxygen"], false], ["dietaryKcal", ["dietaryKcal", "dietaryEnergy", "caloriesConsumed"], true], ["proteinG", ["proteinG", "protein"], true],
 ];
@@ -61,7 +61,7 @@ export function readPhone(raw: unknown, today: string, dayOf: (iso: string) => s
   } else if (b.source === "health_connect" || b.source === "healthkit" || Array.isArray(b.daily_totals)) {
     // Life Dashboard: its own day totals, which count a walk once however many apps saw it.
     for (const t of rows(b.daily_totals)) {
-      put(t.date, "steps", amount(t.steps)); put(t.date, "activeKcal", amount(t.active_calories));
+      put(t.date, "steps", amount(t.steps)); put(t.date, "activeKcal", amount(t.active_calories)); put(t.date, "totalKcal", amount(t.total_calories));
       const m = amount(t.distance_meters); put(t.date, "distanceKm", m === null ? null : m / 1000);
     }
     for (const s of rows(b.sleep)) { const v = amount(s.duration_seconds); put(when(s.session_end_time), "sleepHours", v === null ? null : v / 3600, "max"); }
@@ -82,7 +82,7 @@ export function readPhone(raw: unknown, today: string, dayOf: (iso: string) => s
   return { days, grows };
 }
 
-const GROWS = new Set<Metric>(["steps", "activeKcal", "distanceKm", "sleepHours"]);
+const GROWS = new Set<Metric>(["steps", "activeKcal", "totalKcal", "distanceKm", "sleepHours"]);
 /** New figures over old ones for the same day. */
 export function joinDay(was: PhoneDay, now: PhoneDay, grows: boolean): PhoneDay {
   const out = { ...was };

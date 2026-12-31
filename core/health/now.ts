@@ -45,7 +45,7 @@ export async function readNow(back = 14): Promise<Now> {
   const day = fit.today, drinks = await drinksOn(day), hour = hourNow(), kg = fit.weight?.kg ?? fit.profile.facts.weightKg, facts = fit.profile.facts;
   const of = (d: string) => {
     const m = days.find((x) => x.day === d), moved = workouts.filter((w) => w.day === d).map((w) => ({ kind: w.type, minutes: w.minutes, how: w.intensity, kcal: w.kcal }));
-    return { m, burn: burnOf({ facts, kg, year: fit.year, steps: m?.steps ?? null, distanceKm: m?.distanceKm ?? null, phone: m?.activeKcal ?? null, moved, gone: d === day ? hour / 24 : 1 }) };
+    return { m, burn: burnOf({ facts, kg, year: fit.year, steps: m?.steps ?? null, distanceKm: m?.distanceKm ?? null, phone: m?.activeKcal ?? null, phoneAll: m?.totalKcal ?? null, moved, gone: d === day ? hour / 24 : 1 }) };
   };
   const now = of(day), ml = Math.round(now.m?.waterMl ?? 0), mine = drinks.reduce((a, d) => a + d.ml, 0), trained = workouts.filter((w) => w.day === day);
   const ate = total(fit.food.find((d) => d.day === day)?.items ?? []), t = targetOf({ ...facts, weightKg: kg }, fit.year);

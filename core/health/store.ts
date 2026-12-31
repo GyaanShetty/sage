@@ -10,6 +10,8 @@ export interface DayMetrics {
   steps: number | null;
   sleepHours: number | null;
   activeKcal: number | null;
+  /** Rest and movement together, which is how Google Fit counts a day. */
+  totalKcal?: number | null;
   restingHr: number | null;
   distanceKm: number | null;
   weightKg: number | null;
@@ -97,6 +99,7 @@ function normalise(p: Record<string, unknown>): Partial<DayMetrics> {
     // slept — counting it as real would fabricate sleep debt.
     sleepHours: sleepRaw && sleepRaw > 0 ? sleepRaw : null,
     activeKcal: num(p.activeKcal ?? p.calories ?? p.kcal),
+    totalKcal: num(p.totalKcal),
     restingHr: num(p.restingHr ?? p.hr ?? p.heartRate),
     distanceKm: num(p.distanceKm ?? p.distance),
     weightKg: num(p.weightKg ?? p.weight),

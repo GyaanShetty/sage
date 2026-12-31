@@ -8,6 +8,10 @@ import { restingOf, type Facts } from "@/core/fitness/food";
  * down here already come to more, because a phone left in a locker sees none
  * of the gym. The larger of the two is used and never the sum, so nothing is
  * counted twice.
+ *
+ * Google Fit gives one figure for the lot, rest included. The rest is taken
+ * off it to compare like with like, and without a height and an age to work
+ * the rest out from, its figure is the day's total as it stands.
  */
 export interface Moved { kind: string; minutes: number; how: "easy" | "moderate" | "hard"; kcal: number | null }
 export interface Burn { rest: number | null; /** Of a whole day's rest. */ restDay: number | null; walk: number; train: number; active: number; total: number | null; from: "phone" | "sums" | "none" }
@@ -23,7 +27,7 @@ const at = { easy: 0, moderate: 1, hard: 2 } as const;
 export const costOf = (m: Moved, kg: number): number => m.kcal ?? (((COST.find(([re]) => re.test(m.kind))?.[1] ?? LIFTING)[at[m.how]] - 1) * kg * Math.min(m.minutes, 360)) / 60;
 
 const ON_FOOT = /run|jog|walk|hike|trek|treadmill/i;
-export function burnOf(d: { facts: Facts; kg: number | null; year: number; steps: number | null; distanceKm: number | null; phone: number | null; moved: Moved[]; /** How much of the day has gone, 0 to 1. */ gone: number }): Burn {
+export function burnOf(d: { facts: Facts; kg: number | null; year: number; steps: number | null; distanceKm: number | null; phone: number | null; /** What a phone says the day has burned, rest included. */ phoneAll?: number | null; moved: Moved[]; /** How much of the day has gone, 0 to 1. */ gone: number }): Burn {
   const kg = d.kg ?? d.facts.weightKg, restDay = restingOf({ ...d.facts, weightKg: kg }, d.year), rest = restDay === null ? null : Math.round(restDay * d.gone);
   let walk = 0, train = 0;
   if (kg) {
@@ -33,6 +37,6 @@ export function burnOf(d: { facts: Facts; kg: number | null; year: number; steps
     const km = d.steps && d.distanceKm ? d.distanceKm * (steps / d.steps) : (steps * (d.facts.heightCm ?? 168) * 0.00000414);
     walk = km * kg * 0.53;
   }
-  const sums = Math.round(walk) + Math.round(train), phone = Math.round(d.phone ?? 0), active = Math.max(sums, phone);
-  return { rest, restDay: restDay === null ? null : Math.round(restDay), walk: Math.round(walk), train: Math.round(train), active, total: rest === null ? null : rest + active, from: !active ? "none" : phone >= sums ? "phone" : "sums" };
+  const sums = Math.round(walk) + Math.round(train), phone = Math.round(Math.max(d.phone ?? 0, rest === null ? 0 : (d.phoneAll ?? 0) - rest)), active = Math.max(sums, phone);
+  return { rest, restDay: restDay === null ? null : Math.round(restDay), walk: Math.round(walk), train: Math.round(train), active, total: rest === null ? (d.phoneAll ? Math.round(d.phoneAll) : null) : rest + active, from: !active ? "none" : phone >= sums ? "phone" : "sums" };
 }

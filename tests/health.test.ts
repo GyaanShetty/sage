@@ -27,6 +27,10 @@ test("a day's burn is rest and movement, and nothing in it twice", () => {
   // A run's own steps are not counted again as walking.
   const ran = burnOf({ ...day, steps: 4800, moved: [{ kind: "Run", minutes: 30, how: "moderate", kcal: null }] });
   assert.equal(ran.walk, 0); assert.ok(ran.train > 200);
+  // Google Fit counts rest in, so the day comes out at its figure and not at rest twice.
+  assert.equal(burnOf({ ...day, phoneAll: 2600 }).total, 2600);
+  assert.equal(burnOf({ ...day, phoneAll: 900 }).total, b.total);
+  assert.equal(burnOf({ ...day, phoneAll: 2300, facts: { ...facts, heightCm: null, born: null } as typeof facts }).total, 2300);
   assert.equal(burnOf({ ...day, gone: 0.5 }).rest, Math.round(b.restDay! / 2));
   assert.equal(burnOf({ ...day, facts: { ...facts, heightCm: null, born: null } as typeof facts }).total, null);
 });
@@ -47,6 +51,7 @@ test("each phone app's format comes out as the same day", () => {
   assert.deepEqual(read({ steps: "1200\n300\n500" }).days[T], { steps: 2000 }, "samples that weren't grouped are added up");
   assert.deepEqual(read({ data: { metrics: [{ name: "step_count", units: "count", data: [{ date: "2026-12-30 10:00:00 +0530", qty: 100 }, { date: "2026-12-30 11:00:00 +0530", qty: 50 }] }, { name: "active_energy", units: "kJ", data: [{ date: "2026-12-30 10:00:00 +0530", qty: 418.4 }] }] } }).days, { "2026-12-30": { steps: 150, activeKcal: 100 } });
   assert.deepEqual(read({ source: "health_connect", daily_totals: [{ date: T, steps: 9000, active_calories: 300, distance_meters: 6500 }], sleep: [{ session_end_time: `${T}T01:00:00Z`, duration_seconds: 27000 }] }).days[T], { steps: 9000, activeKcal: 300, distanceKm: 6.5, sleepHours: 7.5 });
+  assert.deepEqual(read({ source: "health_connect", daily_totals: [{ date: T, steps: 4100, total_calories: 1702.9 }] }).days[T], { steps: 4100, totalKcal: 1703 }, "Google Fit's day");
   for (const junk of [null, [], "x", {}, { test: true }, { steps: -4 }, { steps: 9e9 }, { source: "health_connect", daily_totals: [{ date: "2027-01-05", steps: 10 }] }]) assert.deepEqual(read(junk).days, {});
   assert.deepEqual(joinDay({ steps: 900, weightKg: 71 }, { steps: 400, weightKg: 70 }, true), { steps: 900, weightKg: 70 });
   assert.deepEqual(joinDay({ steps: 900 }, { steps: 400 }, false), { steps: 400 });

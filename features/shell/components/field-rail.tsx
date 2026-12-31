@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity, Brain, CalendarDays, CandlestickChart, Code2, GraduationCap, HeartPulse,
+  Activity, Dumbbell, Brain, CalendarDays, CandlestickChart, Code2, GraduationCap, HeartPulse,
   House, LayoutGrid, ListTodo, Mail, Map, Newspaper, PanelLeft, PenLine, Repeat, Settings, Sunrise, Wallet, type LucideIcon,
 } from "lucide-react";
 import { useShellStore } from "@/features/shell/store";
@@ -36,7 +36,8 @@ const GROUPS: Stop[][] = [
   [
     { href: "/crowler", label: "Stocks", icon: CandlestickChart, phone: true },
     { href: "/budget", label: "Money", icon: Wallet },
-    { href: "/health", label: "Health", icon: Activity, phone: true },
+    { href: "/fitness", label: "Fitness", icon: Dumbbell, phone: true },
+    { href: "/health", label: "Health", icon: Activity },
     { href: "/habits", label: "Habits", icon: Repeat },
   ],
   [

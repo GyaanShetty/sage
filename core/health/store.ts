@@ -1,6 +1,8 @@
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { trashRow } from "@/core/ops/trash";
 import { TZ } from "@/lib/config";
+import { total } from "@/core/fitness/food";
+import { readFoodDays } from "./food";
 
 /** One day's merged health metrics. Any field may be missing. */
 export interface DayMetrics {
@@ -141,6 +143,13 @@ export async function listDays(days = 30): Promise<DayMetrics[]> {
       else (cur[k] as number | null) = v;
     }
     byDay.set(day, cur);
+  }
+  // What was written down on the Fitness page is the fuller account of a day's food, so it stands over the phone's.
+  for (const f of await readFoodDays(days).catch(() => [])) {
+    if (!f.items.length) continue;
+    const cur = byDay.get(f.day) ?? { day: f.day, steps: null, sleepHours: null, activeKcal: null, spo2: null, dietaryKcal: null, proteinG: null, restingHr: null, distanceKm: null, weightKg: null, waterMl: null };
+    const sum = total(f.items); cur.dietaryKcal = sum.kcal; cur.proteinG = Math.round(sum.protein);
+    byDay.set(f.day, cur);
   }
   return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
 }

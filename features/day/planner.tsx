@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { BookOpen, CircleDollarSign, Clock, Dumbbell, HeartPulse, Landmark, NotebookPen, Plus, Receipt, Repeat2, Timer, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, CircleDollarSign, Clock, Dumbbell, HeartPulse, Landmark, NotebookPen, Plus, Receipt, Repeat2, Timer, Users, Utensils, type LucideIcon } from "lucide-react";
 import { readLog, sayAct, type Act, type Logged } from "@/core/day/log";
 import { turnOver } from "@/core/day/plan";
 import { findHabit, type HabitState } from "@/core/habits";
@@ -17,7 +17,7 @@ import { sound } from "@/lib/sound";
 const clock = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: TZ });
 const date = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
 const sayAt = (d: Date) => clock.format(d).replace(/\b(am|pm)\b/i, (x) => x.toUpperCase());
-const ICON: Record<Exclude<Act["kind"], "task">, LucideIcon> = { spend: Receipt, came: CircleDollarSign, holds: Landmark, measure: HeartPulse, set: Dumbbell, habit: Repeat2, touch: Users, focus: Timer, note: NotebookPen, journal: BookOpen };
+const ICON: Record<Exclude<Act["kind"], "task">, LucideIcon> = { spend: Receipt, came: CircleDollarSign, holds: Landmark, measure: HeartPulse, set: Dumbbell, ate: Utensils, habit: Repeat2, touch: Users, focus: Timer, note: NotebookPen, journal: BookOpen };
 
 type Undo = () => Promise<unknown> | void;
 const send = (url: string, body?: object, method = "POST") => fetch(url, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) }).then((x) => x.json()).catch(() => null) as Promise<{ ok?: boolean; data?: { id?: string } } | null>;
@@ -50,6 +50,7 @@ export function Planner({ gym, habits }: { gym: GymState; habits: HabitState[] |
       case "came": return kept("money", "/api/money", { action: "in", amount: a.amount, from: a.from, kind: a.source }, (id) => () => send(`/api/money?id=${id}`, undefined, "DELETE"));
       case "holds": return kept("money", "/api/money", { action: "balance", amount: a.amount, ...(a.name ? { name: a.name } : {}) });
       case "measure": return kept("health", "/api/health", { [a.what]: a.value }, (id) => () => send(`/api/health?report=${id}`, undefined, "DELETE"));
+      case "ate": return kept("health", "/api/fitness", { ate: a.text }, (id) => () => send(`/api/fitness?food=${id}`, undefined, "DELETE"));
       case "habit": {
         if (habits?.find((h) => h.id === a.id)?.today) return { scope: "habits" };
         const mark = (on: boolean) => ({ action: "tick", id: a.id, name: a.name, on, day: tzDay() });
@@ -102,7 +103,7 @@ export function Planner({ gym, habits }: { gym: GymState; habits: HabitState[] |
   return (
     <form className="hd-plan" onSubmit={add}>
       <div className="hd-ask">
-        <input value={text} onChange={(e) => { setText(e.target.value); setSaid(null); }} placeholder="gym at 8, spent 240 on lunch, bench 80 x 5" aria-label="Say what the day holds, or what you did" autoComplete="off" maxLength={600} />
+        <input value={text} onChange={(e) => { setText(e.target.value); setSaid(null); }} placeholder="gym at 8, ate 2 roti and dal, bench 80 x 5" aria-label="Say what the day holds, or what you did" autoComplete="off" maxLength={600} />
         <button type="submit" disabled={!acts.length || busy}>{busy ? <i className="spin-b" aria-hidden /> : <Plus aria-hidden />} Add</button>
       </div>
       <div className="hd-chips" aria-live="polite">

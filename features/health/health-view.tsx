@@ -1,5 +1,6 @@
 "use client";
 
+import To from "next/link";
 import { SayBox } from "@/features/add/say-box";
 import { useMemo, useState } from "react";
 import { Bike, Dumbbell, Footprints, Plus, RefreshCw, Send, Smartphone, Target, Trash2, Waves } from "lucide-react";
@@ -153,7 +154,7 @@ export function HealthView() {
           <div className="hlt-gym">
             <Muscles gym={gym} />
             <section className="k-card">
-              <header className="k-h"><h2>Today&apos;s sets</h2>{gym.log.length > 0 && <span>{Math.round(gym.log.reduce((a, s) => a + s.kg * s.reps, 0)).toLocaleString("en-IN")} kg moved</span>}</header>
+              <header className="k-h"><h2>Today&apos;s sets</h2><To href="/fitness?see=train">Your plan</To>{gym.log.length > 0 && <span>{Math.round(gym.log.reduce((a, s) => a + s.kg * s.reps, 0)).toLocaleString("en-IN")} kg moved</span>}</header>
               <SetLine gym={gym} />
               <SetSheet gym={gym} />
             </section>

@@ -1,4 +1,5 @@
 import { isLift, readSet, sayKg } from "@/core/health/lift";
+import { onlyFood, readFood, sayFood, total } from "@/core/fitness/food";
 import { findHabit } from "@/core/habits";
 import { readCommand, type Measure } from "@/lib/command";
 import { rupees } from "@/lib/money";
@@ -19,6 +20,7 @@ export type Act =
   | { kind: "holds"; amount: number; name: string }
   | { kind: "measure"; what: Measure; value: number }
   | { kind: "set"; lift: string; kg: number; reps: number; sets: number }
+  | { kind: "ate"; text: string }
   | { kind: "habit"; id: string; name: string }
   | { kind: "touch"; id: string; name: string }
   | { kind: "focus"; minutes: number; on: string }
@@ -45,7 +47,7 @@ function one(text: string, tz: string, now: Date, k: Known): Act | null {
   if (c.kind === "touch") { const p = findHabit(k.people, c.name); return p ? { kind: "touch", id: p.id, name: p.name } : null; }
   if (c.kind === "task") return { kind: "task", title: c.title, at: c.at ? new Date(c.at) : null, timed: !!c.at, guessed: false };
   if (c.kind === "remind") return { kind: "task", title: c.text, at: new Date(c.at), timed: true, guessed: false };
-  if (c.kind === "spend" || c.kind === "came" || c.kind === "holds" || c.kind === "measure" || c.kind === "focus" || c.kind === "note" || c.kind === "journal") return c;
+  if (c.kind === "spend" || c.kind === "came" || c.kind === "holds" || c.kind === "measure" || c.kind === "ate" || c.kind === "focus" || c.kind === "note" || c.kind === "journal") return c;
   return null;
 }
 
@@ -70,6 +72,9 @@ export function readLog(text: string, tz: string, known: Partial<Known> = {}, no
     for (const p of parts.map((s) => s.trim()).filter(Boolean)) {
       const a = one(p, tz, now, k);
       if (a?.kind === "set") k.last = a.lift;
+      // "ate 2 roti, dal and curd" is one meal. What follows is part of it for as long as it is only food.
+      const meal = out[out.length - 1];
+      if (meal?.kind === "ate" && (!a || a.kind === "ate") && onlyFood(p.replace(/^(?:i\s+)?(?:ate|had|eaten)\s+/i, ""))) { meal.text += `, ${p}`; meal.from += `, ${p}`; continue; }
       if (a) { out.push({ ...a, from: p }); continue; }
       const day = readDay(p, tz, now);
       out.push(...day.map((t): Logged => ({ kind: "task", ...t, from: day.length === 1 ? p : t.title })));
@@ -90,6 +95,7 @@ export function sayAct(a: Exclude<Act, { kind: "task" }>): [string, string] {
     case "holds": return [rupees(a.amount), `is what’s in ${a.name || "the bank"}`];
     case "measure": return sayMeasure(a.what, a.value);
     case "set": return [a.lift, `${sayKg(a.kg)} for ${a.reps}${a.sets > 1 ? `, ${a.sets} sets` : ""}`];
+    case "ate": { const f = readFood(a.text), t = total(f.got); return [f.got.map(sayFood).concat(f.unknown).join(", "), `${t.kcal} kcal, ${Math.round(t.protein)} g protein`]; }
     case "habit": return [a.name, "done today"];
     case "touch": return [a.name, "spoke today"];
     case "focus": return [`${a.minutes} minutes`, a.on ? `on ${a.on}` : "of focus"];

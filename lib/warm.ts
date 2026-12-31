@@ -13,6 +13,7 @@ export const WARM: Record<string, readonly string[]> = {
   "/assets": ["/api/assets"],
   "/products": ["/api/products"],
   "/health": ["/api/health?days=30", "/api/health/gym"],
+  "/fitness": ["/api/health/gym", "/api/fitness"],
   "/habits": ["/api/habits"],
   "/sound": ["/api/sound"],
   "/people": ["/api/upkeep?side=people"],

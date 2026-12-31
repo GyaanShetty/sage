@@ -1,5 +1,5 @@
 import {
-  Activity, AudioLines, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
+  Activity, AudioLines, Dumbbell, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
   FolderKanban, GitBranch, GraduationCap, HeartPulse, House, LayoutDashboard, Mail, Map as MapIcon,
   MessageSquare, Mic, Newspaper, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
   Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon,
@@ -50,7 +50,8 @@ export const PAGES: Item[] = [
   { href: "/board", label: "Boards", icon: PenLine, hint: "draw · note · attach", group: "MIND" },
 
   { href: "/habits", label: "Habits", icon: Repeat, hint: "streaks", group: "SELF" },
-  { href: "/health", label: "Health", icon: Activity, hint: "sleep · steps · gym", group: "SELF" },
+  { href: "/fitness", label: "Fitness", icon: Dumbbell, hint: "muscles · plan · food", group: "SELF" },
+  { href: "/health", label: "Health", icon: Activity, hint: "sleep · steps · heart", group: "SELF" },
   { href: "/sound", label: "Sound", icon: AudioLines, hint: "noise · rain · music", group: "SELF" },
   { href: "/people", label: "People", icon: UsersRound, hint: "who to keep up with", group: "SELF" },
   { href: "/house", label: "House", icon: House, hint: "jobs that come round", group: "SELF" },
@@ -85,7 +86,7 @@ export const ALIASES: Record<string, string> = {
   map: "/atlas", planet: "/atlas", globe: "/atlas", world: "/atlas", satellite: "/atlas", "god's eye": "/atlas", "gods eye": "/atlas", earthquake: "/atlas", place: "/atlas",
   key: "/settings", preferences: "/settings", account: "/settings", profile: "/settings",
   doc: "/knowledge", source: "/knowledge", skill: "/education",
-  sleep: "/health", steps: "/health", workout: "/health", gym: "/health", body: "/health", muscle: "/health", lift: "/health", fitness: "/health", exercise: "/health",
+  sleep: "/health", steps: "/health", workout: "/fitness", gym: "/fitness", muscle: "/fitness", lift: "/fitness", exercise: "/fitness", training: "/fitness", anatomy: "/fitness", stretch: "/fitness", stretching: "/fitness", food: "/fitness", diet: "/fitness", protein: "/fitness", calorie: "/fitness", meal: "/fitness", nutrition: "/fitness", body: "/fitness", heart: "/health", weight: "/health", water: "/health",
   headline: "/news", paper: "/news", story: "/news", wire: "/news", article: "/news",
   home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
   music: "/sound", song: "/sound", playlist: "/sound", radio: "/sound", noise: "/sound", "brown noise": "/sound", "white noise": "/sound", ambient: "/sound", ambience: "/sound", rain: "/sound", spotify: "/sound", player: "/sound", equaliser: "/sound", equalizer: "/sound",

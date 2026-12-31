@@ -8,6 +8,7 @@ import { enqueuePhoneAction, PHONE_ACTIONS } from "@/core/phone/queue";
 import { addLink, LINK_KINDS, type LinkKind } from "@/core/links/graph";
 import { setTaskMeta } from "@/core/tasks/meta";
 import { research } from "@/core/research/deep";
+import { fitnessTools } from "./fitness";
 import { tzDay } from "@/lib/config";
 
 /**
@@ -36,6 +37,7 @@ async function events<T>(type: string, limit = 50): Promise<T[]> {
 }
 
 export const domainTools = {
+  ...fitnessTools,
   stock_market: tool({
     description:
       "The Indian stock market (NSE) from SAGE's own crawler: how many companies rose and fell, the biggest movers, today's market headlines, and one company's last closing price. Use for any question about Indian shares or how the market did. Facts only: report them, never recommend buying or selling.",

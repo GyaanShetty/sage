@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { PLATES, plateSrc, type Plate } from "@/components/plates";
 import { ALIASES, PAGES, pageAt } from "@/features/shell/components/pages";
+import { total, type Ate } from "@/core/fitness/food";
 import { findHabit } from "@/core/habits";
 import { named } from "@/core/products";
 import { asArray } from "@/lib/as-array";
@@ -46,7 +47,7 @@ const CLOSE_MS = 170;
 /** What stands in the middle of the ring: a page's own picture, or its group's. */
 const SIGHT: Record<string, Plate> = {
   NOW: "coast", WORK: "office", MONEY: "curb", MIND: "rig", SELF: "sun", WORLD: "night", SYSTEM: "console",
-  "/morning": "dawn", "/news": "newsroom", "/crowler": "mumbai", "/health": "runner", "/console": "gauges",
+  "/morning": "dawn", "/news": "newsroom", "/crowler": "mumbai", "/health": "runner", "/fitness": "runner", "/console": "gauges",
 };
 const READING: Record<Reading, string> = { about: "Everything on ", if: "Play out: ", split: "Break down: ", teach: "Teach me ", worth: "What you are worth", dates: "What falls due", products: "How the products are", next: "What to do next", off: "What is unusual", week: "How the week went", night: "What it did overnight" };
 
@@ -215,6 +216,10 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     } else if (c.kind === "measure") {
       const [n, of] = sayMeasure(c.what, c.value), r = await post("/api/health", { [c.what]: c.value });
       out = r.ok ? { ok: true, text: `${n} ${of}, in`, href: "/health" } : { ok: false, text: r.error ?? "Not saved" };
+      if (r.ok) notifyDataChanged("health");
+    } else if (c.kind === "ate") {
+      const r = await post("/api/fitness", { ate: c.text }), d = (r as { data?: { added?: Ate[]; items?: Ate[] } }).data, sum = total(d?.items ?? []);
+      out = r.ok ? { ok: true, text: `${(d?.added ?? []).map((x) => x.name).join(", ")}, in. ${sum.kcal.toLocaleString("en-IN")} kcal and ${Math.round(sum.protein)} g of protein today`, href: "/fitness?see=food" } : { ok: false, text: r.error ?? "Not saved", href: "/fitness?see=food" };
       if (r.ok) notifyDataChanged("health");
     } else if (c.kind === "sound") {
       const s = useSound.getState(), a = c.ask;

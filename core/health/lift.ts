@@ -25,6 +25,11 @@ export const MUSCLE_NAMES: Record<Muscle, string> = {
 /** First match wins, so the particular ones stand above the general. */
 const RULES: [RegExp, Muscle[], Muscle[]][] = [
   [/tricep.*kick|kick.*tricep/, ["triceps"], []],
+  [/neck (curl|extension|raise)/, ["neck"], ["trapezius"]],
+  [/copenhagen/, ["adductors"], ["obliques"]],
+  [/dead ?hang/, ["forearm"], ["upper-back"]],
+  [/oblique|suitcase/, ["obliques"], ["abs"]],
+  [/chin.?up/, ["upper-back", "biceps"], ["forearm"]],
   [/romanian|\brdl\b|stiff.?leg|good ?morning|hamstring|leg curl|nordic|lying curl|seated leg curl/, ["hamstring"], ["gluteal", "lower-back"]],
   [/sumo squat/, ["quadriceps", "adductors"], ["gluteal"]],
   [/deadlift|\bdl\b|rack pull/, ["lower-back", "gluteal", "hamstring"], ["trapezius", "forearm", "quadriceps"]],
@@ -39,7 +44,7 @@ const RULES: [RegExp, Muscle[], Muscle[]][] = [
   [/back extension|hyperextension|superman/, ["lower-back"], ["gluteal"]],
   [/reverse fly|reverse flye|rear delt|face pull/, ["deltoids"], ["upper-back", "trapezius"]],
   [/shrug/, ["trapezius"], ["forearm"]],
-  [/wrist|forearm|farmer|grip/, ["forearm"], ["trapezius"]],
+  [/wrist|forearm|farmer|gripper|grip strength|plate pinch/, ["forearm"], ["trapezius"]],
   [/tricep|skull|push.?down|close.?grip/, ["triceps"], ["chest"]],
   [/\bdips?\b/, ["triceps", "chest"], ["deltoids"]],
   [/upright row|lateral raise|side raise|front raise|overhead|shoulder|military|\bohp\b|arnold|delt|push press/, ["deltoids"], ["triceps", "trapezius"]],

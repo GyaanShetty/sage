@@ -6,6 +6,7 @@
  * markets.
  */
 
+import { onlyFood, readFood } from "@/core/fitness/food";
 import { readSound, type SoundAsk } from "@/core/sound";
 import { readPlace } from "@/core/life";
 import { readAsk } from "@/core/picture";
@@ -31,6 +32,8 @@ export type Command =
   | { kind: "habit"; name: string }
   /** A figure for today's body. Water adds up, the rest replace. */
   | { kind: "measure"; what: Measure; value: number }
+  /** Food, in the words it was said in. */
+  | { kind: "ate"; text: string }
   | { kind: "focus"; minutes: number; on: string }
   /** Someone was spoken to today. */
   | { kind: "touch"; name: string }
@@ -248,6 +251,10 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
   if (m) { const amount = figure(m[2], m[3]), name = (m[1] ?? m[4] ?? "").replace(/\b(?:bank|account)\b/gi, "").trim(); if (amount >= 0) return { kind: "holds", amount, name: capital(name) }; }
   m = text.match(/^i(?:'ve got| have)\s+(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)(k|l| lakhs?)?\s*(?:rs|rupees)?\s+(?:left\s+)?in\s+(?:my\s+|the\s+)?((?:[\w ]{2,24}\s)?(?:bank|account|wallet)|cash)$/i);
   if (m) { const amount = figure(m[1], m[2]), name = m[3].replace(/\b(?:bank|account)\b/gi, "").trim(); if (amount >= 0) return { kind: "holds", amount, name: capital(name) }; }
+
+  // Only what has a food in it that is known. "Ate out with Sam" is for somebody cleverer than this.
+  m = text.match(/^(?:i\s+)?(?:just\s+)?(ate|had|eaten)\s+(.+)$/i);
+  if (m) { if (m[1].toLowerCase() === "had" ? onlyFood(m[2]) : readFood(m[2]).got.length) return { kind: "ate", text: m[2].trim() }; }
 
   const measured = readMeasure(text);
   if (measured) return { kind: "measure", ...measured };

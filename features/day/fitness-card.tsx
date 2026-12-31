@@ -46,7 +46,7 @@ export function FitnessCard({ gym }: { gym: GymState }) {
       <header className="k-h">
         <h2>Fitness</h2>
         <div className="pick" role="group" aria-label="Worked over">{SPANS.map(([name], i) => <button key={name} aria-pressed={at === i} onClick={() => setSpan(i)}>{name}</button>)}</div>
-        <Link href="/health" aria-label="Open Health"><ArrowUpRight aria-hidden /></Link>
+        <Link href="/fitness" aria-label="Open Fitness"><ArrowUpRight aria-hidden /></Link>
       </header>
       <div className="hd-fit-b">
         <div className="hd-fig">

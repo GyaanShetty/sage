@@ -25,7 +25,7 @@ export const JUMPS: { key: string; href: string; label: string }[] = [
   { key: "l", href: "/code", label: "Code" },
   { key: "o", href: "/memory", label: "Memory" },
   { key: "d", href: "/board", label: "Boards" },
-  { key: "f", href: "/health", label: "Health" },
+  { key: "f", href: "/fitness", label: "Fitness" },
   { key: "y", href: "/people", label: "People" },
   { key: "z", href: "/house", label: "House" },
   { key: "w", href: "/atlas", label: "Maps" },

@@ -113,7 +113,7 @@ export async function GET(req: Request) {
         subtitle: imported
           ? `${Math.round(Number(p.volumeKg) || 0).toLocaleString()}kg · ${(p.exercises as { name?: string }[]).slice(0, 3).map((e) => e.name).filter(Boolean).join(", ")}`
           : String(p.intensity ?? ""),
-        href: "/health",
+        href: imported ? "/fitness?see=train" : "/health",
         // Imported sessions carry their real training date; createdAt is only
         // when the CSV happened to be uploaded.
         at: (imported ? (p.at as string) : null) ?? (ev.createdAt as string),

@@ -54,7 +54,7 @@ const RETENTION_DAYS: Record<string, number> = {
  */
 export const NEVER_PRUNE = [
   "portfolio.holding", "portfolio.trade", "portfolio.snapshot", "portfolio.alert", "portfolio.income", "money.in", "money.move",
-  "health.workout", "health.report", "health.goals",
+  "health.workout", "health.report", "health.goals", "health.food", "fitness.profile",
   "career.application", "finance.expense", "link.edge", "task.meta",
   "skill.node", "skill.progress", "research.brief", "review.card",
   "life.report", "weekly.review", "daily.digest", "memory.consolidated",

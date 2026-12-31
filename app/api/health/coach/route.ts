@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { generateText } from "ai";
 import { getModel } from "@/infrastructure/llm";
 import { listDays, listWorkouts, getGoals, average, stepStreak } from "@/core/health/store";
+import { fitnessNow } from "@/core/tools/fitness";
 import { getWeather } from "@/infrastructure/weather";
 import { HUMAN_RULES, OWNER } from "@/lib/config";
 
@@ -18,14 +19,15 @@ export async function POST(req: Request) {
   const model = getModel("smart") ?? getModel("fast");
   if (!model) return NextResponse.json({ ok: false, error: "no model" }, { status: 400 });
 
-  const [series, workouts, goals, weather] = await Promise.all([
+  const [series, workouts, goals, weather, fit] = await Promise.all([
     listDays(30),
     listWorkouts(30),
     getGoals(),
     getWeather().catch(() => null),
+    fitnessNow().catch(() => null),
   ]);
 
-  if (!series.length) {
+  if (!series.length && !workouts.length) {
     return NextResponse.json({
       ok: true,
       data: { answer: "I've no health data to work with yet, sir. Log a day manually, or point your iPhone Shortcut at the health webhook and I'll start building a picture." },
@@ -60,6 +62,8 @@ export async function POST(req: Request) {
       `Last 10 days:\n${recent}`,
       ``,
       `Recent workouts:\n${workoutLines}`,
+      fit ? `\nTraining: ${fit.week} Sets in the last seven days, against the range each muscle wants: ${fit.setsThisWeek.join("; ")}. Next session: ${fit.today.name}.` : "",
+      fit ? `Food logged today: ${fit.eatenToday.kcal} kcal and ${fit.eatenToday.protein} g protein${fit.target ? `, against ${fit.target.kcal} kcal and ${fit.target.proteinG} g` : ""}.` : "",
       weather?.aqi != null ? `\nToday's AQI where he is: ${weather.aqi}.` : "",
     ].join("\n"),
   });

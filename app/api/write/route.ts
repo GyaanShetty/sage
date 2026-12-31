@@ -4,7 +4,7 @@ import { isHow, unwrap, WAYS_TO_WRITE } from "@/core/fill/write";
 import { getModel, isQuotaError } from "@/infrastructure/llm";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 40;
+export const maxDuration = 45;
 
 const no = (error: string, status: number) => NextResponse.json({ ok: false, error }, { status });
 

@@ -6,7 +6,7 @@ import { getModel, isQuotaError } from "@/infrastructure/llm";
 import { TZ } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 40;
+export const maxDuration = 45;
 
 const no = (error: string, status: number) => NextResponse.json({ ok: false, error }, { status });
 const spell = (f: Form) => `${f.id} (${f.about}): ${f.fields.map((x) => `${x.key} [${x.type}${x.need ? ", needed" : ""}] ${x.label}${x.options ? `, one of ${x.options.map((o) => o[0]).join("/")}` : ""}`).join("; ")}`;

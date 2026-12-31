@@ -6,7 +6,7 @@ import { proxyFetch } from "@/infrastructure/http/fetch";
 import { modelKeyStatus, modelIdStatus } from "@/infrastructure/llm";
 
 export const runtime = "nodejs";
-export const maxDuration = 25;
+export const maxDuration = 30;
 
 /** Every probe is bounded — the point of this route is to answer, not to hang
  *  the way the thing it is diagnosing does. */

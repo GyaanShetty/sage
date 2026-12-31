@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowUpRight, Timer, HeartPulse, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, CornerDownLeft, Dumbbell, Equal, Feather, FileText,
-  Eye, GraduationCap, Microscope, PackageCheck, Bug, Mic, Paperclip, Receipt, ScanSearch, Sparkles, TriangleAlert, Wallet, X, type LucideIcon,
+  Eye, GraduationCap, Microscope, PackageCheck, Bug, Mic, Paperclip, Receipt, ScanSearch, Sparkles, TriangleAlert, AudioLines, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { Gauge } from "@/components/gauge";
 import { Reactor } from "@/components/reactor";
@@ -13,6 +13,8 @@ import { ALIASES, PAGES, pageAt } from "@/features/shell/components/pages";
 import { findHabit } from "@/core/habits";
 import { named } from "@/core/products";
 import { asArray } from "@/lib/as-array";
+import { sayMix } from "@/core/sound";
+import { useSound } from "@/features/sound/use-sound";
 import { pageScore, readCommand, type Command, type Reading } from "@/lib/command";
 import { fmt, TZ, tzDay } from "@/lib/config";
 import { notifyDataChanged } from "@/lib/live";
@@ -211,6 +213,11 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       const [n, of] = sayMeasure(c.what, c.value), r = await post("/api/health", { [c.what]: c.value });
       out = r.ok ? { ok: true, text: `${n} ${of}, in`, href: "/health" } : { ok: false, text: r.error ?? "Not saved" };
       if (r.ok) notifyDataChanged("health");
+    } else if (c.kind === "sound") {
+      const s = useSound.getState(), a = c.ask;
+      if (a.do === "play") { await s.play(a.mix); const why = useSound.getState().said; out = why ? { ok: false, text: why, href: "/sound" } : { ok: true, text: `Playing ${sayMix(a.mix)}`, href: "/sound" }; }
+      else if (a.do === "stop") { s.stop(); out = { ok: true, text: "Quiet", href: "/sound" }; }
+      else { s.sleepIn(a.minutes); out = { ok: true, text: `Everything stops in ${a.minutes} minutes`, href: "/sound" }; }
     } else if (c.kind === "focus") {
       const list = ((await readJson("/api/study").catch(() => null))?.data?.subjects ?? []) as { id: string; name: string }[], hit = c.on ? findHabit(list, c.on) : null;
       useFocus.getState().start(c.minutes, hit?.id, hit?.name ?? c.on);
@@ -294,6 +301,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
                 : command.kind === "came" ? [Wallet, `₹${command.amount.toLocaleString("en-IN")} came in${command.from ? `, ${command.from.toLowerCase()}` : ""}`, "income"]
                 : command.kind === "holds" ? [Wallet, `₹${command.amount.toLocaleString("en-IN")} is what’s in ${command.name || "the bank"}`, "balance"]
                 : command.kind === "measure" ? [HeartPulse, sayMeasure(command.what, command.value).join(" "), "today"]
+                : command.kind === "sound" ? [AudioLines, command.ask.do === "play" ? `Play ${sayMix(command.ask.mix)}` : command.ask.do === "stop" ? "Stop the sound" : `Stop everything in ${command.ask.minutes} minutes`, "sound"]
                 : command.kind === "focus" ? [Timer, `Focus for ${command.minutes} minutes`, command.on || undefined]
                 : command.kind === "habit" ? [CheckSquare, `Tick off ${findHabit(tel.habits, command.name)?.name ?? command.name}`, "today"]
                   : command.kind === "sum" ? [Equal, command.value.toLocaleString("en-IN", { maximumFractionDigits: 6 }), "copy"]

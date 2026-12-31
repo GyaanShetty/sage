@@ -1,0 +1,18 @@
+.snd-chip { gap: 6px; font-size: 13px; color: var(--ink-2); white-space: nowrap; min-width: 0; }
+.snd-chip a { max-width: 118px; overflow: hidden; text-overflow: ellipsis; color: var(--ink); text-decoration: none; } .snd-chip a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.snd-chip button { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: pointer; } .snd-chip button:hover { color: var(--ink); }
+.snd-chip svg { width: 14px; height: 14px; }
+.ib .snd-chip, .snd-pill { display: inline-flex; align-items: center; }
+
+/* On a phone the bar has no room, so it stands over the menu. */
+.snd-pill { display: none; }
+@media (max-width: 899px) {
+  .snd-pill { display: inline-flex; position: fixed; z-index: 32; left: 50%; translate: -50% 0; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); height: 48px; padding: 0 6px; border-radius: 99px; background: #303030; box-shadow: 0 10px 30px rgb(0 0 0 / .5); font-size: 14px; }
+  .snd-pill a { max-width: 190px; padding: 14px 6px; } .snd-pill button { width: 40px; height: 40px; } .snd-pill svg { width: 18px; height: 18px; }
+}
+
+.snd-tube { position: fixed; z-index: 31; right: 22px; bottom: 22px; width: 340px; overflow: hidden; border-radius: 14px; background: #1f1f1f; box-shadow: 0 18px 50px rgb(0 0 0 / .55); font: 400 13px/1.4 var(--mono); }
+.snd-tube header { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; } .snd-tube b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ink); }
+.snd-tube button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--ink-2); cursor: pointer; } .snd-tube button:hover { background: #333; color: var(--ink); } .snd-tube svg { width: 16px; height: 16px; }
+.snd-tube iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+@media (max-width: 899px) { .snd-tube { right: 10px; left: 10px; width: auto; max-width: 380px; margin-left: auto; bottom: calc(134px + env(safe-area-inset-bottom)); } }

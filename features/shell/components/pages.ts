@@ -1,5 +1,5 @@
 import {
-  Activity, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
+  Activity, AudioLines, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
   FolderKanban, GitBranch, GraduationCap, HeartPulse, House, LayoutDashboard, Mail, Map as MapIcon,
   MessageSquare, Mic, Newspaper, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
   Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon,
@@ -51,6 +51,7 @@ export const PAGES: Item[] = [
 
   { href: "/habits", label: "Habits", icon: Repeat, hint: "streaks", group: "SELF" },
   { href: "/health", label: "Health", icon: Activity, hint: "sleep · steps · gym", group: "SELF" },
+  { href: "/sound", label: "Sound", icon: AudioLines, hint: "noise · rain · music", group: "SELF" },
   { href: "/people", label: "People", icon: UsersRound, hint: "who to keep up with", group: "SELF" },
   { href: "/house", label: "House", icon: House, hint: "jobs that come round", group: "SELF" },
   { href: "/decisions", label: "Decisions", icon: Scale, hint: "calibration", group: "SELF" },
@@ -87,6 +88,7 @@ export const ALIASES: Record<string, string> = {
   sleep: "/health", steps: "/health", workout: "/health", gym: "/health", body: "/health", muscle: "/health", lift: "/health", fitness: "/health", exercise: "/health",
   headline: "/news", paper: "/news", story: "/news", wire: "/news", article: "/news",
   home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
+  music: "/sound", song: "/sound", playlist: "/sound", radio: "/sound", noise: "/sound", "brown noise": "/sound", "white noise": "/sound", ambient: "/sound", ambience: "/sound", rain: "/sound", spotify: "/sound", player: "/sound", equaliser: "/sound", equalizer: "/sound",
   person: "/people", friend: "/people", family: "/people", contact: "/people", birthday: "/people", chore: "/house", housework: "/house", cleaning: "/house", status: "/sitrep", situation: "/sitrep",
   decision: "/decisions", call: "/decisions", bet: "/decisions", calibration: "/decisions",
   git: "/push", github: "/push", commit: "/push", dsa: "/push", solution: "/push",

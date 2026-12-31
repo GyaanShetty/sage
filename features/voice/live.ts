@@ -1,5 +1,7 @@
 "use client";
 
+import { readSound } from "@/core/sound";
+import { useSound } from "@/features/sound/use-sound";
 import { useCallback, useRef, useState } from "react";
 import { APP_NAME, HUMAN_RULES, moodClause, OWNER, TZ } from "@/lib/config";
 import { useShellStore } from "@/features/shell/store";
@@ -63,6 +65,11 @@ const LIVE_TOOLS = [
           },
           required: ["title"],
         },
+      },
+      {
+        name: "play_sound",
+        description: "Background sound in the app: noise and nature sounds, not songs. what is a plain phrase such as 'brown noise', 'rain and distant thunder', 'fireside', or 'stop'. minutes sets a sleep timer that stops everything.",
+        parameters: { type: "OBJECT" as const, properties: { what: { type: "STRING" as const }, minutes: { type: "NUMBER" as const } } },
       },
       {
         name: "create_note",
@@ -288,6 +295,13 @@ export function useLiveVoice() {
                       const page = String((fc.args as { page?: string })?.page ?? "");
                       window.dispatchEvent(new CustomEvent("sage:navigate", { detail: page }));
                       return { id: fc.id, name: "navigate", response: { ok: true, result: `Opening ${page}.` } };
+                    }
+                    if (fc.name === "play_sound") {
+                      const { what = "", minutes } = (fc.args ?? {}) as { what?: string; minutes?: number }, s = useSound.getState(), a = readSound(`play ${what}`);
+                      if (/^(?:stop|off|quiet)/i.test(what)) s.stop(); else if (a?.do === "play") await s.play(a.mix);
+                      if (minutes) s.sleepIn(Math.min(600, Math.max(1, Math.round(minutes))));
+                      const known = !what || a || /^(?:stop|off|quiet)/i.test(what);
+                      return { id: fc.id, name: "play_sound", response: known ? { ok: true, result: "Done." } : { ok: false, error: "Nothing here sounds like that. There is noise, rain, thunder, sea, wind, stream, fire, crickets, fan, train, vinyl and chords." } };
                     }
                     const r = await fetch("/api/voice/tool", {
                       method: "POST",

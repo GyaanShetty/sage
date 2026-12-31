@@ -1,3 +1,4 @@
+import { LAYERS, sayMix, tidyMix } from "@/core/sound";
 import { tool } from "ai";
 import { z } from "zod";
 import { logTaskDone } from "@/core/tasks/done";
@@ -369,6 +370,19 @@ export const nativeTools = {
       if (now === null) return { ok: false, error: "Spotify not connected (Settings → Connect Spotify)" };
       if (!now.track) return { ok: true, playing: false, note: "Nothing playing" };
       return { ok: true, playing: now.playing, track: now.track, artist: now.artist };
+    },
+  }),
+
+  play_sound: tool({
+    description: "Set up background sound for the user: brown, light brown or dark noise, rain, thunder, sea, wind, stream, fire, crickets, fan, train, vinyl, soft chords, in any mix. Use for noise, ambience and nature sounds. Songs and playlists are Spotify's. It shows a card with a Play button; the browser needs the user's press, so never say it is already playing.",
+    inputSchema: z.object({
+      name: z.string().max(40).describe("Two to four plain words"),
+      shade: z.number().min(0).max(1).describe("Colour of the steady noise: 0 light, 0.33 light brown, 0.67 brown, 1 dark"),
+      layers: z.array(z.object({ id: z.enum(LAYERS), level: z.number().min(0).max(1).describe("0.6 is ordinary, 0.3 far off") })).min(1).max(6),
+    }),
+    execute: async ({ name, shade, layers }) => {
+      const mix = tidyMix({ name, shade, layers: Object.fromEntries(layers.map((l) => [l.id, l])) });
+      return { ok: true, mix, sounds: sayMix(mix), waitingFor: "the Play button on the card" };
     },
   }),
 

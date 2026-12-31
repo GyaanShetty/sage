@@ -8,6 +8,7 @@ import { NavGuard } from "@/components/nav-guard";
 import { OnlyLook } from "@/components/look";
 import { FieldRail } from "@/features/shell/components/field-rail";
 import { FocusHost } from "@/features/focus/focus-bits";
+import { SoundHost } from "@/features/sound/host";
 import { JumpKeys } from "@/features/shell/components/jump-keys";
 import { FieldBar } from "@/features/shell/components/field-bar";
 import { AskHost } from "@/features/ask/host";
@@ -24,6 +25,7 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
       <ReminderTicker />
       <AppClock />
       <FocusHost />
+      <SoundHost />
 
       {/* The rail is the places opened every day. The Core is everything. */}
       <OnlyLook is="terminal"><NavRail /></OnlyLook>

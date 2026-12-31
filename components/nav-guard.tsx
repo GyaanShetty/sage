@@ -1,5 +1,6 @@
 "use client";
 
+import { useSound } from "@/features/sound/use-sound";
 import { useEffect } from "react";
 import { sound } from "@/lib/sound";
 import { usePathname } from "next/navigation";
@@ -40,6 +41,10 @@ import { navStarted } from "@/lib/nav-busy";
 
 /** How long a client navigation gets before the browser is asked to do it. */
 const GRACE_MS = 1200;
+/** With something playing the browser doing it would cut the sound off, so a slow page is waited for. */
+const PLAYING_MS = 9000;
+
+const playing = () => { const s = useSound.getState(); return s.on || s.going; };
 
 export function NavGuard() {
   const pathname = usePathname();
@@ -74,7 +79,7 @@ export function NavGuard() {
       timer = setTimeout(() => {
         // Still here? Then the transition never committed. Go properly.
         if (window.location.pathname === from) window.location.assign(href);
-      }, GRACE_MS);
+      }, playing() ? PLAYING_MS : GRACE_MS);
     };
 
     // Capture phase, so this sees the click even where a handler stops it

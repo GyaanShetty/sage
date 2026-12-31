@@ -14,6 +14,7 @@ export const WARM: Record<string, readonly string[]> = {
   "/products": ["/api/products"],
   "/health": ["/api/health?days=30", "/api/health/gym"],
   "/habits": ["/api/habits"],
+  "/sound": ["/api/sound"],
   "/people": ["/api/upkeep?side=people"],
   "/house": ["/api/upkeep?side=house"],
   "/study": ["/api/study?days=120"],

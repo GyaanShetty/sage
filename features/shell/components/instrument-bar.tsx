@@ -24,6 +24,7 @@ import { LookSwitch } from "@/components/look";
 import { TickerTape } from "@/components/ticker-tape";
 import { usePulse } from "@/features/pulse/use-pulse";
 import { useShellStore } from "@/features/shell/store";
+import { SoundChip } from "@/features/sound/host";
 import { PAGES, pageAt } from "./pages";
 import "./instrument-bar.css";
 
@@ -78,6 +79,7 @@ export function InstrumentBar() {
         <button className="ib-cmd lock" onClick={show}><i aria-hidden>›</i><span>Go anywhere, find anything, or say what to do</span><kbd>⌘K</kbd></button>
         <div className="ib-tape"><TickerTape /></div>
         {weather.data && <span className="ib-temp" title="Outside"><SunMedium size={14} strokeWidth={1.75} aria-hidden />{Math.round(weather.data.temp)}°</span>}
+        <SoundChip />
         <Clock />
         <StatusChip />
         <AddButton className="ib-b" />

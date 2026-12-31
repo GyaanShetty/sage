@@ -6,6 +6,7 @@
  * markets.
  */
 
+import { readSound, type SoundAsk } from "@/core/sound";
 import { readPlace } from "@/core/life";
 import { readWhen } from "./when";
 
@@ -36,6 +37,8 @@ export type Command =
   | { kind: "move"; reason: "sale" | "restock" | "return" | "count"; qty: number; price: number | null; text: string }
   | { kind: "work"; what: "issue" | "idea"; text: string }
   | { kind: "watch"; symbol: string }
+  /** Something to listen to, or the end of it. */
+  | { kind: "sound"; ask: SoundAsk }
   | { kind: "sum"; expression: string; value: number }
   | { kind: "ask"; text: string };
 
@@ -213,6 +216,9 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
 
   m = text.match(/^(?:journal|diary|dear diary)[:,\s]+(.+)$/i);
   if (m) return { kind: "journal", text: capital(m[1].trim()) };
+
+  const heard = readSound(text);
+  if (heard) return { kind: "sound", ask: heard };
 
   // "What should I do next" is a reading; "should I take the job" is another.
   for (const [what, says] of READ_ALONE) if (says.test(text)) return { kind: "read", what, text: "" };

@@ -1,8 +1,10 @@
 "use client";
 
+import { sayMix, type Mix } from "@/core/sound";
+import { useSound } from "@/features/sound/use-sound";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ArrowUpRight, Check, Loader2, Undo2, X } from "lucide-react";
+import { Pause, Play, ArrowUpRight, Check, Loader2, Undo2, X } from "lucide-react";
 import { Bar, Trend } from "@/components/kit";
 import type { Chart } from "@/core/chart";
 import { undoOf } from "@/core/ask";
@@ -197,6 +199,12 @@ function Sources({ items, title }: { items: { title: string; url: string; from?:
 }
 
 /** The card for one finished tool, or null when a line will do. */
+/** A mix to press play on. Nothing starts by itself. */
+function SoundCard({ mix }: { mix: Mix }) {
+  const on = useSound((s) => s.on && s.mix.name === mix.name && sayMix(s.mix) === sayMix(mix)), s = useSound.getState();
+  return <Card title={mix.name} note={sayMix(mix)} href="/sound"><button className="act go" onClick={() => { if (on) s.stop(); else void s.play(mix); }}>{on ? <Pause aria-hidden /> : <Play aria-hidden />} {on ? "Pause" : "Play"}</button></Card>;
+}
+
 export function cardFor(tool: string, input: unknown, output: unknown): ReactNode {
   const o = (output ?? {}) as Bag, i = (input ?? {}) as Bag;
   if (o.ok === false) return null;
@@ -206,6 +214,7 @@ export function cardFor(tool: string, input: unknown, output: unknown): ReactNod
     case "draw_board": return <Card title={String(o.title)} note={count(Number(o.things), "note")} href={String(o.page)}><Link href={String(o.page)} className="ak-draw"><Drawing of={(o.sketch ?? null) as Sketch | null} /></Link></Card>;
     case "list_tasks": return <Tasks tasks={list<Task>(o.tasks)} />;
     case "create_task": case "create_note": case "create_reminder": case "log_expense": case "log_income": case "set_balance": case "log_workout": case "complete_task": return <Made tool={tool} output={o} input={i} />;
+    case "play_sound": return o.mix ? <SoundCard mix={o.mix as Mix} /> : null;
     case "money_status": return <Money o={o} />;
     case "budget_status": return <Budget o={o} />;
     case "spending_summary": return <Spending o={o} />;
@@ -235,7 +244,7 @@ const DID: Record<string, string> = {
 };
 const DOES: Record<string, string> = {
   create_task: "Adding a task", complete_task: "Ticking it off", create_note: "Writing a note", create_reminder: "Setting a reminder", snooze_reminder: "Moving a reminder", log_expense: "Writing down what you spent", log_income: "Writing down what came in", set_balance: "Setting your balance", log_workout: "Logging the session", remember: "Remembering that",
-  draft_email: "Drafting an email", draft_reply: "Drafting a reply", draw_board: "Drawing it", add_asset: "Putting it on the books", product_update: "Writing it down", create_calendar_event: "Your calendar", move_calendar_event: "Your calendar", cancel_calendar_event: "Your calendar",
+  play_sound: "Mixing a sound", draft_email: "Drafting an email", draft_reply: "Drafting a reply", draw_board: "Drawing it", add_asset: "Putting it on the books", product_update: "Writing it down", create_calendar_event: "Your calendar", move_calendar_event: "Your calendar", cancel_calendar_event: "Your calendar",
   create_github_repo: "A new repository", phone_action: "Your phone", set_reminder_lead: "Reminder timing", career_update: "Your applications", log_study: "Logging study", log_subject_session: "Logging study", mark_unit: "Marking a unit", plan_study: "Planning study", save_paper: "Saving a paper", record_decision: "Recording the decision", argue_against: "Arguing the other side", play_it_out: "Playing it out", link_items: "Linking them",
 };
 const named = (t: string) => DOES[t] ?? cap(DID[t] ?? t.replace(/_/g, " "));

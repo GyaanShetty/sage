@@ -13,6 +13,7 @@ import { usePulse } from "@/features/pulse/use-pulse";
 import { LookSwitch } from "@/components/look";
 import { useShellStore } from "@/features/shell/store";
 import { FocusChip } from "@/features/focus/focus-bits";
+import { SoundChip } from "@/features/sound/host";
 import { PAGES, pageAt } from "./pages";
 import { AskButton } from "@/features/ask/host";
 import { AddButton } from "@/features/add/host";
@@ -63,6 +64,7 @@ export function FieldBar() {
       <AskButton className="fb-ask" />
       <div className="fb-now">
         <FocusChip />
+        <SoundChip />
         {weather.data && <span className="fb-temp">{Math.round(weather.data.temp)}°</span>}
         <Now />
         <Link href="/pulse" className={`fb-state ${state}`}>

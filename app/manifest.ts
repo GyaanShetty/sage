@@ -17,16 +17,13 @@ export default function manifest(): MetadataRoute.Manifest {
       params: { title: "title", text: "text", url: "url" },
     },
     /*
-     * The mark is vector, so one file covers every size — "any" tells the
-     * platform to scale it rather than pick the nearest raster. The PNGs stay
-     * listed after it as the fallback for older Android launchers, which
-     * ignore SVG icons entirely.
+     * Pictures only: the drawing in one flat colour would win over them here,
+     * and the metal is the logo on a home screen.
      */
     icons: [
-      { src: "/sage-mark-v4.svg", sizes: "any", type: "image/svg+xml" },
-      { src: "/icon-192-v4.png", sizes: "192x192", type: "image/png" },
-      { src: "/icon-512-v4.png", sizes: "512x512", type: "image/png" },
-      { src: "/icon-maskable-v4.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icon-192-v5.png", sizes: "192x192", type: "image/png" },
+      { src: "/icon-512-v5.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-maskable-v5.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

@@ -30,10 +30,10 @@ export const metadata: Metadata = {
    */
   icons: {
     icon: [
-      { url: "/sage-mark-v4.svg", type: "image/svg+xml" },
-      { url: "/icon-192-v4.png", sizes: "192x192", type: "image/png" },
+      { url: "/sage-mark-v5.svg", type: "image/svg+xml" },
+      { url: "/icon-192-v5.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: "/apple-icon-v4.png",
+    apple: "/apple-icon-v5.png",
   },
 };
 

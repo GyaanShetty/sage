@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { Fingerprint } from "lucide-react";
-import { arrive } from "@/features/earth/dive";
+import { arrive } from "@/features/glyphs/arrive";
 import { isCalm } from "@/lib/ease";
 import { sound } from "@/lib/sound";
 import { Gate, OPEN_MS } from "./gate";
@@ -21,9 +21,9 @@ export default function LoginPage() {
 
   const getIn = () => {
     setOpen(true); arrive.say(); sound.success();
-    // The page behind it loads while the way in is still opening.
+    // The page behind it loads while the type is still flying past.
     router.prefetch("/dashboard");
-    setTimeout(() => { router.push("/dashboard"); router.refresh(); }, isCalm() ? 0 : OPEN_MS);
+    setTimeout(() => { router.push("/dashboard"); router.refresh(); }, isCalm() ? 0 : OPEN_MS * 0.55);
   };
   const refuse = (why: string) => setError(why);
 

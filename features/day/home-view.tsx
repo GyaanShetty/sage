@@ -123,7 +123,7 @@ export function HomeView() {
   const gym = useGym(), habits = useHabits();
   return (
     <div className="k-page hd">
-      <Hero life={life} failed={feed.failed} now={now}><Planner gym={gym} habits={habits.list} /></Hero>
+      <Hero life={life} failed={feed.failed} now={now} sets={gym.log.length}><Planner gym={gym} habits={habits.list} /></Hero>
       <div className="hd-row two"><Today life={life} failed={feed.failed} now={now} /><FitnessCard gym={gym} /></div>
       <div className="hd-row"><Papers /><Market /></div>
       <Yours habits={habits} />

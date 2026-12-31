@@ -49,12 +49,11 @@ const GROUPS: Stop[][] = [
 ];
 
 export function Mark({ size = 20 }: { size?: number }) {
-  // The stack from the home screen, small: three planes, seen from above.
   return (
-    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden>
-      <path d="M10 1.8 18 6l-8 4.2L2 6z" fill="currentColor" />
-      <path d="m2 10 8 4.2L18 10M2 14l8 4.2 8-4.2" />
-    </svg>
+    <span className="fl-metal" style={{ width: size, height: size }} aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
+      <img src="/icon-mark-v5.webp" alt="" width={size} height={size} />
+    </span>
   );
 }
 
@@ -84,7 +83,7 @@ export function FieldRail() {
 
   return (
     <nav className={`fl${open ? " wide" : ""}`} aria-label="Primary">
-      <Link href="/dashboard" className="fl-mark" aria-label="SAGE home"><Mark size={21} /><span className="fl-t">SAGE</span></Link>
+      <Link href="/dashboard" className="fl-mark" aria-label="SAGE home"><Mark size={30} /><span className="fl-t">SAGE</span></Link>
       <ul className="fl-list">
         {GROUPS.map((g, i) => (
           <li key={i} style={{ display: "contents" }}>

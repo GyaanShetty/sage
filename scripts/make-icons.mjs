@@ -16,6 +16,7 @@
  *   node scripts/make-icons.mjs
  */
 import sharp from "sharp";
+import { metal } from "./metal.mjs";
 import { writeFileSync } from "node:fs";
 
 const GROUND = "#070708";
@@ -23,9 +24,9 @@ const INK = "#f2f2f2";
 
 /*
  * The mark's geometry, on the same 100-unit grid as
- * components/ui/sage-mark.tsx. Duplicated rather than imported because this
- * script runs in plain Node and that file is a client component — the two are
- * checked against each other by a test instead.
+ * features/glyphs/mark-shape.ts. Duplicated rather than imported because this
+ * script runs in plain Node and that file is TypeScript — the two are checked
+ * against each other by a test instead.
  */
 const MARK = `
 M 44.82 0.1 c -0.09 0.06 -1.13 0.26 -2.3 0.46 -8.25 1.41 -17.7 5.63 -24.42 10.94 -2.63
@@ -59,11 +60,6 @@ function svg(inset) {
 </svg>`;
 }
 
-// A little air at every size: edge-to-edge the mark reads as cramped next to
-// the rounded, padded icons beside it on a homescreen.
-const STANDARD = Buffer.from(svg(14));
-const MASKABLE = Buffer.from(svg(22));
-
 /*
  * The version suffix is the point, not decoration.
  *
@@ -76,19 +72,23 @@ const MASKABLE = Buffer.from(svg(22));
  * Bump this when the mark changes, and update app/layout.tsx, app/manifest.ts
  * and public/sw.js to match.
  */
-const V = "v4";
+const V = "v5";
 
 const out = [
-  [`public/icon-192-${V}.png`, STANDARD, 192],
-  [`public/icon-512-${V}.png`, STANDARD, 512],
-  [`public/icon-maskable-${V}.png`, MASKABLE, 512],
-  [`public/apple-icon-${V}.png`, STANDARD, 180], // iOS home screen
+  [`public/icon-192-${V}.png`, 14, 192],
+  [`public/icon-512-${V}.png`, 14, 512],
+  [`public/icon-maskable-${V}.png`, 22, 512],
+  [`public/apple-icon-${V}.png`, 14, 180], // iOS home screen
 ];
 
-for (const [path, src, size] of out) {
-  await sharp(src).resize(size, size).png().toFile(path);
+for (const [path, air, size] of out) {
+  const ground = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="100%" height="100%" fill="${GROUND}"/></svg>`;
+  await sharp(Buffer.from(ground)).composite([{ input: await metal(MARK, size, air) }]).png({ palette: true, colours: 128 }).toFile(path);
   console.log("wrote", path, size);
 }
+// The one in the side bar, with nothing behind it.
+await sharp(await metal(MARK, 96)).webp({ quality: 88 }).toFile(`public/icon-mark-${V}.webp`);
+console.log(`wrote public/icon-mark-${V}.webp`);
 
 // The manifest lists this first, so it has to stand on its own — no
 // currentColor, no CSS variables.

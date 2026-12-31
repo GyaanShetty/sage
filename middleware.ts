@@ -63,9 +63,10 @@ export async function middleware(req: NextRequest) {
     pathname === "/api/version" ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/sw.js" ||
+    // A phone asks for its icon without the cookie.
     pathname.startsWith("/icon-") ||
-    // The planet on the way in. NASA's pictures, nothing of his.
-    pathname.startsWith("/earth/") ||
+    pathname.startsWith("/apple-icon-") ||
+    pathname.startsWith("/sage-mark-") ||
     pathname.startsWith("/geo/")
   ) {
     return NextResponse.next();

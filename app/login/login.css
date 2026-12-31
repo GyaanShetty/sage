@@ -1,16 +1,7 @@
 /* The way in. */
-.lgn { position: relative; min-height: 100dvh; overflow: hidden; background: #070708; container-type: size; }
-.gt { position: absolute; inset: 0; width: 100%; height: 100%; }
-.gt-name { position: absolute; left: 0; right: 0; top: 43%; margin: 0; display: flex; align-items: center; justify-content: center; translate: 0 -50%; font: 200 min(22cqw, 40cqh)/1 var(--mono); letter-spacing: -.05em; color: #f4f2ee; animation: gt-name 1.6s .5s cubic-bezier(.16, 1, .3, 1) both; }
-/* The planet stands between the two halves of the word. */
-.gt-name i { width: calc(min(40cqw, 60cqh) * 1.12); }
-.gt-name span { transition: transform .9s cubic-bezier(.5, 0, .9, .4), opacity .6s; }
-.open .gt-name span:first-child { transform: translateX(-60%); opacity: 0; } .open .gt-name span:last-child { transform: translateX(60%); opacity: 0; }
-@keyframes gt-name { from { opacity: 0; letter-spacing: .2em; } }
-.gt-still { position: absolute; inset: 0; display: grid; place-items: center; color: #f4f2ee; } .gt-still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .5; } .gt-still svg { position: relative; width: 34vmin; margin-bottom: 14vh; }
-.lgn::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #f6f6f4, #b9b9b6 46%, #0a0a0b 130%); opacity: 0; pointer-events: none; }
-.lgn.open::after { animation: gt-sun 1.25s linear forwards; }
-@keyframes gt-sun { 0%, 46% { opacity: 0; } 80% { opacity: .8; } 100% { opacity: 1; background-color: #0a0a0b; } }
+.lgn { position: relative; min-height: 100dvh; overflow: hidden; background: #0c0c0d; container-type: size; }
+.gt { position: absolute; inset: 0; overflow: hidden; } .gt canvas { position: absolute; left: 0; top: 0; }
+.gt-still { position: absolute; left: 50%; top: 40%; width: 34vmin; translate: -50% -50%; color: #f4f2ee; }
 
 .lgn-in { position: absolute; z-index: 1; bottom: calc(6vh + env(safe-area-inset-bottom, 0px)); left: 16px; right: 16px; max-width: 372px; margin: 0 auto; display: grid; gap: 10px; animation: lgn-up .7s .3s cubic-bezier(.16, 1, .3, 1) backwards; transition: opacity .25s; }
 .lgn.open .lgn-in { opacity: 0; }
@@ -25,5 +16,6 @@
 .lgn-in p { margin: 0; text-align: center; font: 400 14px/1.5 var(--mono); color: #fff; text-shadow: 0 1px 10px #000; }
 @keyframes lgn-up { from { opacity: 0; transform: translateY(18px); } }
 @keyframes lgn-no { 20% { transform: translateX(-9px); } 45% { transform: translateX(8px); } 70% { transform: translateX(-4px); } }
-@media (max-aspect-ratio: 1/1) { .gt-name { top: 13%; font-size: 27cqw; } .gt-name i { width: 0; } .lgn-in { bottom: calc(10vh + env(safe-area-inset-bottom, 0px)); } }
-@media (prefers-reduced-motion: reduce) { .gt-name, .lgn-in, .lgn-in .bad, .lgn.open::after { animation: none; } .gt-name span { transition: none; } }
+@media (max-aspect-ratio: 1/1) { .lgn-in { bottom: calc(10vh + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .lgn-in, .lgn-in .bad { animation: none; } }
+html[data-calm] .lgn-in, html[data-calm] .lgn-in .bad { animation: none; }

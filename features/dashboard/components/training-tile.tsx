@@ -28,6 +28,7 @@ import { Pane } from "@/components/pane";
 import { asArray } from "@/lib/as-array";
 import { useLive } from "@/lib/live";
 import type { EventRow } from "./command-view";
+import { readJson } from "@/lib/share";
 
 interface Workout {
   id: string; type: string; minutes: number;
@@ -55,8 +56,7 @@ export function TrainingTile({ n, events }: { n?: number; events: EventRow[] | n
   const [health, setHealth] = useState<Health | null>(null);
 
   const load = useCallback(() =>
-    fetch("/api/health?days=60")
-      .then((r) => r.json())
+    readJson("/api/health?days=60")
       .then((j) => setHealth(j.data ?? null))
       .catch(() => { /* keep the last good reading */ }),
   []);

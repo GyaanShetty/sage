@@ -5,6 +5,7 @@ import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, RotateCcw, Sparkles, Check } from "lucide-react";
+import { readJson } from "@/lib/share";
 import "@/features/dashboard/command.css";
 
 interface Card { id: string; front: string; back: string; source: string }
@@ -17,12 +18,12 @@ export function ReviewView() {
   const [genning, setGenning] = useState(false);
   const [doneCount, setDoneCount] = useState(0);
 
-  const load = useCallback(async () => {
-    const j = await fetch("/api/review").then((r) => r.json()).catch(() => null);
+  const show = useCallback((j: { data?: { cards?: Card[]; total?: number } } | null) => {
     setCards(j?.data?.cards ?? []);
     setTotal(j?.data?.total ?? 0);
     setI(0); setFlipped(false); setDoneCount(0);
   }, []);
+  const load = useCallback(async () => show(await readJson("/api/review").catch(() => null)), [show]);
   useEffect(() => { load(); }, [load]);
 
   const card = cards?.[i];

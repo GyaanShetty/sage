@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, Play, RotateCcw } from "lucide-react";
 import { fmt } from "@/lib/config";
 import { Acquiring } from "@/components/ui/acquiring";
+import { readJson } from "@/lib/share";
 
 interface Brief { id: string; createdAt: string; bucket: string | null; text: string }
 
@@ -38,8 +39,8 @@ export function BriefBlock() {
    */
   const load = useCallback(async () => {
     const [all, today] = await Promise.all([
-      fetch("/api/brief/history?limit=14").then((r) => r.json()).catch(() => null),
-      fetch("/api/brief/history?limit=1&day=today").then((r) => r.json()).catch(() => null),
+      readJson("/api/brief/history?limit=14").catch(() => null),
+      readJson("/api/brief/history?limit=1&day=today").catch(() => null),
     ]);
     setItems(all?.ok ? (all.data as Brief[]) : []);
     setToday(today?.ok ? ((today.data as Brief[])[0] ?? null) : null);

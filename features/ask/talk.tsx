@@ -1,5 +1,6 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FileUIPart, UIMessage } from "ai";
 import { ArrowUp, Check, Copy, FileText, Mic, NotebookPen, Paperclip, RotateCcw, Square, X } from "lucide-react";
@@ -120,7 +121,7 @@ export function Talk({ chat, blank, quote = "", onQuote, draft = "", autoFocus, 
   // An answer taller than the box is read from its start, and the question is the start of it.
   useEffect(() => {
     const el = box.current, q = el?.querySelectorAll<HTMLElement>(".ak-q"), last = q?.[q.length - 1];
-    if (el && last && status === "ready" && stuck.current && el.scrollHeight - last.offsetTop > el.clientHeight - 14) { el.scrollTo({ top: last.offsetTop - 14, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+    if (el && last && status === "ready" && stuck.current && el.scrollHeight - last.offsetTop > el.clientHeight - 14) { el.scrollTo({ top: last.offsetTop - 14, behavior: isCalm() ? "auto" : "smooth" }); }
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const el = field.current; if (el) { el.style.height = "0"; el.style.height = `${Math.min(180, el.scrollHeight)}px`; } }, [input]);
   useEffect(() => { if (autoFocus) field.current?.focus({ preventScroll: true }); }, [autoFocus, quote]);

@@ -27,6 +27,7 @@ import { useLive } from "@/lib/live";
 import { asArray } from "@/lib/as-array";
 import { sound } from "@/lib/sound";
 import { Check, X, Undo2, Loader2, ShieldAlert } from "lucide-react";
+import { readJson } from "@/lib/share";
 
 interface Proposal {
   id: string; kind: string; title: string; why: string;
@@ -57,7 +58,7 @@ export function Docket({ n }: { n?: number }) {
   const [note, setNote] = useState<string | null>(null);
 
   const pull = useCallback(
-    () => fetch("/api/agency").then((r) => r.json())
+    () => readJson("/api/agency")
       .then((j) => { if (j?.ok) setD(j.data as Data); })
       .catch(() => {}),
     [],

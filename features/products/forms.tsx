@@ -1,5 +1,7 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
+import { SayBox } from "@/features/add/say-box";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Box } from "@/components/page";
@@ -24,6 +26,7 @@ export function ProductForm({ draft, close, saved }: { draft: Draft; close: () =
   return (
     <Box className="pd-form">
       <header><h2>{draft.id ? `Change ${draft.name}` : "A product you make or sell"}</h2><button className="act icon" type="button" onClick={close} aria-label="Close"><X aria-hidden /></button></header>
+      {!draft.id && <SayBox form="product" place="Notes app for students, still being built, at notes.example.com" onFill={([i]) => setV((was) => ({ ...was, ...Object.fromEntries(Object.entries(i.values).map(([k, x]) => [k, String(x)])) }))} />}
       <div className="pick" role="group" aria-label="What sort of thing">{SORTS.map((s) => <button key={s.id} type="button" aria-pressed={v.sort === s.id} onClick={() => setV({ ...v, sort: s.id })}>{s.label}</button>)}</div>
       <form onSubmit={(e) => void save(e)}>
         <label>Name<input ref={first} className="fld" value={v.name ?? ""} onChange={(e) => setV({ ...v, name: e.target.value })} required maxLength={60} /></label>
@@ -54,7 +57,7 @@ export function Import({ have, close, done }: { have: Set<string>; close: () => 
   return (
     <Box className="pd-form">
       <header><h2>From GitHub</h2><button className="act icon" type="button" onClick={close} aria-label="Close"><X aria-hidden /></button></header>
-      {err ? <p className="pd-err" role="alert">{err}</p> : !d ? <p className="waiting"><i className="spin-b" /> Reading your repositories</p>
+      {err ? <p className="pd-err" role="alert">{err}</p> : !d ? <p className="waiting"><Lines label="Reading your repositories" /></p>
         : !d.connected ? <p className="pd-note">SAGE has no GitHub token, so it can&apos;t list them. Put one in the environment as GITHUB_TOKEN, or add the product by hand and type its repository.</p>
           : !list.length ? <p className="pd-note">Everything on GitHub is already here.</p> : (
             <>

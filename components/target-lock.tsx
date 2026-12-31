@@ -1,5 +1,6 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useEffect, useRef } from "react";
 import "./target-lock.css";
 
@@ -23,7 +24,7 @@ export function toggleLock(): boolean {
 export function TargetLock() {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = box.current!, fine = window.matchMedia("(hover: hover) and (pointer: fine)"), calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const el = box.current!, fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const marks = [...el.children] as HTMLElement[];
     // Left, top, right, bottom, each with a speed. A stiff spring, a little under-damped.
     const now = [0, 0, 0, 0], v = [0, 0, 0, 0], to = [0, 0, 0, 0];
@@ -58,7 +59,7 @@ export function TargetLock() {
     const drop = () => { on = null; seen = false; delete el.dataset.on; };
     const find = () => {
       due = 0;
-      if (!fine.matches || calm.matches || !lockOn()) { if (on) drop(); return; }
+      if (!fine.matches || isCalm() || !lockOn()) { if (on) drop(); return; }
       const hit = document.elementFromPoint(x, y)?.closest(WHAT) ?? null;
       if (hit === on) return;
       if (!hit) { drop(); return; }

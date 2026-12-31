@@ -53,18 +53,28 @@ export interface Expense {
   date: string;          // ISO
   recurring: boolean;    // subscription?
   source: "gmail" | "manual";
+  /** Which account paid, when it wasn't the usual one. */
+  account?: string;
 }
 
 const TYPE = "finance.expense";
 
 export async function listExpenses(days = 60): Promise<Expense[]> {
   const since = new Date(Date.now() - days * 864e5).toISOString();
-  const { data } = await db
-    .from("Event").select("id, payload")
-    .eq("userId", DEFAULT_USER_ID).eq("type", TYPE)
-    .gte("payload->>date", since)
-    .limit(500);
-  return (data ?? []).map((r) => ({ id: r.id as string, ...(r.payload as Omit<Expense, "id">) }))
+  const data: { id: string; payload: unknown }[] = [];
+  // In pages: a year of small payments is more than one answer holds, and the
+  // months it left out would read as months nothing was spent.
+  for (let page = 0; page < 8; page++) {
+    const { data: got } = await db
+      .from("Event").select("id, payload")
+      .eq("userId", DEFAULT_USER_ID).eq("type", TYPE)
+      .gte("payload->>date", since)
+      .order("createdAt", { ascending: false }).order("id")
+      .range(page * 1000, page * 1000 + 999);
+    data.push(...((got ?? []) as { id: string; payload: unknown }[]));
+    if ((got ?? []).length < 1000) break;
+  }
+  return data.map((r) => ({ id: r.id as string, ...(r.payload as Omit<Expense, "id">) }))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
@@ -78,6 +88,7 @@ export async function addExpense(e: Partial<Expense>): Promise<string> {
       // string, so rewriting it here is what broke the join in the first place.
       category: normaliseCategory(e.category),
       date: e.date ?? new Date().toISOString(), recurring: !!e.recurring, source: e.source ?? "manual",
+      ...(e.account ? { account: e.account } : {}),
     },
   });
   return id;

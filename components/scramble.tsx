@@ -1,5 +1,6 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useEffect, useRef, useState } from "react";
 
 const GLYPHS = "ABCDEFGHKLMNPRSTUVXYZ0123456789/<>-+";
@@ -17,7 +18,7 @@ export function Scramble({ text, className, ms = 260 }: { text: string; classNam
   useEffect(() => {
     if (last.current === text) return;
     last.current = text;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setShown(text); return; }
+    if (isCalm()) { setShown(text); return; }
     const from = performance.now();
     let raf = 0;
     const step = (now: number) => {

@@ -26,6 +26,7 @@ import { Pane } from "@/components/pane";
 import { asArray } from "@/lib/as-array";
 import { useLive, notifyDataChanged } from "@/lib/live";
 import { sound } from "@/lib/sound";
+import { readJson } from "@/lib/share";
 import "../task-board.css";
 
 interface TickTask {
@@ -94,8 +95,7 @@ export function TaskBoard({ n }: { n?: number }) {
   const [synced, setSynced] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    return fetch("/api/ticktick")
-      .then((r) => r.json())
+    return readJson("/api/ticktick")
       /* The route answers `{ ok: true, data: null }` when there is no
          token — a successful request reporting an absent integration. */
       .then((j) => setTasks(j?.data == null ? "off" : asArray<TickTask>(j.data)))

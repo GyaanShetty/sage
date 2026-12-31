@@ -29,6 +29,8 @@ import {
   type Session, type Subject, type Unit,
 } from "@/core/study/model";
 import { TONE_CSS } from "@/core/board/types";
+import { useKept } from "@/lib/feed";
+import { readJson } from "@/lib/share";
 import "@/features/dashboard/wall.css";
 import "@/features/dashboard/command.css";
 import "./study.css";
@@ -65,12 +67,13 @@ export function StudyView() {
   }, []);
   useEffect(() => { try { localStorage.setItem("sage-study-tab", tab); } catch {} }, [tab]);
 
-  const load = useCallback(async () => {
-    const j = await fetch("/api/study?days=120").then((r) => r.json()).catch(() => null);
+  const show = useCallback((j: { data?: { subjects?: Subject[]; sessions?: Session[]; exams?: Exam[] } } | null) => {
     setSubjects(asArray<Subject>(j?.data?.subjects));
     setSessions(asArray<Session>(j?.data?.sessions));
     setExams(asArray<Exam>(j?.data?.exams));
   }, []);
+  const load = useCallback(async () => show(await readJson("/api/study?days=120").catch(() => null)), [show]);
+  useKept("/api/study?days=120", show);
   useEffect(() => { void load(); }, [load]);
 
   const post = useCallback(async (body: Record<string, unknown>) => {
@@ -236,7 +239,7 @@ function Overview({
               const d = exam ? Math.ceil((new Date(exam.at).getTime() - Date.now()) / 86_400_000) : null;
               return (
                 <div className="sv-tr" key={p.subject.id}>
-                  <span style={{ color: TONE_VAR[p.subject.tone] }}>{p.subject.name}</span>
+                  <span className="sv-name"><i style={{ background: TONE_VAR[p.subject.tone] }} aria-hidden />{p.subject.name}</span>
                   <span>{p.subject.units.length}</span>
                   <span>{pct(p.done)}</span>
                   <span>{hours(p.minutes)}</span>

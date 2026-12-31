@@ -30,10 +30,8 @@
 .fy-probe { font-size: 12.5px; line-height: 1.65; color: var(--foreground); border-top: 1px solid var(--line); padding-top: 10px; margin: 0; }
 .fy-probe b { display: block; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--subtle); margin-bottom: 3px; }
 
-.fy-text, .fy-input { width: 100%; background: var(--glass); border: 1px solid var(--border-glass); color: var(--foreground); font-family: inherit; font-size: 13px; line-height: 1.65; padding: 10px 11px; border-radius: 6px; outline: none; }
+.fy-text, .fy-input { width: 100%; } textarea.fy-text { padding: 12px 14px; line-height: 1.65; }
 .fy-text { resize: vertical; }
-.fy-text:focus, .fy-input:focus { border-color: var(--live-dim); }
-.fy-text::placeholder, .fy-input::placeholder { color: var(--subtle); }
 
 .fy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fy-pulse { width: 6px; height: 6px; border-radius: 50%; background: #9b9b9b; animation: fy-blink 1s infinite; }

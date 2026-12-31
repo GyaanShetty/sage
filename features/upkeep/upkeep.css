@@ -29,5 +29,5 @@
   .upk-year { grid-column: 1 / -1; }
   .upk-acts { grid-column: 1 / -1; justify-content: flex-end; }
   .upk-acts .act.icon { width: 44px; height: 44px; }
-  .upk-form .fld { height: 44px; }
+  .upk-form { grid-template-columns: 1fr 1fr; } .upk-form .fld { height: 44px; }
 }

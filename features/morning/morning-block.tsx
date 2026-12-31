@@ -1,5 +1,6 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Mail, Newspaper, Coins, Cpu, TrendingUp, Code2, Check,
@@ -7,6 +8,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Scenery, Shot, Timeline, type Node } from "@/components/kit";
+import { readJson } from "@/lib/share";
 import "@/components/page.css";
 import { Standby } from "@/components/standby";
 import { cn } from "@/lib/utils";
@@ -117,13 +119,13 @@ export function MorningBlock() {
     setLoading(true);
     (async () => {
       if (step.kind === "gmail") {
-        const j = await fetch("/api/gmail/unread").then((r) => r.json()).catch(() => null);
+        const j = await readJson("/api/gmail/unread").catch(() => null);
         if (!cancel) setEmails(j?.data?.emails ?? null);
       } else if (step.kind === "feed" && step.source) {
         const src = step.source;
         if (cache.current[src]) { setFeed(cache.current[src]); }
         else {
-          const j = await fetch(`/api/feeds?source=${src}`).then((r) => r.json()).catch(() => null);
+          const j = await readJson(`/api/feeds?source=${src}`).catch(() => null);
           const items: Headline[] = j?.data?.items ?? [];
           cache.current[src] = items;
           if (!cancel) setFeed(items);
@@ -135,7 +137,7 @@ export function MorningBlock() {
         setDigest(digestCache.current[src] ?? null);
         if (!digestCache.current[src]) {
           setDigestLoading(true);
-          const d = await fetch(`/api/feeds/digest?source=${src}`).then((r) => r.json()).catch(() => null);
+          const d = await readJson(`/api/feeds/digest?source=${src}`).catch(() => null);
           if (!cancel) {
             const got = (d?.data as Digest | null) ?? null;
             if (got) digestCache.current[src] = got;
@@ -144,13 +146,13 @@ export function MorningBlock() {
           }
         }
       } else if (step.kind === "leetcode") {
-        const j = await fetch("/api/leetcode").then((r) => r.json()).catch(() => null);
+        const j = await readJson("/api/leetcode").catch(() => null);
         if (!cancel) setLc(j?.data ?? null);
       } else if (step.kind === "watch") {
-        const j = await fetch("/api/youtube").then((r) => r.json()).catch(() => null);
+        const j = await readJson("/api/youtube").catch(() => null);
         if (!cancel) setVideos(j?.data?.videos ?? []);
       } else if (step.kind === "synthesis") {
-        const j = await fetch(`/api/morning/synthesis${synNonce ? "?refresh=1" : ""}`).then((r) => r.json()).catch(() => null);
+        const j = await readJson(`/api/morning/synthesis${synNonce ? "?refresh=1" : ""}`).catch(() => null);
         const data: Synthesis | null = j?.data ?? null;
         // Do NOT auto-play — SAGE only speaks when you press Listen.
         if (!cancel) setSyn(data);
@@ -356,7 +358,7 @@ export function MorningBlock() {
                       </button>
                       {open && (
                         <div className="sum">
-                          {sum?.loading ? <p className="k-note"><i className="spin-b" aria-hidden /> Reading it for you</p> : <p>{sum?.summary}</p>}
+                          {sum?.loading ? <p className="k-note"><Lines label="Reading it for you" /></p> : <p>{sum?.summary}</p>}
                           <a href={h.link} target="_blank" rel="noreferrer" className="act">Read all of it <ExternalLink aria-hidden /></a>
                         </div>
                       )}

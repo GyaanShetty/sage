@@ -1,5 +1,6 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePulse } from "@/features/pulse/use-pulse";
@@ -28,7 +29,7 @@ export function BootSequence() {
       if (sessionStorage.getItem("sage-booted")) return;
       sessionStorage.setItem("sage-booted", "1");
     } catch {}
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (isCalm()) return;
     setShow(true);
     // On a cold load the page has not been touched, so this arms itself and
     // plays on the first gesture instead of into a suspended context.

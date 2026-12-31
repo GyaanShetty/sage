@@ -23,6 +23,7 @@ import { useCallback, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Pane } from "@/components/pane";
 import { useLive } from "@/lib/live";
+import { readJson } from "@/lib/share";
 
 export function BriefTile({ n }: { n?: number }) {
   const [text, setText] = useState<string | null>(null);
@@ -32,8 +33,7 @@ export function BriefTile({ n }: { n?: number }) {
 
   const read = useCallback((refresh = false) => {
     if (refresh) setBusy(true);
-    return fetch(`/api/brief${refresh ? "?refresh=1" : ""}`)
-      .then((r) => r.json())
+    return readJson(`/api/brief${refresh ? "?refresh=1" : ""}`)
       .then((j) => {
         const t = typeof j?.data?.text === "string" ? j.data.text.trim() : "";
         setText(t || null);

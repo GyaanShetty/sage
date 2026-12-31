@@ -31,6 +31,7 @@ import { RefreshCw } from "lucide-react";
 import { Pane } from "@/components/pane";
 import { asArray } from "@/lib/as-array";
 import { useLive } from "@/lib/live";
+import { readJson } from "@/lib/share";
 
 interface Synthesis {
   summary: string;
@@ -77,8 +78,7 @@ export function MorningTile({ n }: { n?: number }) {
 
   const read = useCallback((refresh = false) => {
     if (refresh) setBusy(true);
-    return fetch(`/api/morning/synthesis${refresh ? "?refresh=1" : ""}`)
-      .then((r) => r.json())
+    return readJson(`/api/morning/synthesis${refresh ? "?refresh=1" : ""}`)
       .then((j) => {
         const d = j?.data as Synthesis | null;
         if (d?.summary) { setSyn(d); setState("ready"); }

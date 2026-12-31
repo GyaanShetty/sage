@@ -10,6 +10,7 @@ import type { Plate } from "@/components/plates";
 import { readStatement } from "@/core/code/statement";
 import { tint } from "@/core/code/tint";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 import "@/components/page.css";
 import "./code-lab.css";
 import { onTab, onShiftTab, onEnter, onCloseBracket, type EditState } from "./indent";
@@ -122,7 +123,7 @@ export function CodeLab({ slug }: { slug?: string }) {
       const params = new URLSearchParams();
       if (query.trim()) params.set("q", query.trim());
       if (difficulty) params.set("difficulty", difficulty);
-      const j = await fetch(`/api/leetcode/search?${params}`).then((r) => r.json()).catch(() => null);
+      const j = await readJson(`/api/leetcode/search?${params}`).catch(() => null);
       setSearching(false);
       if (j?.ok) { setSearchErr(null); setResults(j.data.problems as Found[]); }
       else {
@@ -288,10 +289,10 @@ export function CodeLab({ slug }: { slug?: string }) {
         <div className="cl-grid">
           <section className="k-card cl-read">
             <div className="pick" role="tablist" aria-label="Beside the editor">{TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}{t === "Hints" && problem.hints.length > 0 ? ` ${problem.hints.length}` : ""}</button>)}</div>
-            <div className="cl-pane" role="tabpanel">
+            <div className="cl-pane" role="tabpanel" aria-label={tab}>
               {tab === "Problem" && parts.map((p, i) => p.kind === "text" ? <p key={i}>{p.text}</p>
-                : p.kind === "example" ? <div key={i} className="cl-ex"><h3>{p.title}</h3>{p.rest && <p>{p.rest}</p>}<dl>{p.rows.map((r) => <div key={r.k}><dt>{r.k}</dt><dd>{r.v}</dd></div>)}</dl></div>
-                : <div key={i} className="cl-lim"><h3>Limits</h3><ul>{p.items.map((x) => <li key={x}>{x}</li>)}</ul></div>)}
+                : p.kind === "example" ? <div key={i} className="cl-ex"><h2>{p.title}</h2>{p.rest && <p>{p.rest}</p>}<dl>{p.rows.map((r) => <div key={r.k}><dt>{r.k}</dt><dd>{r.v}</dd></div>)}</dl></div>
+                : <div key={i} className="cl-lim"><h2>Limits</h2><ul>{p.items.map((x) => <li key={x}>{x}</li>)}</ul></div>)}
 
               {tab === "Coach" && (
                 <>

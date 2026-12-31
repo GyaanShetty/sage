@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { BookOpen, Clock, Dumbbell, HeartPulse, NotebookPen, Plus, Receipt, Repeat2, Timer, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, CircleDollarSign, Clock, Dumbbell, HeartPulse, Landmark, NotebookPen, Plus, Receipt, Repeat2, Timer, Users, type LucideIcon } from "lucide-react";
 import { readLog, sayAct, type Act, type Logged } from "@/core/day/log";
 import { turnOver } from "@/core/day/plan";
 import { findHabit, type HabitState } from "@/core/habits";
@@ -17,7 +17,7 @@ import { sound } from "@/lib/sound";
 const clock = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: TZ });
 const date = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
 const sayAt = (d: Date) => clock.format(d).replace(/\b(am|pm)\b/i, (x) => x.toUpperCase());
-const ICON: Record<Exclude<Act["kind"], "task">, LucideIcon> = { spend: Receipt, measure: HeartPulse, set: Dumbbell, habit: Repeat2, touch: Users, focus: Timer, note: NotebookPen, journal: BookOpen };
+const ICON: Record<Exclude<Act["kind"], "task">, LucideIcon> = { spend: Receipt, came: CircleDollarSign, holds: Landmark, measure: HeartPulse, set: Dumbbell, habit: Repeat2, touch: Users, focus: Timer, note: NotebookPen, journal: BookOpen };
 
 type Undo = () => Promise<unknown> | void;
 const send = (url: string, body?: object, method = "POST") => fetch(url, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) }).then((x) => x.json()).catch(() => null) as Promise<{ ok?: boolean; data?: { id?: string } } | null>;
@@ -47,6 +47,8 @@ export function Planner({ gym, habits }: { gym: GymState; habits: HabitState[] |
     switch (a.kind) {
       case "task": return kept("tasks", "/api/task", { title: a.title.slice(0, 200), ...(a.at ? { dueAt: a.at.toISOString() } : {}) }, (id) => () => send(`/api/task/${id}`, undefined, "DELETE"));
       case "spend": return kept("expenses", "/api/expenses", { amount: a.amount, merchant: a.merchant, category: a.category }, (id) => () => send(`/api/expenses?id=${id}`, undefined, "DELETE"));
+      case "came": return kept("money", "/api/money", { action: "in", amount: a.amount, from: a.from, kind: a.source }, (id) => () => send(`/api/money?id=${id}`, undefined, "DELETE"));
+      case "holds": return kept("money", "/api/money", { action: "balance", amount: a.amount, ...(a.name ? { name: a.name } : {}) });
       case "measure": return kept("health", "/api/health", { [a.what]: a.value }, (id) => () => send(`/api/health?report=${id}`, undefined, "DELETE"));
       case "habit": {
         if (habits?.find((h) => h.id === a.id)?.today) return { scope: "habits" };

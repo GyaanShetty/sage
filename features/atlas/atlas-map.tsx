@@ -1,10 +1,11 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Anchor, CloudRain, LocateFixed, Moon, Plane, Route, Satellite, Search, Swords, TrafficCone, Waves, Wind, X, type LucideIcon,
 } from "lucide-react";
-import { shareJson } from "@/lib/share";
+import { readJson, shareJson } from "@/lib/share";
 import "leaflet/dist/leaflet.css";
 import { AIR_CORRIDORS, CONFLICT_ZONES, TRADE_ROUTES, SAT_GROUPS, greatCircle } from "./data";
 import { nightRing } from "./night";
@@ -155,7 +156,7 @@ export function AtlasMap({
   const routeRef = useRef<import("leaflet").Layer | null>(null);
 
   useLive(
-    () => fetch("/api/places").then((r) => r.json()).then((j) => setPlaces(asArray<Place>(j?.data))).catch(() => {}),
+    () => readJson("/api/places").then((j) => setPlaces(asArray<Place>(j?.data))).catch(() => {}),
     { everyMs: 300_000, scopes: ["places"] },
   );
 
@@ -373,7 +374,7 @@ export function AtlasMap({
       const L = LRef.current!;
       const g = groups.current.flights;
       try {
-        const j = await fetch(`/api/sky?lat=${lat}&lon=${lon}`).then((r) => r.json());
+        const j = await readJson(`/api/sky?lat=${lat}&lon=${lon}`);
         const planes = asArray<{ lat: number; lon: number; heading: number; callsign: string; origin: string; alt: number; vel: number }>(j?.data?.planes);
         if (j?.ok) setCounts((c) => ({ ...c, planes: planes.length }));
         g.clearLayers();
@@ -443,7 +444,7 @@ export function AtlasMap({
     const L = LRef.current!;
     const g = groups.current.rain;
     let layer: import("leaflet").TileLayer | null = null;
-    fetch("/api/atlas/rain").then((r) => r.json()).then((j) => {
+    readJson("/api/atlas/rain").then((j) => {
       // RainViewer only renders to ~z10; maxNativeZoom lets Leaflet upscale
       // its last real tile instead of dropping the layer when you zoom past it.
       if (j?.data?.url) { layer = L.tileLayer(j.data.url, { opacity: 0.6, maxZoom: MAX_ZOOM, maxNativeZoom: 10, pane: "overlayPane" }); layer.addTo(g); }
@@ -532,7 +533,7 @@ export function AtlasMap({
   // ── live conflict headlines (GDELT) for the HUD ticker ────
   useEffect(() => {
     if (!ready) return;
-    const load = () => fetch("/api/atlas/conflicts").then((r) => r.json()).then((j) => setConflictNews(asArray(j?.data))).catch(() => {});
+    const load = () => readJson("/api/atlas/conflicts").then((j) => setConflictNews(asArray(j?.data))).catch(() => {});
     load();
     // Fifteen minutes was the slowest timer in the app, and GDELT is cached
     // for fifteen more on the server — so this could show something half an
@@ -630,8 +631,7 @@ export function AtlasMap({
       fromLat: String(position.lat), fromLon: String(position.lon),
       toLat: String(target.lat), toLon: String(target.lon), profile: "driving",
     });
-    fetch(`/api/route?${q}`)
-      .then((r) => r.json())
+    readJson(`/api/route?${q}`)
       .then((j) => {
         if (cancelled || !j?.ok) return;
         routeRef.current?.remove();
@@ -680,7 +680,7 @@ export function AtlasMap({
 
   const toggle = (k: string) => setLayers((ls) => ls.map((l) => (l.key === k ? { ...l, on: !l.on } : l)));
 
-  const fly = (la: number, lo: number, z = 6) => mapRef.current?.flyTo([la, lo], z, { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1.1 });
+  const fly = (la: number, lo: number, z = 6) => mapRef.current?.flyTo([la, lo], z, { duration: isCalm() ? 0 : 1.1 });
   const pick = (h: { name: string; lat: number; lon: number }) => {
     mapRef.current?.setView([h.lat, h.lon], 16, { animate: true });
     // Offer it for saving, rather than saving it silently — a search result is

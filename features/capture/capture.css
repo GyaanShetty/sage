@@ -7,9 +7,7 @@
 .cp-count { margin-left: auto; font-family: var(--mono); font-size: 12px; letter-spacing: .8px; color: var(--subtle); }
 
 /* ── input ──────────────────────────────────────────────────── */
-.cp-text { width: 100%; background: var(--glass); border: 1px solid var(--border-glass); color: var(--foreground); font-family: inherit; font-size: 13.5px; line-height: 1.65; padding: 11px 12px; border-radius: 6px; outline: none; resize: vertical; }
-.cp-text:focus { border-color: var(--live-dim); }
-.cp-text::placeholder { color: var(--subtle); }
+.cp-text { width: 100%; padding: 14px 16px; line-height: 1.65; resize: vertical; }
 
 .cp-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
 .cp-thumb { position: relative; width: 76px; height: 76px; border: 1px solid var(--border-glass); border-radius: 6px; overflow: hidden; }
@@ -17,11 +15,7 @@
 .cp-thumb button { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; cursor: pointer; }
 
 .cp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.cp-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; color: var(--muted); background: var(--glass); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: 6px; cursor: pointer; }
-.cp-btn:hover:not(:disabled) { color: var(--foreground); border-color: var(--live-dim); }
-.cp-btn:disabled { opacity: .45; cursor: default; }
-.cp-btn.go { color: var(--live); border-color: var(--live-dim); }
-.cp-btn.rec { color: #9b9b9b; border-color: #9b9b9b; }
+.cp-panel .act.rec { color: var(--down); }
 .cp-pulse { width: 6px; height: 6px; border-radius: 50%; background: #9b9b9b; animation: cp-blink 1s infinite; }
 @keyframes cp-blink { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
 .cp-spin { animation: cp-rot 1s linear infinite; }

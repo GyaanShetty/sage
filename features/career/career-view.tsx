@@ -1,5 +1,6 @@
 "use client";
 
+import { SayBox } from "@/features/add/say-box";
 import { PageHead } from "@/components/page";
 import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useState } from "react";
@@ -8,6 +9,8 @@ import {
   Plus, RefreshCw, Trash2, ChevronLeft, ChevronRight, Sparkles, Loader2, Calendar, X, Paperclip, FileText, Download, Save, Maximize2, ExternalLink, Inbox,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useKept } from "@/lib/feed";
+import { readJson } from "@/lib/share";
 import "@/features/dashboard/command.css";
 import { Acquiring } from "@/components/ui/acquiring";
 import { asArray } from "@/lib/as-array";
@@ -61,12 +64,16 @@ export function CareerView() {
   const [boxes, setBoxes] = useState<{ gmail: boolean; outlook: boolean }>({ gmail: true, outlook: true });
   const [dismissed, setDismissed] = useState<string[]>([]);
 
-  const load = useCallback(async () => {
-    const j = await fetch("/api/career").then((r) => r.json()).catch(() => null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const show = useCallback((j: any) => {
     setApps(asArray(j?.data));
     setFunnel(j?.funnel ?? null);
     setInsights(Object.fromEntries(((j?.insights ?? []) as Insight[]).map((i) => [i.id, i])));
   }, []);
+  const load = useCallback(async () => {
+    show(await readJson("/api/career").catch(() => null));
+  }, [show]);
+  useKept("/api/career", show);
   useEffect(() => { load(); }, [load]);
 
   /**
@@ -76,7 +83,7 @@ export function CareerView() {
    * must not wait on them to paint.
    */
   const loadOpps = useCallback(async () => {
-    const j = await fetch("/api/career/opportunities").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/career/opportunities").catch(() => null);
     setOpps(asArray(j?.data?.opportunities));
     setBoxes({ gmail: j?.data?.gmail !== false, outlook: j?.data?.outlook !== false });
   }, []);
@@ -182,11 +189,12 @@ export function CareerView() {
       <AnimatePresence>
         {toast && <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="cc-toast">{toast}</motion.div>}
         {adding && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden cc-new">
+            <SayBox form="application" place="Applied to Zerodha for a backend internship, or a photo of the post" onFill={([i]) => setNc((was) => ({ company: String(i.values.company ?? was.company), role: String(i.values.role ?? was.role) }))} />
             <div className="cc-addform">
-              <input value={nc.company} onChange={(e) => setNc({ ...nc, company: e.target.value })} placeholder="Company" />
-              <input value={nc.role} onChange={(e) => setNc({ ...nc, role: e.target.value })} placeholder="Role / programme" onKeyDown={(e) => e.key === "Enter" && add()} />
-              <button onClick={add} className="cc-btn cc-scan">Add</button>
+              <input className="fld" value={nc.company} onChange={(e) => setNc({ ...nc, company: e.target.value })} placeholder="Company" aria-label="Company" />
+              <input className="fld" value={nc.role} onChange={(e) => setNc({ ...nc, role: e.target.value })} placeholder="Role or programme" aria-label="Role or programme" onKeyDown={(e) => e.key === "Enter" && add()} />
+              <button onClick={add} className="act go">Add</button>
             </div>
           </motion.div>
         )}
@@ -232,13 +240,13 @@ export function CareerView() {
                       </div>
                     )}
                     <div className="cc-oppbtns">
-                      <button onClick={() => track(o)} className="cc-btn cc-scan">Track →</button>
+                      <button onClick={() => track(o)} className="act go">Track →</button>
                       {o.links[0] && (
-                        <a href={o.links[0]} target="_blank" rel="noreferrer" className="cc-btn" title={o.links[0]}>
+                        <a href={o.links[0]} target="_blank" rel="noreferrer" className="act" title={o.links[0]}>
                           <ExternalLink className="size-3.5" /> Open
                         </a>
                       )}
-                      <button onClick={() => setDismissed((d) => [...d, o.id])} className="cc-btn cc-del" title="Not an opportunity"><X className="size-3.5" /></button>
+                      <button onClick={() => setDismissed((d) => [...d, o.id])} className="act icon" title="Not an opportunity"><X className="size-3.5" /></button>
                     </div>
                   </div>
                 );
@@ -312,19 +320,19 @@ export function CareerView() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="cc-prepwrap" onClick={() => setOpenApp(null)}>
             <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} className="cc-prepdrawer" onClick={(e) => e.stopPropagation()}>
               <div className="cc-prephead">
-                <div><span className="lbl !text-[10.5px]">{STAGE_META[openApp.stage].label}</span><h3>{openApp.company}</h3><span className="cc-role">{openApp.role}</span></div>
+                <div><span className="lbl !text-[12px]">{STAGE_META[openApp.stage].label}</span><h3>{openApp.company}</h3><span className="cc-role">{openApp.role}</span></div>
                 <button onClick={() => setOpenApp(null)}><X className="size-4" /></button>
               </div>
 
               <div className="cc-prepbody">
                 <div className="cc-prepsec">
-                  <span className="lbl !text-[10.5px]">Notes</span>
+                  <span className="lbl !text-[12px]">Notes</span>
                   <textarea value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} placeholder="Anything to remember — recruiter name, referral, prep notes, deadlines…" rows={6} className="cc-notes" />
-                  <button onClick={saveNote} disabled={savingNote} className="cc-btn cc-scan" style={{ alignSelf: "flex-start" }}>{savingNote ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save notes</button>
+                  <button onClick={saveNote} disabled={savingNote} className="act go" style={{ alignSelf: "flex-start" }}>{savingNote ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save notes</button>
                 </div>
 
                 <div className="cc-prepsec">
-                  <span className="lbl !text-[10.5px]">Documents</span>
+                  <span className="lbl !text-[12px]">Documents</span>
                   <div className="cc-files">
                     {(openApp.attachments ?? []).map((f) => (
                       <div key={f.path} className="cc-file">
@@ -344,7 +352,7 @@ export function CareerView() {
                 </div>
 
                 {(openApp.stage === "interview" || openApp.stage === "assessment") && (
-                  <button onClick={() => { const a = openApp; setOpenApp(null); openPrep(a); }} className="cc-btn cc-scan" style={{ alignSelf: "flex-start" }}><Sparkles className="size-3.5" /> Prep me for this</button>
+                  <button onClick={() => { const a = openApp; setOpenApp(null); openPrep(a); }} className="act go" style={{ alignSelf: "flex-start" }}><Sparkles className="size-3.5" /> Prep me for this</button>
                 )}
               </div>
             </motion.div>
@@ -358,7 +366,7 @@ export function CareerView() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="cc-prepwrap" onClick={() => setPrepFor(null)}>
             <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} className="cc-prepdrawer" onClick={(e) => e.stopPropagation()}>
               <div className="cc-prephead">
-                <div><span className="lbl !text-[10.5px]">Interview prep</span><h3>{prepFor.company}</h3><span className="cc-role">{prepFor.role}</span></div>
+                <div><span className="lbl !text-[12px]">Interview prep</span><h3>{prepFor.company}</h3><span className="cc-role">{prepFor.role}</span></div>
                 <button onClick={() => setPrepFor(null)}><X className="size-4" /></button>
               </div>
               {prepLoading && <div className="mb-load"><Loader2 className="size-5 animate-spin" /> <span style={{ marginLeft: 10, fontSize: 12 }}>Researching {prepFor.company}…</span></div>}
@@ -366,7 +374,7 @@ export function CareerView() {
                 <div className="cc-prepbody">
                   <p className="cc-prepsum">{prep.overview}</p>
                   <Section title="Recent news" items={prep.recentNews} />
-                  <div className="cc-prepsec"><span className="lbl !text-[10.5px]">Your fit</span><p>{prep.yourFit}</p></div>
+                  <div className="cc-prepsec"><span className="lbl !text-[12px]">Your fit</span><p>{prep.yourFit}</p></div>
                   <Section title="Likely questions" items={prep.likelyQuestions} ordered />
                   <Section title="Tips" items={prep.tips} />
                 </div>
@@ -383,7 +391,7 @@ function Section({ title, items, ordered }: { title: string; items: string[]; or
   if (!items?.length) return null;
   return (
     <div className="cc-prepsec">
-      <span className="lbl !text-[10.5px]">{title}</span>
+      <span className="lbl !text-[12px]">{title}</span>
       <ul className={cn("cc-preplist", ordered && "ord")}>{items.map((t, i) => <li key={i}>{ordered && <b>{i + 1}.</b>} {t}</li>)}</ul>
     </div>
   );

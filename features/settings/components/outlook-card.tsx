@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Mail, Loader2 } from "lucide-react";
 import { GlassPanel } from "@/components/ui/glass-panel";
+import { readJson } from "@/lib/share";
 
 /**
  * Outlook.
@@ -44,7 +45,7 @@ export function OutlookCard() {
   >(null);
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/outlook").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/outlook").catch(() => null);
     if (j?.ok) setS(j.data);
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -99,9 +100,9 @@ export function OutlookCard() {
   const missing = s && (!s.hasId || !s.hasSecret);
 
   return (
-    <GlassPanel className="flex items-center gap-4 p-5">
+    <GlassPanel className="flex flex-wrap items-center gap-4 p-5">
       <Mail className="size-5 text-muted" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[200px] flex-1">
         <p className="text-sm font-medium">Outlook</p>
         <p className="text-xs text-subtle">
           {s?.connected && s.identity
@@ -111,7 +112,7 @@ export function OutlookCard() {
               : "Reads your mail (read-only) so internship links, forms and deadlines stop getting lost."}
         </p>
         {s && !s.connected && !missing && (
-          <div className="mt-1 space-y-0.5 font-mono text-[10.5px] text-subtle">
+          <div className="mt-1 space-y-0.5 font-mono text-[12px] text-subtle">
             <p>Redirect URI, must be registered in Azure: {s.redirectUri}</p>
             <p>Client ID being sent: {s.clientId ?? "—"}</p>
             <p>Directory being signed into: {s.tenant}</p>
@@ -119,7 +120,7 @@ export function OutlookCard() {
         )}
 
         {probes && (
-          <div className="mt-2 space-y-0.5 font-mono text-[10.5px]">
+          <div className="mt-2 space-y-0.5 font-mono text-[12px]">
             {probes.map((p) => (
               <p key={p.tenant} className={p.ok ? "text-[var(--up,#b7b7b7)]" : "text-subtle"}>
                 {p.ok ? "Works" : "Failed"} · {p.label}
@@ -138,18 +139,18 @@ export function OutlookCard() {
           Overview page takes seconds.
         */}
         {s && !s.connected && !missing && s.tenant === "common" && (
-          <p className="mt-1 text-[11px] text-subtle">
+          <p className="mt-1 text-[12px] text-subtle">
             Seeing <span className="font-mono">AADSTS700016</span>? The app isn’t in the directory
             you signed into. Copy the <b>Directory (tenant) ID</b> from the app registration’s
             Overview page into the <span className="font-mono">outlook_tenant</span> slot below,
             and check the Client ID above matches its <b>Application (client) ID</b> exactly.
           </p>
         )}
-        {note && <p className="mt-1 text-[11px] text-muted">{note}</p>}
+        {note && <p className="mt-1 text-[12px] text-muted">{note}</p>}
       </div>
 
       {s?.connected ? (
-        <button onClick={() => void disconnect()} className="border border-[var(--rule)] px-3 py-1.5 text-xs text-muted hover:text-foreground">
+        <button onClick={() => void disconnect()} className="act">
           Disconnect
         </button>
       ) : (
@@ -157,14 +158,14 @@ export function OutlookCard() {
           <button
             onClick={() => void check()}
             disabled={busy || !!missing}
-            className="border border-[var(--rule)] px-3 py-1.5 text-xs text-muted hover:text-foreground disabled:opacity-40"
+            className="act"
           >
             Check
           </button>
           <button
             onClick={() => void connect()}
             disabled={busy || !!missing}
-            className="flex items-center gap-1.5 bg-accent px-3.5 py-1.5 text-xs font-medium text-background disabled:opacity-40"
+            className="act go"
           >
             {busy && <Loader2 className="size-3 animate-spin" />} Connect
           </button>

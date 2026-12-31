@@ -5,7 +5,7 @@
 .cl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 12px; align-items: start; }
 .cl-read { display: grid; gap: 16px; } .cl-read > .pick { justify-self: start; }
 .cl-pane { display: grid; gap: 14px; font: 400 14.5px/1.68 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; } .cl-pane > p { white-space: pre-line; max-width: 68ch; }
-.cl-pane h3 { color: var(--ink); font-size: 13.5px; }
+.cl-pane :is(h2, h3) { margin: 0; font-weight: 500; } .cl-pane :is(h2, h3) { color: var(--ink); font-size: 13.5px; }
 .cl-ex { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--k-r-sm); background: var(--sunken); } .cl-ex dl { display: grid; gap: 7px; } .cl-ex dl > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
 .cl-ex dt { color: var(--muted); font-size: 13px; line-height: 1.75; } .cl-ex dd { white-space: pre-wrap; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; color: var(--ink); }
 .cl-lim { display: grid; gap: 8px; } .cl-lim ul { display: flex; flex-wrap: wrap; gap: 6px; } .cl-lim li { padding: 4px 11px; border-radius: 14px; background: var(--panel-hi); font: 400 12.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--ink-2); }

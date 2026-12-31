@@ -1,10 +1,12 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Box } from "@/components/page";
 import { Metric } from "./metric";
 import { rupees } from "@/lib/money";
+import { readJson } from "@/lib/share";
 
 /**
  * Where the money came from.
@@ -37,7 +39,7 @@ export function AttributionPanel({ reloadKey }: { reloadKey?: number }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const j = await fetch("/api/portfolio/analytics").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/portfolio/analytics").catch(() => null);
     if (j?.ok) { setAttr(j.data.attribution ?? null); setAdj(j.data.riskAdjusted ?? null); }
     setLoading(false);
   }, []);
@@ -50,7 +52,7 @@ export function AttributionPanel({ reloadKey }: { reloadKey?: number }) {
 
   return (
     <Box title="What made the difference" n={attr ? `${attr.winners} up, ${attr.losers} down` : null} className="bk-w8">
-      {loading && !attr && <p className="pp-dim"><i className="spin-b" /> Working out who did what</p>}
+      {loading && !attr && <p className="pp-dim"><Lines label="Working out who did what" /></p>}
       {attr && rows.length === 0 && <p className="pp-dim">Needs at least one holding with a price.</p>}
 
       {attr && rows.length > 0 && (

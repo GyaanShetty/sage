@@ -24,7 +24,7 @@ const ACTION_LABEL: Record<string, string> = {
   web_search: "searched the web", news_search: "searched the news", knowledge_search: "searched your knowledge",
   remember: "saved a memory", recall_memory: "searched your memory",
   career_pipeline: "read your pipeline", career_update: "updated an application",
-  portfolio_status: "read your portfolio", spending_summary: "totalled your spending",
+  portfolio_status: "read your portfolio", spending_summary: "totalled your spending", money_status: "read your balance", log_income: "logged what came in", set_balance: "set your balance",
   health_status: "read your health data", list_automations: "checked your automations",
   set_plan: "made a plan", complete_step: "ticked off a step", create_note: "wrote a note",
   github_status: "checked GitHub", spotify_now: "checked Spotify", spotify_control: "controlled Spotify",
@@ -298,12 +298,12 @@ export function VoiceOverlay() {
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium tracking-wide">{APP_NAME}</span>
                     {liveActive && (
-                      <span className="lbl live flex items-center gap-1 !text-[10.5px] !opacity-90">
+                      <span className="lbl live flex items-center gap-1 !text-[12px] !opacity-90">
                         <span className="live-dot size-1 animate-pulse rounded-full" /> REALTIME
                       </span>
                     )}
                   </div>
-                  <p className="truncate text-[11px] text-subtle">{statusText}</p>
+                  <p className="truncate text-[12px] text-subtle">{statusText}</p>
                 </div>
                 {/* The mic is deaf while she speaks so she cannot interrupt
                     herself, so cutting her off has to be a tap. */}
@@ -382,7 +382,7 @@ export function VoiceOverlay() {
                           {[...new Set(m.actions)].map((a) => (
                             <span
                               key={a}
-                              className="rounded-full border border-border-glass px-2 py-0.5 text-[10.5px] tracking-wide text-subtle"
+                              className="rounded-full border border-border-glass px-2 py-0.5 text-[12px] tracking-wide text-subtle"
                             >
                               {labelFor(a)}
                             </span>
@@ -447,7 +447,7 @@ export function VoiceOverlay() {
                     {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                   </button>
                 </form>
-                <p className="mt-1.5 text-center text-[10.5px] tracking-wide text-subtle">
+                <p className="mt-1.5 text-center text-[12px] tracking-wide text-subtle">
                   {liveActive ? "Full-duplex · speak, or type — SAGE replies aloud" : "Speak or type — SAGE replies aloud"}
                 </p>
               </div>

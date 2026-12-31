@@ -70,7 +70,7 @@
 .core-name { font-size: clamp(15px, 2.6cqmin, 22px); letter-spacing: -.02em; line-height: 1.1; text-align: center; }
 .core-val { font-size: 12.5px; color: var(--arc); text-align: center; line-height: 1.3; max-width: 17ch; overflow-wrap: anywhere; }
 .core-val.late { color: var(--down); }
-.core-enter { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 11px; color: var(--subtle); }
+.core-enter { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 12px; color: var(--subtle); }
 
 .core-gauges { position: absolute; inset: 0; pointer-events: none; }
 .core-gauges .gauge { position: absolute; width: clamp(70px, 11cqmin, 96px); pointer-events: auto; animation: core-in .5s .24s both; }

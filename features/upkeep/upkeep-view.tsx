@@ -1,5 +1,6 @@
 "use client";
 
+import { SayBox } from "@/features/add/say-box";
 import { useState, type FormEvent } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { Box, PageHead } from "@/components/page";
@@ -35,6 +36,8 @@ function Form({ side, was, onSave, onClose }: { side: Side; was?: State; onSave:
     if (!no) { if (onClose) onClose(); else setF(blank); }
   }
   return (
+    <>
+    {!was && <SayBox form={side === "people" ? "person" : "job"} place={side === "people" ? "Riya from school, birthday 4 March, every two weeks" : "Change the water filter every three months"} onFill={([i]) => setF((x) => { const got = Object.fromEntries(Object.entries(i.values).map(([k, x]) => [k, String(x)])), every = Number(got.every); return { ...x, ...got, ...(every ? { every: String(rhythms.reduce((a, b) => (Math.abs(b - every) < Math.abs(a - every) ? b : a))) } : got.due ? { every: "0" } : {}) }; })} />}
     <form className="upk-form" onSubmit={save}>
       <label className="wide">{w.name}<input className="fld" value={f.name} onChange={put("name")} maxLength={60} required autoFocus={!!was} /></label>
       <label>{w.tag}<input className="fld" value={f.tag} onChange={put("tag")} maxLength={40} /></label>
@@ -46,6 +49,7 @@ function Form({ side, was, onSave, onClose }: { side: Side; was?: State; onSave:
       <div className="wide upk-do"><button className="act go" type="submit" disabled={busy || !f.name.trim()}>{was ? "Save" : <><Plus aria-hidden /> {w.add}</>}</button>{onClose && <button className="act" type="button" onClick={onClose}>Cancel</button>}</div>
       {error && <p className="wide upk-err" role="alert">{error}</p>}
     </form>
+    </>
   );
 }
 

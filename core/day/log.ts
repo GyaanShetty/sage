@@ -15,6 +15,8 @@ import { readDay, type Planned } from "./plan";
 export type Act =
   | ({ kind: "task" } & Planned)
   | { kind: "spend"; amount: number; merchant: string; category?: string }
+  | { kind: "came"; amount: number; from: string; source: string }
+  | { kind: "holds"; amount: number; name: string }
   | { kind: "measure"; what: Measure; value: number }
   | { kind: "set"; lift: string; kg: number; reps: number; sets: number }
   | { kind: "habit"; id: string; name: string }
@@ -43,7 +45,7 @@ function one(text: string, tz: string, now: Date, k: Known): Act | null {
   if (c.kind === "touch") { const p = findHabit(k.people, c.name); return p ? { kind: "touch", id: p.id, name: p.name } : null; }
   if (c.kind === "task") return { kind: "task", title: c.title, at: c.at ? new Date(c.at) : null, timed: !!c.at, guessed: false };
   if (c.kind === "remind") return { kind: "task", title: c.text, at: new Date(c.at), timed: true, guessed: false };
-  if (c.kind === "spend" || c.kind === "measure" || c.kind === "focus" || c.kind === "note" || c.kind === "journal") return c;
+  if (c.kind === "spend" || c.kind === "came" || c.kind === "holds" || c.kind === "measure" || c.kind === "focus" || c.kind === "note" || c.kind === "journal") return c;
   return null;
 }
 
@@ -84,6 +86,8 @@ export const sayMeasure = (what: Measure, v: number): [string, string] =>
 export function sayAct(a: Exclude<Act, { kind: "task" }>): [string, string] {
   switch (a.kind) {
     case "spend": return [rupees(a.amount), a.merchant === "Cash" ? "spent" : `spent, ${a.merchant.toLowerCase()}`];
+    case "came": return [rupees(a.amount), a.from ? `in, ${a.from.toLowerCase()}` : "came in"];
+    case "holds": return [rupees(a.amount), `is what’s in ${a.name || "the bank"}`];
     case "measure": return sayMeasure(a.what, a.value);
     case "set": return [a.lift, `${sayKg(a.kg)} for ${a.reps}${a.sets > 1 ? `, ${a.sets} sets` : ""}`];
     case "habit": return [a.name, "done today"];

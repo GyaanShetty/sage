@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, CheckCircle2, LogOut, Music } from "lucide-react";
 import { Box, PageHead } from "@/components/page";
 import { APP_NAME } from "@/lib/config";
+import { forgetAll } from "@/lib/share";
 import { Preferences } from "./preferences";
 import { Diagnostics } from "./diagnostics";
 import { Vitals } from "./vitals";
@@ -59,7 +60,7 @@ export function SettingsView({
   const signOut = () => {
     // Hard navigation: the cookie is gone, and every cached page rendered
     // behind it has to go with it.
-    void fetch("/api/auth/logout", { method: "POST" }).finally(() => { window.location.href = "/login"; });
+    void Promise.all([fetch("/api/auth/logout", { method: "POST" }), forgetAll()]).finally(() => { window.location.href = "/login"; });
   };
 
   return (

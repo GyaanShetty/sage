@@ -1,5 +1,6 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useEffect, useRef, type RefObject } from "react";
 
 /**
@@ -32,7 +33,7 @@ export function useCanvas(draw: (f: Frame) => void, opts: { fps?: number } = {})
   useEffect(() => {
     const canvas = ref.current, g = canvas?.getContext("2d");
     if (!canvas || !g) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = isCalm();
     const cache = new Map<string, string>();
     const style = getComputedStyle(document.documentElement);
     const ink = (name: string) => {

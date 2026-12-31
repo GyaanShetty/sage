@@ -33,6 +33,7 @@ import Link from "next/link";
 import { Pane, Empty } from "@/components/pane";
 import { useLive } from "@/lib/live";
 import { asArray } from "@/lib/as-array";
+import { readJson } from "@/lib/share";
 
 /** Mirrors infrastructure/markets/quotes.ts. */
 interface Quote {
@@ -102,8 +103,7 @@ export function MarketsList({ n, limit = 10 }: { n?: number; limit?: number }) {
   const [rows, setRows] = useState<Quote[] | null>(null);
 
   const load = useCallback(() =>
-    fetch(`/api/market/quotes?symbols=${encodeURIComponent(SYMBOLS)}`)
-      .then((r) => r.json())
+    readJson(`/api/market/quotes?symbols=${encodeURIComponent(SYMBOLS)}`)
       .then((j) => setRows(asArray<Quote>(j?.data)))
       /* A failed poll leaves the last good board on screen. Blanking a
          price because one request timed out is worse than a stale one. */

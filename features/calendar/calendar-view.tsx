@@ -1,5 +1,6 @@
 "use client";
 
+import { SayBox } from "@/features/add/say-box";
 import { PageHead } from "@/components/page";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import {
@@ -7,6 +8,7 @@ import {
 } from "lucide-react";
 import { layoutSpans } from "./layout";
 import { cn } from "@/lib/utils";
+import { peek, readJson } from "@/lib/share";
 import "./calendar.css";
 import { TZ } from "@/lib/config";
 
@@ -210,7 +212,7 @@ function WeekGrid({
         })}
       </div>
 
-      <div className="wk-body" ref={bodyRef}>
+      <div className="wk-body" ref={bodyRef} tabIndex={0} role="group" aria-label="The hours of the week">
         <div className="wk-canvas" style={{ height, position: "relative" }}>
         <div className="wk-gutter">
           {hours.map((m) => (
@@ -305,8 +307,9 @@ export function CalendarView() {
     const to = new Date(Date.UTC(year, month + 1, 1, 12));
     to.setUTCDate(to.getUTCDate() + 10);
 
-    const j = await fetch(`/api/calendar?from=${from.toISOString()}&to=${to.toISOString()}`)
-      .then((r) => r.json()).catch(() => null);
+    const url = `/api/calendar?from=${from.toISOString()}&to=${to.toISOString()}`, was = peek(url)?.json as { ok?: boolean; data: { events?: Ev[]; feeds?: never[]; lead?: number } } | undefined;
+    if (was?.ok) { setEvents(was.data.events ?? []); setFeeds(was.data.feeds ?? []); setLead(was.data.lead ?? 15); }
+    const j = await readJson(url).catch(() => null);
     setLoading(false);
 
     if (j?.ok) {
@@ -466,11 +469,11 @@ export function CalendarView() {
       {/* ── the selected day ───────────────────────────────────────────── */}
       <div className="cal-day">
         <div className="cal-dayhead">
-          <h3>
+          <h2>
             {new Date(`${selected}T12:00:00Z`).toLocaleDateString("en-GB", {
               weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
             })}
-          </h3>
+          </h2>
           <span className="cal-daycount">
             {selectedEvents.length === 0 ? "nothing scheduled" : `${selectedEvents.length} event${selectedEvents.length === 1 ? "" : "s"}`}
           </span>
@@ -480,29 +483,31 @@ export function CalendarView() {
         </div>
 
         {formOpen && (
+          <>
+          <SayBox form="event" place="Dentist Tuesday at 4 for half an hour, or a photo of the invite" onFill={([i]) => { const v = i.values, d = v.start ? new Date(String(v.start).length === 10 ? `${v.start}T09:00` : String(v.start)) : null, two = (n: number) => String(n).padStart(2, "0"); if (d) setSelected(`${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`); setDraft((was) => ({ ...was, summary: String(v.summary ?? was.summary), location: String(v.location ?? was.location), minutes: Number(v.minutes) || was.minutes, ...(d ? { time: `${two(d.getHours())}:${two(d.getMinutes())}`, allDay: false } : {}) })); }} />
           <div className="cal-form">
             <input
               value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
               onKeyDown={(e) => e.key === "Enter" && void create()}
-              placeholder="What is it?" className="cal-input cal-grow"
+              placeholder="What is it?" aria-label="What is it" className="fld cal-grow"
             />
             {!draft.allDay && (
               <>
                 <input
-                  type="time" value={draft.time}
+                  type="time" aria-label="Starts at" value={draft.time}
                   onChange={(e) => setDraft({ ...draft, time: e.target.value })}
-                  className="cal-input"
+                  className="fld"
                 />
                 <input
-                  type="number" min={5} step={5} value={draft.minutes}
+                  type="number" aria-label="Minutes" min={5} step={5} value={draft.minutes}
                   onChange={(e) => setDraft({ ...draft, minutes: Number(e.target.value) })}
-                  className="cal-input cal-mins" title="Minutes"
+                  className="fld cal-mins" title="Minutes"
                 />
               </>
             )}
             <input
               value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })}
-              placeholder="Where (optional)" className="cal-input"
+              placeholder="Where (optional)" aria-label="Where" className="fld"
             />
             <label className="cal-check">
               <input
@@ -515,6 +520,7 @@ export function CalendarView() {
               {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />} Add
             </button>
           </div>
+          </>
         )}
 
         {selectedEvents.length === 0 && !formOpen && (

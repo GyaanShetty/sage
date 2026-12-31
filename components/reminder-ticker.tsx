@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/share";
 import { useEffect, useRef, useState } from "react";
 import { useLive } from "@/lib/live";
 
@@ -49,8 +50,7 @@ export function ReminderTicker() {
       if (running.current) return;
       running.current = true;
       try {
-        const j = await fetch("/api/reminders/tick", { cache: "no-store" })
-          .then((r) => r.json())
+        const j = await readJson("/api/reminders/tick")
           .catch(() => null);
         if (cancelled) return;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Bell, Hand, LayoutDashboard, Mic, Moon, Palette, Radio, Rows3, Smile, Volume2 } from "lucide-react";
+import { AArrowUp, Bell, Contrast, Hand, Pointer, Underline, Waves, LayoutDashboard, Mic, Moon, Palette, Radio, Rows3, Smile, Volume2 } from "lucide-react";
 import { Box } from "@/components/page";
 import { SoundDial } from "@/components/sound-dial";
 import { useLook } from "@/components/look";
@@ -11,6 +11,8 @@ import { useShellStore } from "@/features/shell/store";
 import { APP_NAME } from "@/lib/config";
 import { useDensity } from "@/lib/density-pref";
 import { disablePush, enablePush, pushEnabled, pushSupported } from "@/features/notifications/push-client";
+import { SIZES } from "@/lib/ease";
+import { setEase, useEase } from "@/lib/use-ease";
 import { Row, Toggle } from "./row";
 
 const onSuit = (cb: () => void) => { window.addEventListener(SUIT_EVENT, cb); return () => window.removeEventListener(SUIT_EVENT, cb); };
@@ -21,6 +23,7 @@ export function Preferences() {
   const s = useShellStore();
   const look = useLook();
   const suit = useSyncExternalStore<Suit>(onSuit, readSuit, () => "ice");
+  const ease = useEase();
   const { value: density, set: setDensity } = useDensity();
 
   const [notify, setNotify] = useState(false);
@@ -57,6 +60,16 @@ export function Preferences() {
 
   return (
     <>
+      <Box title="Easier to use">
+        <Row icon={AArrowUp} name="Text size" note="Everything grows together, and the page lays itself out again to fit.">
+          <div className="pick" role="group" aria-label="Text size">{SIZES.map((x) => <button key={x.id} type="button" aria-pressed={ease.size === x.id} onClick={() => setEase({ size: x.id })}>{x.name}</button>)}</div>
+        </Row>
+        <Row short icon={Contrast} name="More contrast" note="Brighter words, stronger lines, quieter pictures."><Toggle name="More contrast" on={ease.contrast} onClick={() => setEase({ contrast: !ease.contrast })} /></Row>
+        <Row short icon={Pointer} name="Bigger buttons" note="Everything you press is at least a fingertip tall."><Toggle name="Bigger buttons" on={ease.big} onClick={() => setEase({ big: !ease.big })} /></Row>
+        <Row short icon={Waves} name="Less movement" note="Things appear instead of sliding. Follows your device if that already asks for it."><Toggle name="Less movement" on={ease.calm} onClick={() => setEase({ calm: !ease.calm })} /></Row>
+        <Row short icon={Underline} name="Underline links" note="So they don't rely on colour."><Toggle name="Underline links" on={ease.lines} onClick={() => setEase({ lines: !ease.lines })} /></Row>
+      </Box>
+
       <Box title="Look">
         <Row icon={Palette} name="Light" note="The one colour for whatever is live, chosen or listening.">
           <div className="set-suits" role="radiogroup" aria-label="Light">

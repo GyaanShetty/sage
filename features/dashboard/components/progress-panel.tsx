@@ -23,6 +23,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Pane } from "@/components/pane";
 import { useLive } from "@/lib/live";
+import { readJson } from "@/lib/share";
 
 interface ContribDay { date: string; count: number; level: number }
 interface Contributions { total: number; weeks: ContribDay[][]; max: number }
@@ -74,12 +75,10 @@ export function ProgressPanel({ n }: { n?: number }) {
   const [daily, setDaily] = useState<Daily | null>(null);
 
   const load = useCallback(() => Promise.all([
-    fetch("/api/github/contributions")
-      .then((r) => r.json())
+    readJson("/api/github/contributions")
       .then((j) => setGh(j.data ?? "none"))
       .catch(() => setGh("none")),
-    fetch("/api/leetcode")
-      .then((r) => r.json())
+    readJson("/api/leetcode")
       .then((j) => { setLeet(j.data?.stats ?? null); setDaily(j.data?.daily ?? null); })
       .catch(() => { /* leave the last good reading on screen */ }),
   ]), []);

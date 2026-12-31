@@ -1,0 +1,5 @@
+/* The research agent's page. */
+.ag-split { align-items: stretch; flex: 1; }
+.ag-main { grid-template-rows: auto minmax(0, 1fr); }
+.ag-ask { display: flex; gap: 8px; } .ag-ask .fld { flex: 1; height: 42px; font-size: 14px; } .ag-ask .act { height: 42px; min-width: 104px; }
+.ag-none { margin: 0; font: 400 12.5px/1.6 var(--mono); color: var(--muted); }

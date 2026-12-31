@@ -14,6 +14,7 @@
  * rather than layout.
  */
 
+import { isCalm } from "@/lib/ease";
 import { sound } from "@/lib/sound";
 
 const MAX = 1;
@@ -60,7 +61,7 @@ export function startTilt() {
   if (started || typeof window === "undefined") return () => {};
   // The whole effect is motion. Somebody who has asked for less of it gets
   // the flat card, which is the same card.
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+  if (isCalm()) return () => {};
   started = true;
   document.addEventListener("pointermove", onMove, { passive: true });
   document.addEventListener("pointerleave", clear);

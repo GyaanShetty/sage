@@ -1,5 +1,6 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BookmarkPlus, Check, MessageCircle, Plus, Search, X } from "lucide-react";
@@ -34,7 +35,7 @@ function Reader({ story, kept, keep, close }: { story: Story; kept?: string; kee
         {story.image && <Shot src={story.image} from={story.source} className="lit" />}
         <p className="k-note">{[story.source, when(story)].filter(Boolean).join(", ")}</p>
         <h2>{story.title}</h2>
-        <p className={sum && !sum.ok ? "k-note" : ""} aria-live="polite">{sum?.link === story.link ? sum.text : <><i className="spin-b" aria-hidden /> Reading it for you</>}</p>
+        <p className={sum && !sum.ok ? "k-note" : ""} aria-live="polite">{sum?.link === story.link ? sum.text : <><Lines label="Reading it for you" /></>}</p>
         <footer>
           <a className="act go" href={story.link} target="_blank" rel="noreferrer">Read all of it <ArrowUpRight aria-hidden /></a>
           <button className="act" onClick={keep} disabled={kept === "Kept"}>{kept === "Kept" ? <Check aria-hidden /> : <BookmarkPlus aria-hidden />} {kept ?? "Read later"}</button>

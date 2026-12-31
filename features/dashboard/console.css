@@ -493,7 +493,7 @@ main.hud-grid :has(> .console) > .console { flex: 1; height: auto; }
   position: relative;
   display: grid; place-items: center;
   aspect-ratio: 1 / .82; min-height: 0;
-  font-family: var(--cns-mono); font-size: 10.5px;
+  font-family: var(--cns-mono); font-size: 12px;
   color: var(--cns-t3);
   text-decoration: none;
   transition: background-color 110ms var(--cns-ease), color 110ms var(--cns-ease);

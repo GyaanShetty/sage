@@ -30,7 +30,7 @@
 .mkp-row > svg { width: 100%; height: 24px; }
 .mkp-sym { min-width: 0; display: grid; gap: 3px; padding: 6px 0; border: 0; background: none; text-align: left; font: inherit; }
 .mkp-sym b { font-weight: 500; color: var(--ink); }
-.mkp-sym span { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mkp-sym span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.mkp-sym { cursor: pointer; } button.mkp-sym:hover b { color: var(--arc); }
 .mkp-px, .mkp-row em { text-align: right; font-variant-numeric: tabular-nums; }
 .mkp-px { color: var(--ink); }
@@ -60,8 +60,8 @@ button.mkp-sym { cursor: pointer; } button.mkp-sym:hover b { color: var(--arc); 
 .mkp-again { width: 26px; height: 20px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; } .mkp-again:hover:not(:disabled) { color: var(--arc); }
 .mkp-events > div { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font: 400 12.5px/1.5 var(--mono); }
 .mkp-events > div:first-child { border-top: 0; padding-top: 0; } .mkp-events time { color: var(--ink-3); } .mkp-events [data-high] time { color: var(--arc); }
-.mkp-events b { display: block; font-weight: 400; color: var(--ink); } .mkp-events span { color: var(--muted); font-size: 11.5px; }
-.mkp-matrix { display: grid; gap: 2px; margin-bottom: 10px; font: 400 11px/1 var(--mono); color: var(--ink-3); }
+.mkp-events b { display: block; font-weight: 400; color: var(--ink); } .mkp-events span { color: var(--muted); font-size: 12px; }
+.mkp-matrix { display: grid; gap: 2px; margin-bottom: 10px; font: 400 12px/1 var(--mono); color: var(--ink-3); }
 .mkp-matrix > * { display: grid; place-items: center; min-height: 26px; font-style: normal; overflow: hidden; } .mkp-matrix > i { color: var(--ink); }
 .mkp-tv .pane { min-height: 380px; }
 

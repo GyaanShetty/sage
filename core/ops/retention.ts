@@ -53,7 +53,7 @@ const RETENTION_DAYS: Record<string, number> = {
  * stops a future edit from casually adding one of these to the prune list.
  */
 export const NEVER_PRUNE = [
-  "portfolio.holding", "portfolio.trade", "portfolio.snapshot", "portfolio.alert", "portfolio.income",
+  "portfolio.holding", "portfolio.trade", "portfolio.snapshot", "portfolio.alert", "portfolio.income", "money.in", "money.move",
   "health.workout", "health.report", "health.goals",
   "career.application", "finance.expense", "link.edge", "task.meta",
   "skill.node", "skill.progress", "research.brief", "review.card",

@@ -35,7 +35,15 @@ function Wait({ f, none, act }: { f: { loading: boolean; data: unknown }; none: 
 function Money() {
   const b = useFeed<{ status: { totalBudget: number; totalSpent: number; leftToSpend: number } | null }>("/api/budget", { everyMs: 5 * 60_000, scopes: ["expenses", "budget"] });
   const e = useFeed<{ expenses: { id: string; date: string; amount: number; merchant: string }[] }>("/api/expenses", { everyMs: 5 * 60_000, scopes: ["expenses"] }).data?.expenses ?? [];
+  const m = useFeed<{ total: number | null; burn: { daily: number } | null; lasts: number | null }>("/api/money", { everyMs: 5 * 60_000, scopes: ["money", "expenses", "assets"] }).data;
   const s = b.data?.status, today = e.filter((x) => tzDay(new Date(x.date)) === tzDay()).reduce((a, x) => a + x.amount, 0);
+  if (m && m.total !== null) return (
+    <>
+      <Big v={`${m.total < 0 ? "-" : ""}${rupees(Math.abs(m.total))}`} /><p className="k-note">in hand{m.burn ? `, going at ${rupees(m.burn.daily)} a day` : today ? `, ${rupees(today)} spent today` : ""}</p>
+      {s && <><Bar of={s.totalBudget ? s.totalSpent / s.totalBudget : null} /><p className="k-note">{rupees(Math.abs(s.leftToSpend))} {s.leftToSpend < 0 ? "over this month's plan" : "left of this month's plan"}</p></>}
+      <ul>{e.slice(0, 2).map((x) => <li key={x.id}><span>{x.merchant}</span><b>{rupees(x.amount)}</b></li>)}</ul>
+    </>
+  );
   if (!s) return <Wait f={b} none="No budget for this month." act={<Link href="/budget">Set one</Link>} />;
   return (
     <>

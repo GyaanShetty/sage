@@ -5,7 +5,9 @@ import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, BookOpen, Brain, Check, FileText, Loader2, Save, Play } from "lucide-react";
 import { asArray } from "@/lib/as-array";
+import { readJson } from "@/lib/share";
 import "@/features/dashboard/command.css";
+import "./agent.css";
 
 interface TraceStep { kind: "tool" | "result" | "think"; tool?: string; text: string }
 interface Run {
@@ -48,7 +50,7 @@ export function AgentView() {
    */
   const [runs, setRuns] = useState<Run[] | null>(null);
   const loadRuns = useCallback(() => {
-    fetch("/api/agent").then((r) => r.json()).then((j) => setRuns(asArray<Run>(j?.data))).catch(() => setRuns([]));
+    readJson("/api/agent").then((j) => setRuns(asArray<Run>(j?.data))).catch(() => setRuns([]));
   }, []);
   useEffect(loadRuns, [loadRuns]);
 

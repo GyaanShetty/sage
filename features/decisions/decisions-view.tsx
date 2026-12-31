@@ -1,5 +1,6 @@
 "use client";
 
+import { SayBox } from "@/features/add/say-box";
 import { PageHead } from "@/components/page";
 import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useState } from "react";
@@ -8,6 +9,8 @@ import {
   Brain, Check, ChevronDown, Loader2, Plus, Scale, Swords, Target, Trash2, TrendingDown, TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useKept } from "@/lib/feed";
+import { readJson } from "@/lib/share";
 import "./decisions.css";
 import { TZ } from "@/lib/config";
 
@@ -92,10 +95,11 @@ export function DecisionsView() {
   const [arguing, setArguing] = useState(false);
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/decisions").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/decisions").catch(() => null);
     if (j?.ok) { setDecisions(j.data.decisions); setDue(j.data.due); setCal(j.data.calibration); }
     else setDecisions([]);
   }, []);
+  useKept("/api/decisions", (j: never) => void apply(j));
   useEffect(() => { void load(); }, [load]);
 
   const apply = (j: { ok?: boolean; data?: { decisions: Decision[]; due: Decision[]; calibration: Calibration } } | null) => {
@@ -168,25 +172,26 @@ export function DecisionsView() {
       {/* ── new decision ───────────────────────────────────────────────── */}
       {adding && (
         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="dj-form">
+          <SayBox form="decision" place="Taking the Bangalore offer because the team is better. I expect to still be there in a year. 75% sure" onFill={([i]) => setDraft((was) => ({ ...was, ...i.values, confidence: Math.max(50, Math.min(99, Number(i.values.confidence) || was.confidence)) }))} />
           <input
             value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            placeholder="The call — 'going long on X', 'taking the Bangalore offer'"
-            className="dj-input"
+            placeholder="The call: going long on X, taking the Bangalore offer"
+            className="fld dj-in" aria-label="The call"
           />
           <textarea
-            value={draft.reasoning} onChange={(e) => setDraft({ ...draft, reasoning: e.target.value })}
+            aria-label="Why" value={draft.reasoning} onChange={(e) => setDraft({ ...draft, reasoning: e.target.value })}
             placeholder="Why. Write it as you actually think it, not as you'd defend it later."
-            rows={3} className="dj-input"
+            rows={3} className="fld dj-in"
           />
           <textarea
-            value={draft.expectation} onChange={(e) => setDraft({ ...draft, expectation: e.target.value })}
+            aria-label="What you expect" value={draft.expectation} onChange={(e) => setDraft({ ...draft, expectation: e.target.value })}
             placeholder="What should be true by the review date? Specific enough to be wrong."
-            rows={2} className="dj-input"
+            rows={2} className="fld dj-in"
           />
           <input
-            value={draft.alternatives} onChange={(e) => setDraft({ ...draft, alternatives: e.target.value })}
+            aria-label="What you considered instead" value={draft.alternatives} onChange={(e) => setDraft({ ...draft, alternatives: e.target.value })}
             placeholder="What you considered instead (optional)"
-            className="dj-input"
+            className="fld dj-in"
           />
 
           <div className="dj-formrow">
@@ -213,12 +218,12 @@ export function DecisionsView() {
             <button
               onClick={() => void argue()}
               disabled={arguing || !draft.title.trim() || !draft.expectation.trim()}
-              className="cc-btn"
+              className="act"
               title="Have SAGE put the case against, before you commit"
             >
               {arguing ? <Loader2 className="size-3.5 animate-spin" /> : <Swords className="size-3.5" />} Argue against it
             </button>
-            <button onClick={add} disabled={busy || !draft.title.trim() || !draft.expectation.trim()} className="cc-btn cc-scan">
+            <button onClick={add} disabled={busy || !draft.title.trim() || !draft.expectation.trim()} className="act go">
               {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} Record
             </button>
           </div>
@@ -274,7 +279,7 @@ export function DecisionsView() {
       {/* ── calibration ────────────────────────────────────────────────── */}
       {cal && (
         <div className="dj-card">
-          <div className="dj-cardhead"><Target className="size-3.5" /><h3>Calibration</h3>
+          <div className="dj-cardhead"><Target className="size-3.5" /><h2>Calibration</h2>
             {cal.brier !== null && <span className="dj-avg" title="Mean squared error between confidence and outcome. 0 is perfect, 0.25 is a coin flip.">Brier {cal.brier.toFixed(3)}</span>}
           </div>
 
@@ -328,7 +333,7 @@ export function DecisionsView() {
       {/* ── due for review ─────────────────────────────────────────────── */}
       {due.length > 0 && (
         <div className="dj-card dj-due">
-          <div className="dj-cardhead"><Scale className="size-3.5" /><h3>Owed a verdict</h3><span className="dj-avg">{due.length}</span></div>
+          <div className="dj-cardhead"><Scale className="size-3.5" /><h2>Owed a verdict</h2><span className="dj-avg">{due.length}</span></div>
           {due.map((d) => (
             <div key={d.id} className="dj-duerow">
               <div className="dj-duetop">
@@ -353,15 +358,15 @@ export function DecisionsView() {
                   <textarea
                     value={review.whatHappened}
                     onChange={(e) => setReview({ ...review, whatHappened: e.target.value })}
-                    placeholder="What actually happened?" rows={2} className="dj-input"
+                    placeholder="What actually happened?" rows={2} className="fld dj-in"
                   />
                   <input
                     value={review.lesson}
                     onChange={(e) => setReview({ ...review, lesson: e.target.value })}
-                    placeholder="What would you do differently? (optional)" className="dj-input"
+                    placeholder="What would you do differently? (optional)" className="fld dj-in"
                   />
                   <div className="dj-reviewactions">
-                    <button onClick={submitReview} disabled={busy || !review.whatHappened.trim()} className="cc-btn cc-scan">
+                    <button onClick={submitReview} disabled={busy || !review.whatHappened.trim()} className="act go">
                       {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />} Score it
                     </button>
                     <button onClick={() => setReview(null)} className="dj-cancel">Cancel</button>
@@ -383,7 +388,7 @@ export function DecisionsView() {
       {/* ── open calls ─────────────────────────────────────────────────── */}
       {openCalls.length > 0 && (
         <div className="dj-card">
-          <div className="dj-cardhead"><Brain className="size-3.5" /><h3>Open</h3><span className="dj-avg">{openCalls.length}</span></div>
+          <div className="dj-cardhead"><Brain className="size-3.5" /><h2>Open</h2><span className="dj-avg">{openCalls.length}</span></div>
           {openCalls.map((d) => (
             <div key={d.id} className="dj-row">
               <span className="dj-conf-chip">{sure(d.confidence)}</span>
@@ -399,7 +404,7 @@ export function DecisionsView() {
       {/* ── the record ─────────────────────────────────────────────────── */}
       {reviewed.length > 0 && (
         <div className="dj-card">
-          <div className="dj-cardhead"><Check className="size-3.5" /><h3>Scored</h3><span className="dj-avg">{reviewed.length}</span></div>
+          <div className="dj-cardhead"><Check className="size-3.5" /><h2>Scored</h2><span className="dj-avg">{reviewed.length}</span></div>
           {reviewed.map((d) => (
             <div key={d.id} className="dj-scored">
               <button className="dj-row dj-rowbtn" onClick={() => setOpen(open === d.id ? null : d.id)}>

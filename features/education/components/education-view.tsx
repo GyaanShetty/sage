@@ -5,6 +5,8 @@ import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Loader2, NotebookPen, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useKept } from "@/lib/feed";
+import { readJson } from "@/lib/share";
 import "@/features/dashboard/command.css";
 import { StudyLog } from "./study-log";
 import { Acquiring } from "@/components/ui/acquiring";
@@ -57,11 +59,13 @@ export function EducationView() {
   const [editId, setEditId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState({ name: "", category: "", notes: "" });
 
-  const load = useCallback(async () => {
-    const j = await fetch("/api/skills").then((r) => r.json()).catch(() => null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const show = useCallback((j: any) => {
     setSkills(j?.ok ? j.data : []);
     setSummary(j?.summary ?? null);
   }, []);
+  const load = useCallback(async () => show(await readJson("/api/skills").catch(() => null)), [show]);
+  useKept("/api/skills", show);
   useEffect(() => { void load(); }, [load]);
 
   const save = async (body: Record<string, unknown>) => {

@@ -1,6 +1,8 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
+import { readJson } from "@/lib/share";
 
 /**
  * Whether the numbers are going up.
@@ -51,7 +53,7 @@ export function ProgressPanel() {
 
   const load = useCallback(async (d: number) => {
     setLoading(true);
-    const j = await fetch(`/api/health/progress?days=${d}`).then((r) => r.json()).catch(() => null);
+    const j = await readJson(`/api/health/progress?days=${d}`).catch(() => null);
     setP(j?.ok ? (j.data as Progress) : null);
     setFailed(!j?.ok);
     setLoading(false);
@@ -67,7 +69,7 @@ export function ProgressPanel() {
         <h2>Getting stronger</h2>
         <div className="pick">{WINDOWS.map((w) => <button key={w} aria-pressed={days === w} onClick={() => setDays(w)}>{w === 365 ? "a year" : `${w} days`}</button>)}</div>
       </div>
-      {!p && <p className="hlt-note">{loading ? <><i className="spin-b" /> Comparing your sessions</> : failed && <>Your lifts could not be read. <button className="act" onClick={() => void load(days)}>Try again</button></>}</p>}
+      {!p && <p className="hlt-note">{loading ? <><Lines label="Comparing your sessions" /></> : failed && <>Your lifts could not be read. <button className="act" onClick={() => void load(days)}>Try again</button></>}</p>}
       {p?.lifts.length === 0 && <p className="hlt-note">No lifts in this window. This fills itself in from the sessions in Training.</p>}
       {p && p.lifts.length > 0 && (
         <>

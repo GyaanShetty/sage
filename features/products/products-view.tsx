@@ -1,5 +1,6 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ExternalLink, FolderGit2, Pencil, Plus, Radar, Trash2 } from "lucide-react";
@@ -59,7 +60,7 @@ export function ProductsView() {
       {draft && <ProductForm key={draft.id ?? "new"} draft={draft} close={() => setDraft(null)} saved={(name, id) => { toast(name, draft.id ? "Changed." : "On the bench."); setDraft(null); setComing(id); visit(id); notifyDataChanged("products"); }} />}
       {bring && <Import have={new Set(all?.flatMap((c) => (c.repo ? [c.repo.toLowerCase()] : [])))} close={() => setBring(false)} done={(n) => { toast("From GitHub", `${s(n, "product")} brought in.`); setBring(false); notifyDataChanged("products"); }} />}
 
-      {!all || late ? <p className="waiting">{f.failed ? <button className="act" onClick={() => notifyDataChanged("products")}>Try again</button> : <><i className="spin-b" /> Reading the bench</>}</p> : !on ? !draft && !bring && (
+      {!all || late ? <p className="waiting">{f.failed ? <button className="act" onClick={() => notifyDataChanged("products")}>Try again</button> : <><Lines label="Reading the bench" /></>}</p> : !on ? !draft && !bring && (
         <Standby sight="gyro" title="What do you run?" actions={<><button className="act go" onClick={() => setDraft({})}>Add one by hand</button><button className="act" onClick={() => setBring(true)}>Bring in repositories</button></>}>An app, a shop item, a service, a course. Each gets a board, its sales and stock, release notes, and a check that it still answers.</Standby>
       ) : (
         <>

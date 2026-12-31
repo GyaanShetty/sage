@@ -854,6 +854,47 @@ export const domainTools = {
     },
   }),
 
+  log_income: tool({
+    description: "Record money that came in, said out loud: 'got my 20,000 stipend', 'Dad sent me 5000', 'sold the old phone for 8000'. Amounts are in rupees.",
+    inputSchema: z.object({
+      amount: z.number().positive().max(100_000_000),
+      from: z.string().max(80).describe("Who or what it came from"),
+      kind: z.enum(["salary", "stipend", "freelance", "sale", "gift", "refund", "interest", "other"]).default("other"),
+      date: z.string().optional().describe("YYYY-MM-DD, only if it was not today"),
+      repeats: z.boolean().optional().describe("True only when it comes every month"),
+    }),
+    execute: async (e) => {
+      const { addIncome, readPurse } = await import("@/core/money/store");
+      const r = await addIncome(e), p = await readPurse().catch(() => null);
+      return { ok: true, id: r.id, logged: r.said, ...(p?.total != null ? { balanceNow: p.total } : {}), cameInThisMonth: p?.came, page: "/budget" };
+    },
+  }),
+
+  set_balance: tool({
+    description: "Write down what is in a bank account or in cash right now, when the user says it: 'my HDFC balance is 42,000', 'I have 1,800 in cash'. Never guess a figure. The log carries it forward from there.",
+    inputSchema: z.object({ amount: z.number().min(0).max(1_000_000_000), account: z.string().max(80).optional().describe("The account's name, or cash. Leave out for the main account") }),
+    execute: async ({ amount, account }) => {
+      const { setBalance } = await import("@/core/money/store");
+      const r = await setBalance({ amount, ...(account ? { name: account } : {}) });
+      return { ok: true, said: r.said, ...(r.gap < 0 ? { notWrittenDown: -r.gap, note: "This much left the account without being logged. The Budget page can log it as spent." } : {}), page: "/budget" };
+    },
+  }),
+
+  money_status: tool({
+    description: "How much money he has: the balance now, account by account, what came in and went out this month, the daily burn, and how long it lasts. Use for 'how much do I have', 'how long will my money last', 'what's my balance', 'can I afford X'.",
+    inputSchema: z.object({}),
+    execute: async () => {
+      const { readPurse } = await import("@/core/money/store");
+      const p = await readPurse();
+      return {
+        ok: true, ...(p.total === null ? { note: "No balance has been said yet, so only what came in and went out is known. Ask what is in the bank and use set_balance." } : { balance: p.total }),
+        accounts: p.accounts.map((a) => ({ name: a.name, now: a.now })), cameInThisMonth: p.came, spentThisMonth: p.went,
+        ...(p.burn ? { burnPerDay: Math.round(p.burn.daily) } : {}), daysItLasts: p.lasts,
+        ...(p.ahead ? { ifThisGoesOn: { on: p.ahead.line.at(-1)?.day, balance: p.ahead.line.at(-1)?.v, lowest: p.ahead.lowest, runsOut: p.ahead.dry } } : {}), page: "/budget",
+      };
+    },
+  }),
+
   budget_status: tool({
     description:
       "How the month's budget is going: what is spent, what is left, what is on pace to overshoot. Use for 'how am I doing on budget', 'can I afford X', 'how much is left for food'.",

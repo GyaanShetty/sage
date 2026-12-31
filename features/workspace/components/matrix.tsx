@@ -14,6 +14,7 @@ import { Acquiring } from "@/components/ui/acquiring";
  * arrived from one that already had — and was unstyled on a hard load. The
  * import belongs where the classes are used.
  */
+import { readJson } from "@/lib/share";
 import "@/features/dashboard/command.css";
 
 type Quadrant = "do" | "schedule" | "delegate" | "drop";
@@ -52,7 +53,7 @@ export function EisenhowerMatrix() {
   const [adding, setAdding] = useState<Quadrant | null>(null);
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/task/matrix").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/task/matrix").catch(() => null);
     if (j?.ok) setGrid(j.data);
     else setGrid({ do: [], schedule: [], delegate: [], drop: [] });
   }, []);

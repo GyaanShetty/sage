@@ -1,5 +1,6 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Candles } from "@/components/candles";
@@ -25,7 +26,7 @@ export function BlindChart({ eye, saved }: { eye: Eye | null; saved: (e: Eye | n
   // The ending is let out a day at a time.
   useEffect(() => {
     if (said === null || out >= HIDDEN) return;
-    const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const quick = isCalm();
     const id = setTimeout(() => { setOut(quick ? HIDDEN : out + 1); if (!quick) sound.detent(); }, quick ? 0 : 90);
     return () => clearTimeout(id);
   }, [said, out]);

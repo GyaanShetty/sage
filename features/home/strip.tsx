@@ -73,7 +73,7 @@ export function Strip({ home, data }: { home: Home | null; data: Ontology | null
   return (
     <section className="ins" aria-label="Instruments">
       <div className="ins-c log">
-        <h3>Latest</h3>
+        <h2>Latest</h2>
         <ul>{(data?.points ?? []).slice(0, 5).map((p) => <li key={p.id}><Link href={p.href}><span>{p.label}</span><time>{ago(p.at)}</time></Link></li>)}</ul>
         {data && !data.points.length && <p className="ins-none">Nothing has happened yet.</p>}
       </div>

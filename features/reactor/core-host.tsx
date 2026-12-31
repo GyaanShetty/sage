@@ -1,5 +1,6 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
@@ -37,7 +38,7 @@ export function CoreHost() {
     const steerTo = (e: Event) => {
       const page = findPage(String((e as CustomEvent).detail ?? ""), PAGES, ALIASES);
       if (!page) return;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { router.push(page.href); return; }
+      if (isCalm()) { router.push(page.href); return; }
       setSteer({ slot: PAGES.indexOf(page), at: Date.now() });
       show();
     };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useKept } from "@/lib/feed";
 /**
  * Is it running, and if not, what do I press.
  *
@@ -52,6 +53,7 @@ export function PulseView() {
     if (j.ok) { setPulse(j.data as Pulse); setProblem(null); sharePulse(j.data as Pulse); }
     else setProblem(j.error ?? "It didn't answer.");
   }, []);
+  useKept("/api/pulse", (j: { ok?: boolean; data: Pulse }) => { if (j.ok) { setPulse(j.data); setNow(Date.now()); } });
   useLive(load, { everyMs: 60_000 });
 
   // The buttons in the notes link here by hash, and the note only exists once

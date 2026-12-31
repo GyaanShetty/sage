@@ -16,7 +16,7 @@ import { asArray } from "@/lib/as-array";
 import { pageScore, readCommand, type Command, type Reading } from "@/lib/command";
 import { fmt, TZ, tzDay } from "@/lib/config";
 import { notifyDataChanged } from "@/lib/live";
-import { shareJson } from "@/lib/share";
+import { readJson, shareJson, warm } from "@/lib/share";
 import { sayMeasure } from "@/core/day/log";
 import { useFocus } from "@/features/focus/use-focus";
 import { sound } from "@/lib/sound";
@@ -104,6 +104,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
   const go = useCallback((href: string) => {
     sound.blip();
     if (href.startsWith("/api/")) { window.location.href = href; return; }
+    warm(href);
     close(() => { if (href !== path) router.push(href); });
   }, [close, path, router]);
 
@@ -202,12 +203,16 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       const r = await post("/api/expenses", { amount: c.amount, merchant: c.merchant, category: c.category });
       out = r.ok ? { ok: true, text: `₹${c.amount.toLocaleString("en-IN")} at ${c.merchant}, filed`, href: "/budget" } : { ok: false, text: r.error ?? "Not saved" };
       if (r.ok) notifyDataChanged("expenses");
+    } else if (c.kind === "came" || c.kind === "holds") {
+      const r = await post("/api/money", c.kind === "came" ? { action: "in", amount: c.amount, from: c.from, kind: c.source } : { action: "balance", amount: c.amount, ...(c.name ? { name: c.name } : {}) });
+      out = r.ok ? { ok: true, text: String((r as { data?: { said?: string } }).data?.said ?? "Written down"), href: "/budget" } : { ok: false, text: r.error ?? "Not saved" };
+      if (r.ok) notifyDataChanged("money");
     } else if (c.kind === "measure") {
       const [n, of] = sayMeasure(c.what, c.value), r = await post("/api/health", { [c.what]: c.value });
       out = r.ok ? { ok: true, text: `${n} ${of}, in`, href: "/health" } : { ok: false, text: r.error ?? "Not saved" };
       if (r.ok) notifyDataChanged("health");
     } else if (c.kind === "focus") {
-      const list = ((await fetch("/api/study").then((r) => r.json()).catch(() => null))?.data?.subjects ?? []) as { id: string; name: string }[], hit = c.on ? findHabit(list, c.on) : null;
+      const list = ((await readJson("/api/study").catch(() => null))?.data?.subjects ?? []) as { id: string; name: string }[], hit = c.on ? findHabit(list, c.on) : null;
       useFocus.getState().start(c.minutes, hit?.id, hit?.name ?? c.on);
       out = { ok: true, text: `${c.minutes} minutes${hit ? `, logged to ${hit.name} at the end` : c.on ? ` on ${c.on}` : ""}`, href: "/study" };
     } else if (c.kind === "watch") {
@@ -229,7 +234,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
         if (r.ok) notifyDataChanged("products");
       }
     } else if (c.kind === "touch") {
-      const list = ((await fetch("/api/upkeep?side=people").then((r) => r.json()).catch(() => null))?.data ?? []) as { id: string; name: string }[], hit = named(list, c.name)?.of;
+      const list = ((await readJson("/api/upkeep?side=people").catch(() => null))?.data ?? []) as { id: string; name: string }[], hit = named(list, c.name)?.of;
       const r = hit ? await post("/api/upkeep?side=people", { action: "mark", id: hit.id, on: true }) : null;
       out = !hit ? { ok: false, text: list.length ? `No one called ${c.name} on your list` : "No one on your list yet", href: "/people" } : r?.ok ? { ok: true, text: `Spoke to ${hit.name} today`, href: "/people" } : { ok: false, text: r?.error ?? "Not saved" };
       if (r?.ok) notifyDataChanged("people");
@@ -286,6 +291,8 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
           : command.kind === "remind" ? [Clock3, `Remind you: ${command.text}`, when(command.at)]
             : command.kind === "note" ? [FileText, `Save note: ${command.text}`, undefined]
               : command.kind === "spend" ? [Receipt, `File ₹${command.amount.toLocaleString("en-IN")} at ${command.merchant}`, command.category]
+                : command.kind === "came" ? [Wallet, `₹${command.amount.toLocaleString("en-IN")} came in${command.from ? `, ${command.from.toLowerCase()}` : ""}`, "income"]
+                : command.kind === "holds" ? [Wallet, `₹${command.amount.toLocaleString("en-IN")} is what’s in ${command.name || "the bank"}`, "balance"]
                 : command.kind === "measure" ? [HeartPulse, sayMeasure(command.what, command.value).join(" "), "today"]
                 : command.kind === "focus" ? [Timer, `Focus for ${command.minutes} minutes`, command.on || undefined]
                 : command.kind === "habit" ? [CheckSquare, `Tick off ${findHabit(tel.habits, command.name)?.name ?? command.name}`, "today"]

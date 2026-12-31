@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Archive, Check, Plus } from "lucide-react";
 import { Box, PageHead } from "@/components/page";
 import { Rings, type Lit } from "@/components/rings";
@@ -18,10 +18,21 @@ function Year({ h, onDay }: { h: HabitState; onDay: (d: string) => void }) {
   const today = tzDay();
   const from = addDays(mondayOf(today), -7 * (WEEKS - 1));
   const done = new Set(h.days);
+  // One stop for Tab, then the arrows: a day up or down, a week left or right.
+  const [at, setAt] = useState(today);
+  const step = (e: KeyboardEvent<HTMLDivElement>) => {
+    const by = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    const to = addDays(at, by);
+    if (to < from || to > today) return;
+    const next = e.currentTarget.querySelector<HTMLElement>(`[data-day="${to}"]`);
+    if (next?.offsetParent) { setAt(to); next.focus(); }
+  };
   return (
-    <div className="hbt-year" style={{ ["--weeks" as string]: WEEKS }}>
+    <div className="hbt-year" style={{ ["--weeks" as string]: WEEKS }} role="group" aria-label={`${h.name}, day by day. Arrow keys move.`} onKeyDown={step}>
       {Array.from({ length: WEEKS * 7 }, (_, i) => addDays(from, i)).map((d) => (
-        <button key={d} disabled={d > today} className={done.has(d) ? "on" : ""} onClick={() => onDay(d)} aria-label={`${name(d)}, ${done.has(d) ? "done" : "not done"}`} title={name(d)} />
+        <button key={d} data-day={d} tabIndex={d === at ? 0 : -1} disabled={d > today} className={done.has(d) ? "on" : ""} onClick={() => { setAt(d); onDay(d); }} aria-label={`${name(d)}, ${done.has(d) ? "done" : "not done"}`} title={name(d)} />
       ))}
     </div>
   );
@@ -97,7 +108,7 @@ export function HabitsView() {
             </Box>
 
             <div className="pg-stack">
-              <Box title="Every habit" n="half a year, tap a day to fill it in">
+              <Box title="Every habit" n="press a day to fill it in">
                 <ul className="hbt-list">
                   {list.map((h, i) => (
                     <li key={h.id} onPointerEnter={() => setHot(i < 7 ? i : null)} onPointerLeave={() => setHot(null)}>

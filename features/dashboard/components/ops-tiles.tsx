@@ -7,6 +7,7 @@ import { PaneForm } from "@/components/pane-form";
 import { Progress } from "@/components/instruments";
 import { useLive } from "@/lib/live";
 import { asArray } from "@/lib/as-array";
+import { readJson } from "@/lib/share";
 
 /**
  * The second wall.
@@ -42,7 +43,7 @@ export function BudgetTile({ n }: { n?: number }) {
   const [totals, setTotals] = useState<{ spent: number; budget: number } | null>(null);
 
   useLive(
-    () => fetch("/api/budget").then((r) => r.json()).then((j) => {
+    () => readJson("/api/budget").then((j) => {
       const st = j?.data?.status;
       setLines(asArray<Line>(st?.lines));
       setTotals(st?.totalSpent != null ? { spent: st.totalSpent, budget: st.totalBudget } : null);

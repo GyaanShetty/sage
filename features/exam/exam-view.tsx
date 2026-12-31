@@ -1,5 +1,7 @@
 "use client";
 
+import { SayBox } from "@/features/add/say-box";
+import { readJson } from "@/lib/share";
 import { Standby } from "@/components/standby";
 import { PageHead } from "@/components/page";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -54,8 +56,7 @@ export function ExamView() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/exam");
-      const json = await res.json();
+      const json = await readJson("/api/exam");
       // A silent return left the page blank and unexplained, which reads as
       // "you have no exams" rather than "the request failed".
       if (!json.ok) { setError(json.error ?? "Couldn't load your papers."); return; }
@@ -223,7 +224,7 @@ export function ExamView() {
                 {answering === q.id ? (
                   <>
                     <textarea
-                      className="ex-input ex-area"
+                      className="fld ex-area"
                       rows={6}
                       value={answer}
                       onChange={(e) => setAnswer(e.target.value)}
@@ -231,24 +232,24 @@ export function ExamView() {
                     />
                     <div className="ex-actions">
                       {voice.supported && (
-                        <button type="button" className={`ex-btn ${recording ? "rec" : ""}`} onClick={toggleRecording}>
+                        <button type="button" className={`act ${recording ? "rec" : ""}`} onClick={toggleRecording}>
                           {recording ? <><Square size={12} /> Stop</> : <><Mic size={12} /> Talk</>}
                         </button>
                       )}
-                      <button type="button" className="ex-btn go" onClick={() => void mark(q.id)} disabled={marking}>
+                      <button type="button" className="act go" onClick={() => void mark(q.id)} disabled={marking}>
                         {marking ? <Loader2 size={12} className="ex-spin" /> : <Check size={12} />}
                         {marking ? "Marking" : "Mark it"}
                       </button>
-                      <button type="button" className="ex-btn" onClick={() => setAnswering(null)}>Cancel</button>
+                      <button type="button" className="act" onClick={() => setAnswering(null)}>Cancel</button>
                     </div>
                   </>
                 ) : (
                   <div className="ex-actions">
-                    <button type="button" className="ex-btn go" onClick={() => startAnswering(q.id)}>
+                    <button type="button" className="act go" onClick={() => startAnswering(q.id)}>
                       <Check size={12} /> {q.attempt ? "Answer again" : "Answer it"}
                     </button>
                     {!revealed.has(q.id) && (
-                      <button type="button" className="ex-btn" onClick={() => reveal(q)}>
+                      <button type="button" className="act" onClick={() => reveal(q)}>
                         <Eye size={12} /> Show scheme
                       </button>
                     )}
@@ -261,7 +262,7 @@ export function ExamView() {
           </div>
 
           <div className="ex-actions">
-            <button type="button" className="ex-btn go" onClick={() => void post({ id: countdown.exam.id, generate: true })} disabled={busy}>
+            <button type="button" className="act go" onClick={() => void post({ id: countdown.exam.id, generate: true })} disabled={busy}>
               {busy ? <Loader2 size={12} className="ex-spin" /> : <Sparkles size={12} />} Set five more
             </button>
           </div>
@@ -288,10 +289,11 @@ export function ExamView() {
           ))}
         </div>
 
-        <input className="ex-input" aria-label="Subject" placeholder="Subject" value={draft.subject} onChange={(ev) => setDraft({ ...draft, subject: ev.target.value })} />
-        <input className="ex-input" type="datetime-local" aria-label="Date and time" value={draft.at} onChange={(ev) => setDraft({ ...draft, at: ev.target.value })} />
+        <SayBox form="exam" place="DBMS on the 14th at 10, or a photo of the syllabus" onFill={([i]) => setDraft((was) => { const v = i.values, d = v.at ? new Date(String(v.at).length === 10 ? `${v.at}T09:00` : String(v.at)) : null; return { subject: String(v.subject ?? was.subject), syllabus: String(v.syllabus ?? was.syllabus), at: d ? new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : was.at }; })} />
+        <input className="fld ex-in" aria-label="Subject" placeholder="Subject" value={draft.subject} onChange={(ev) => setDraft({ ...draft, subject: ev.target.value })} />
+        <input className="fld ex-in" type="datetime-local" aria-label="Date and time" value={draft.at} onChange={(ev) => setDraft({ ...draft, at: ev.target.value })} />
         <textarea
-          className="ex-input ex-area"
+          className="fld ex-area"
           rows={9}
           aria-label="Syllabus"
           placeholder="Syllabus — units, topics, whatever the department actually published. Questions are generated only from this, so the more precise it is, the less the questions drift off-paper."
@@ -299,7 +301,7 @@ export function ExamView() {
           onChange={(ev) => setDraft({ ...draft, syllabus: ev.target.value })}
         />
         <div className="ex-actions">
-          <button type="button" className="ex-btn go" onClick={() => void add()} disabled={busy || !draft.subject.trim() || !draft.at}>
+          <button type="button" className="act go" onClick={() => void add()} disabled={busy || !draft.subject.trim() || !draft.at}>
             <Plus size={12} /> Add paper
           </button>
         </div>

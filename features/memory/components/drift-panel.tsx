@@ -1,8 +1,10 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Waves } from "lucide-react";
+import { Waves } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 import "./drift.css";
 
 /**
@@ -26,19 +28,19 @@ export function DriftPanel() {
   const [d, setD] = useState<Drift | null>(null);
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/drift").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/drift").catch(() => null);
     if (j?.ok) setD(j.data);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
   if (!d) {
-    return <div className="dr-card"><p className="dr-dim"><Loader2 className="inline size-3 animate-spin" /> reading months…</p></div>;
+    return <div className="dr-card"><p className="dr-dim"><Lines label="Reading months" /></p></div>;
   }
 
   return (
     <div className="dr-card">
       <div className="dr-head">
-        <Waves className="size-3.5" /><h3>How your attention has moved</h3>
+        <Waves className="size-3.5" /><h2>How your attention has moved</h2>
         <span className="dr-avg">{d.months.length} month{d.months.length === 1 ? "" : "s"}</span>
       </div>
 

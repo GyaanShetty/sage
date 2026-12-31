@@ -28,16 +28,14 @@
 /* ── selected day ────────────────────────────────────────────────────── */
 .cal-day { border: 1px solid var(--border-glass); border-radius: 10px; background: var(--panel); padding: 13px; }
 .cal-dayhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-.cal-dayhead h3 { font-size: 14px; font-weight: 400; color: var(--foreground); margin: 0; }
+.cal-dayhead h2 { font-size: 14px; font-weight: 400; color: var(--foreground); margin: 0; }
 .cal-daycount { font-family: var(--mono); font-size: 12px; color: var(--subtle); margin-right: auto; }
 .cal-empty { font-size: 12.5px; color: var(--subtle); }
 
 .cal-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-.cal-input { background: var(--glass); border: 1px solid var(--border-glass); color: var(--foreground); font-size: 13px; padding: 8px 10px; border-radius: 6px; outline: none; min-width: 0; }
-.cal-input:focus { border-color: var(--live-dim); }
 .cal-grow { flex: 1; min-width: 180px; }
 .cal-mins { width: 78px; }
-.cal-check { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.cal-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .cal-check input { accent-color: var(--live); }
 
 .cal-list { display: flex; flex-direction: column; }

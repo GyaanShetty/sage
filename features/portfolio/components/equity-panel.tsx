@@ -1,9 +1,11 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { Box } from "@/components/page";
 import { Metric } from "./metric";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 
 interface Point { day: string; value: number }
 interface History {
@@ -40,8 +42,7 @@ export function EquityPanel() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const j = await fetch(`/api/portfolio/history?days=${days}&benchmark=${encodeURIComponent(bench)}`)
-      .then((r) => r.json()).catch(() => null);
+    const j = await readJson(`/api/portfolio/history?days=${days}&benchmark=${encodeURIComponent(bench)}`).catch(() => null);
     setH(j?.ok ? j.data : null);
     setLoading(false);
   }, [days, bench]);
@@ -98,7 +99,7 @@ export function EquityPanel() {
         </select>
       </div>
 
-      {loading && !h && <p className="pp-dim"><i className="spin-b" /> Reading its history</p>}
+      {loading && !h && <p className="pp-dim"><Lines label="Reading its history" /></p>}
 
       {h && mine.length < 2 && (
         <p className="pp-dim">

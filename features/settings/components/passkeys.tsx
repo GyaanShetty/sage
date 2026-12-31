@@ -93,12 +93,12 @@ export function Passkeys() {
             <div key={k.ref} className="flex items-center gap-3 border-b border-border-glass py-2 text-[13px] last:border-0">
               <ShieldCheck className="size-3.5 text-live" />
               <span className="flex-1 truncate">{k.label}</span>
-              <span className="font-mono text-[10.5px] text-subtle">
+              <span className="font-mono text-[12px] text-subtle">
                 {k.lastUsedAt
                   ? `used ${new Date(k.lastUsedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
                   : "never used"}
               </span>
-              <button onClick={() => void remove(k.ref)} className="text-subtle hover:text-neutral-400" title="Remove">
+              <button onClick={() => void remove(k.ref)} className="text-subtle hover:text-neutral-400" title="Remove" aria-label="Remove">
                 <Trash2 className="size-3.5" />
               </button>
             </div>
@@ -112,7 +112,7 @@ export function Passkeys() {
         <button
           onClick={() => void add()}
           disabled={busy}
-          className="mt-4 inline-flex items-center gap-2 rounded-md border border-live-dim px-3 py-2 font-mono text-[10.5px] text-live disabled:opacity-45"
+          className="act mt-4"
         >
           {busy ? <Loader2 className="size-3 animate-spin" /> : <Fingerprint className="size-3" />}
           {keys && keys.length ? "Add another device" : "Add this device"}
@@ -121,7 +121,7 @@ export function Passkeys() {
 
       {msg && <p className="mt-3 text-xs text-muted">{msg}</p>}
 
-      <p className="mt-3 text-[11px] leading-relaxed text-subtle">
+      <p className="mt-3 text-[12px] leading-relaxed text-subtle">
         The password still works, and still signs every session token. Keep it: it is the way back
         in if this device is lost, and locking the only door behind one phone is how people lose
         access to their own data.

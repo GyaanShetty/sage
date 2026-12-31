@@ -12,7 +12,6 @@ export const metadata: Metadata = {
   title: "Study",
   description: "Subjects, units, hours and the timetable — what is done and what is left.",
 };
-export const dynamic = "force-dynamic";
 
 export default function StudyPage() {
   return <StudyView />;

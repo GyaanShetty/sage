@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DriftPanel } from "./drift-panel";
 import { useRouter } from "next/navigation";
 import { Check, Pencil, Pin, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { readJson } from "@/lib/share";
 import "../memory.css";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +60,7 @@ export function MemoryView({ memories, retired = 0 }: { memories: MemoryItem[]; 
   const [sweeping, setSweeping] = useState(false);
 
   const loadSweep = useCallback(async () => {
-    const j = await fetch("/api/memory/consolidate").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/memory/consolidate").catch(() => null);
     setSweep(j?.ok ? (j.data as Sweep | null) : null);
   }, []);
   useEffect(() => { void loadSweep(); }, [loadSweep]);

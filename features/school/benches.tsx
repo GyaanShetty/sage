@@ -1,5 +1,6 @@
 "use client";
 
+import { Lines as Waiting } from "@/components/skeleton";
 import { useMemo, useState, type ComponentType } from "react";
 import { Candles, Lines } from "@/components/candles";
 import type { Bench } from "@/core/school/course";
@@ -79,7 +80,7 @@ function Candle_() {
 function Averages() {
   const f = useFeed<{ candles: Candle[] }>("/api/company?symbol=%5ENSEI"), [n, set] = useState(50);
   const shown = useMemo(() => f.data?.candles.slice(-420) ?? [], [f.data]);
-  if (!shown.length) return <p className="waiting">{f.failed ? "The Nifty's history didn't arrive. The lesson stands without it." : <><i className="spin-b" /> Fetching the Nifty</>}</p>;
+  if (!shown.length) return <p className="waiting">{f.failed ? "The Nifty's history didn't arrive. The lesson stands without it." : <><Waiting label="Fetching the Nifty" /></>}</p>;
   const all = f.data!.candles, mean = (i: number) => (i < n - 1 ? null : all.slice(i - n + 1, i + 1).reduce((a, c) => a + c.c, 0) / n);
   let cross = 0, side = 0;
   for (let i = all.length - shown.length; i < all.length; i++) { const m = mean(i); if (m === null) continue; const s = Math.sign(all[i].c - m); if (side && s && s !== side) cross++; if (s) side = s; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/share";
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { asArray } from "@/lib/as-array";
 import { useLive } from "@/lib/live";
@@ -16,7 +17,7 @@ export function useTasks(initial: TaskRow[]): [TaskRow[], Dispatch<SetStateActio
   const first = useRef(true);
   const load = useCallback(async () => {
     if (first.current) { first.current = false; return; }
-    const j = await fetch("/api/task", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/task").catch(() => null);
     if (j?.ok) setTasks(asArray<TaskRow>(j.data));
   }, []);
   useLive(load, { everyMs: 120_000, scopes: ["tasks"] });

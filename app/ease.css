@@ -1,0 +1,57 @@
+/* Corners and edges, once for each look. Everything on every page is cut to these. */
+:root { --k-r: 0px; --k-r-sm: 0px; --k-pill: 0px; --k-edge: var(--line); --k-glass: var(--deep); }
+html[data-look="field"] { --k-r: 16px; --k-r-sm: 10px; --k-pill: 99px; --k-edge: transparent; --k-glass: rgb(20 20 20 / .72); }
+
+/* What the choices under "Easier to use" mean. The words are set on <html> by
+   lib/ease.ts before anything is painted. */
+
+/* ── straight to the page ─────────────────────────────────────────────────── */
+
+.skip { position: fixed; z-index: 200; left: 12px; top: -60px; padding: 12px 18px; border-radius: 10px; background: var(--ink); color: #111; font: 500 14px/1 var(--mono); text-decoration: none; transition: top .12s; }
+.skip:focus { top: 12px; }
+main:focus { outline: none; }
+
+/* ── text size ────────────────────────────────────────────────────────────── */
+
+/* Every size here is in pixels, so the page is drawn larger and laid out in
+   less. features/ask/narrow.ts asks its width rules at the width it then has.
+   A map and a whiteboard have a zoom of their own. */
+html[data-size="s"] { --grow: .92; } html[data-size="l"] { --grow: 1.14; } html[data-size="xl"] { --grow: 1.3; }
+html[data-size] main .shutter:not(:has(.bd, .wm, .cl-editor)) { zoom: var(--grow); height: auto; min-height: calc(100% / var(--grow)); }
+html[data-size] main .shutter:has(.wall, .con) { height: calc(100% / var(--grow)); }
+html[data-size] main .shutter { overflow-x: clip; }
+@media (max-width: 620px) { html[data-size] main .k-h .pick { flex-wrap: wrap; } html[data-size] main .body-fig { max-width: 100%; } html[data-size] main .body-fig svg { min-width: 0; } }
+html[data-size] :is(.ak-scroll, .ak-line-in, .ad-in) { zoom: var(--grow); }
+
+/* ── more contrast ────────────────────────────────────────────────────────── */
+
+html[data-contrast], html[data-contrast][data-look="field"] {
+  --ink: #fff; --ink-2: #f0f0ee; --ink-3: #dededb; --muted: #d2d2cf; --ink-4: #c6c6c2;
+  --f-ink: #fff; --f-ink-2: #e6e6e3; --f-ink-3: #d2d2cf; --line: rgb(255 255 255 / .26); --line-2: rgb(255 255 255 / .5); --f-line: rgb(255 255 255 / .26); --f-line-2: rgb(255 255 255 / .5);
+}
+html[data-contrast] :is(.act, .fld, .pick) { border-color: rgb(255 255 255 / .6); }
+/* A photograph behind words is lovely and is also noise. */
+html[data-contrast] :is(.k-scene, .hm-hero) img { opacity: .4; }
+
+/* ── bigger things to press ───────────────────────────────────────────────── */
+
+html[data-big] :is(.act, .fld, .pick button) { min-height: 44px; }
+html[data-big] .act.icon { width: 44px; } html[data-big] :is(.act, .fld) { font-size: 15px; }
+html[data-big] main :is(button, [role="button"], select, input:not([type="checkbox"], [type="radio"], [type="range"])) { min-height: 40px; }
+html[data-big] main :is(button:has(> svg:only-child)) { min-width: 40px; }
+
+/* ── links you can see are links ──────────────────────────────────────────── */
+
+html[data-lines] main a:not([class]), html[data-lines] main p a, html[data-lines] main li a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── less movement ────────────────────────────────────────────────────────── */
+
+html[data-calm] *, html[data-calm] *::before, html[data-calm] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+html[data-calm] .shutter-line { display: none; }
+
+/* Windows and its high contrast themes throw backgrounds away. */
+@media (forced-colors: active) { .act, .fld, .pg-box, .k-card { border: 1px solid ButtonText; } :focus-visible { outline: 3px solid Highlight; } }
+@media (prefers-contrast: more) { html[data-look="field"] { --ink-2: #f0f0ee; --ink-3: #dededb; --muted: #d2d2cf; --ink-4: #c6c6c2; --line: rgb(255 255 255 / .26); --line-2: rgb(255 255 255 / .5); } }
+
+/* A phone zooms the page when a field with small text is pressed. */
+@media (pointer: coarse) { input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select { font-size: max(16px, 1em) !important; } }

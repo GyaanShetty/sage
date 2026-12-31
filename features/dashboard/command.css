@@ -203,7 +203,7 @@
 .mb-itop { display: flex; margin-bottom: 3px; }
 .mb-from { font-family: var(--mono); font-size: 12px; color: var(--live); }
 .mb-title { font-size: 14px; line-height: 1.4; }
-.mb-snip { font-size: 11.5px; color: var(--subtle); margin-top: 4px; line-height: 1.4; }
+.mb-snip { font-size: 12px; color: var(--subtle); margin-top: 4px; line-height: 1.4; }
 .mb-empty { padding: 40px 0; text-align: center; color: var(--subtle); font-size: 13px; }
 .mb-lc { display: flex; flex-direction: column; gap: 16px; }
 .mb-lccard { display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid var(--border-glass); background: var(--panel); text-decoration: none; color: inherit; transition: .15s; }
@@ -273,9 +273,8 @@
 .cc-btn:hover { color: var(--foreground); border-color: var(--border-glass-strong); }
 .cc-scan { color: var(--live); border-color: var(--live-dim); }
 .cc-toast { background: var(--glass-strong); border: 1px solid var(--live-dim); color: var(--live); font-family: var(--mono); font-size: 12px; padding: 8px 12px; margin-bottom: 12px; border-radius: 6px; }
-.cc-addform { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-.cc-addform input { flex: 1; min-width: 140px; background: var(--panel); border: 1px solid var(--border-glass); color: var(--foreground); font-size: 13px; padding: 9px 12px; outline: none; border-radius: 6px; }
-.cc-addform input:focus { border-color: var(--live-dim); }
+.cc-new { padding: 14px 18px 0; } .cc-addform { display: flex; gap: 8px; margin: 12px 0 14px; flex-wrap: wrap; }
+.cc-addform input { flex: 1; min-width: 140px; }
 /* Opportunities strip — the mail with clocks on it, above the pipeline.
    Scrolls horizontally rather than wrapping: the row must not push the board
    off the screen on a week with a dozen finds. */
@@ -472,6 +471,7 @@
 .eis-move { position: absolute; right: 6px; top: 50%; translate: 0 -50%; display: flex; gap: 4px; opacity: 0; transition: opacity .14s; }
 .eis-task:hover .eis-move, .eis-move:focus-within { opacity: 1; }
 .eis-move button { font-family: var(--mono); font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line-2); padding: 3px 7px; cursor: pointer; }
+html[data-look="field"] .eis-move button { border: 0; border-radius: 99px; background: #2b2b2b; color: var(--ink-2); padding: 5px 11px; }
 .eis-move button:hover { color: var(--foreground); border-color: var(--live-dim); }
 /* Dragging is unavailable on touch, so the buttons must always be reachable. */
 @media (hover: none) { .eis-move { position: static; translate: none; opacity: 1; margin-top: 6px; } .eis-move button { padding: 7px 10px; } }
@@ -479,7 +479,7 @@
 .eis-cell { display: flex; flex-direction: column; }
 .eis-list { flex: 1 0 auto; }
 .eis-add { display: flex; gap: 4px; margin-top: 9px; }
-.eis-add input { flex: 1; min-width: 0; background: transparent; border: 0; border-bottom: 1px solid var(--border-glass); color: var(--foreground); font-size: 11.5px; padding: 4px 2px; outline: none; }
+.eis-add input { flex: 1; min-width: 0; background: transparent; border: 0; border-bottom: 1px solid var(--border-glass); color: var(--foreground); font-size: 12px; padding: 4px 2px; outline: none; }
 .eis-add input::placeholder { color: var(--subtle); opacity: .7; }
 .eis-add input:focus { border-bottom-color: var(--live-dim); }
 .eis-add button { display: inline-flex; align-items: center; justify-content: center; width: 24px; color: var(--subtle); background: none; border: 1px solid var(--border-glass); cursor: pointer; }
@@ -552,9 +552,6 @@
 
 /* "Go on" — the rest of a long answer, without needing the magic phrase.
    Sits above the mic so it never covers it. */
-.vc-continue { position: fixed; right: calc(18px + var(--sar)); bottom: calc(96px + var(--sab)); z-index: 55; display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .4px; color: var(--live); background: rgba(8,9,11,.9); border: 1px solid var(--live-dim); padding: 9px 12px; cursor: pointer; backdrop-filter: blur(8px); }
-.vc-continue:hover { background: rgba(255,255,255,.08); }
-@media (min-width: 768px) { .vc-continue { bottom: calc(104px + var(--sab)); } }
 
 /* The exam countdown now lives as a cell in the desk strip (app/globals.css,
    .desk-exam) rather than a full-width band above the wall, which spent a
@@ -709,8 +706,3 @@ html[data-density="compact"] .cosmos { padding: 6px; gap: 8px; }
 .arun-st { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; color: var(--subtle); flex: none; }
 .arun-st.ok { color: var(--live); }
 
-/* The research agent's page. */
-.ag-split { align-items: stretch; flex: 1; }
-.ag-main { grid-template-rows: auto minmax(0, 1fr); }
-.ag-ask { display: flex; gap: 8px; } .ag-ask .fld { flex: 1; height: 42px; font-size: 14px; } .ag-ask .act { height: 42px; min-width: 104px; }
-.ag-none { margin: 0; font: 400 12.5px/1.6 var(--mono); color: var(--muted); }

@@ -8,7 +8,7 @@
 .ws-list button:hover { color: var(--arc); }
 .ws-list button:focus-visible { outline: 1px solid var(--arc); outline-offset: 2px; }
 .ws-list li.done button:first-child { color: var(--arc); }
-.ws-list time { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ws-list time { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .ws-list time.late { color: var(--down); }
 .ws-x { opacity: 0; transition: opacity .14s; }
 .ws-list li:hover .ws-x, .ws-x:focus-visible { opacity: 1; }

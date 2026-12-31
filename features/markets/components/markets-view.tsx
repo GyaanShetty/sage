@@ -1,8 +1,9 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ListPlus, Pencil, Plus, Tv, X } from "lucide-react";
-import { shareJson } from "@/lib/share";
+import { readJson, shareJson } from "@/lib/share";
 import { asArray } from "@/lib/as-array";
 import { useLive } from "@/lib/live";
 import { Box, PageHead } from "@/components/page";
@@ -89,13 +90,13 @@ export function MarketsView() {
   const load = useCallback(async () => {
     if (!cfg) return;
     const quotes = (list: string[]) => list.length
-      ? fetch(`/api/market/quotes?symbols=${encodeURIComponent(list.join(","))}`).then((r) => r.json()).then((j) => asArray<Quote>(j?.data)).catch(() => [])
+      ? readJson(`/api/market/quotes?symbols=${encodeURIComponent(list.join(","))}`).then((j) => asArray<Quote>(j?.data)).catch(() => [])
       : Promise.resolve([]);
     await Promise.all([
       quotes(cfg.indices).then(setIndices),
       quotes(cfg.stocks).then(setStocks),
       shareJson<{ data?: unknown }>(`/api/markets?ids=${encodeURIComponent(cfg.crypto.join(","))}`).then((j) => setCoins(asArray<Coin>(j?.data))).catch(() => setCoins([])),
-      fetch("/api/fx").then((r) => r.json()).then((j) => setFx(asArray<Fx>(j?.data))).catch(() => setFx([])),
+      readJson("/api/fx").then((j) => setFx(asArray<Fx>(j?.data))).catch(() => setFx([])),
     ]);
   }, [cfg]);
   useEffect(() => { void load(); }, [load]);
@@ -173,7 +174,7 @@ export function MarketsView() {
               <button aria-pressed={byMove} onClick={() => setByMove(true)}>Biggest move</button>
             </div>
           </div>
-          {!stocks && !coins && <p className="mkp-quiet"><i className="spin-b" /> Getting prices</p>}
+          {!stocks && !coins && <p className="mkp-quiet"><Lines label="Getting prices" /></p>}
           {stocks && coins && !rows.length && <p className="mkp-quiet">No prices came back. They are tried again every two minutes.</p>}
           <div className="mkp-rows">
             {rows.map((r) => (

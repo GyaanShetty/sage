@@ -60,8 +60,9 @@ export async function findFund(q: string): Promise<{ code: string; name: string 
 
 export async function readRegister(): Promise<Register> {
   const items = await listItems();
-  const [marks, book] = await Promise.all([marksFor(items), getPositions()]);
-  return register(items, standing(book), marks, tzDay());
+  const { liveBalances } = await import("@/core/money/store");
+  const [marks, book, live] = await Promise.all([marksFor(items), getPositions(), liveBalances(items)]);
+  return register(items, standing(book), marks, tzDay(), Date.now(), live);
 }
 
 export async function history(): Promise<{ day: string; net: number }[]> {
@@ -96,6 +97,12 @@ export async function saveItem(raw: Record<string, unknown>): Promise<string> {
   if (typeof d === "string") throw new Error(d);
   await ensureDefaultUser();
   const id = typeof raw.id === "string" && raw.id ? raw.id : null;
+  // Money that is spent from remembers every figure it was given, and when.
+  if (d.kind === "bank" || d.kind === "cash") {
+    const was = id ? (await listItems()).find((x) => x.id === id) : undefined, at = new Date().toISOString();
+    const same = was && was.value === d.value && raw.said !== true;
+    Object.assign(d, same ? { asOf: was.asOf, at: was.at, marks: was.marks } : { at, marks: [...(was ? was.marks ?? [{ at: was.at ?? was.asOf, v: was.value ?? 0 }] : []), { at, v: d.value ?? 0 }].slice(-120) }, was?.main ? { main: true } : {});
+  }
   if (id) {
     const { data, error } = await db.from("Event").update({ payload: d }).eq("id", id).eq("userId", DEFAULT_USER_ID).eq("type", TYPE).select("id");
     if (error || !data?.length) throw new Error(error?.message ?? "That is no longer here.");

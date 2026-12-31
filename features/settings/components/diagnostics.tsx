@@ -98,14 +98,14 @@ function StorageCard() {
 
       <div className="mt-2 flex flex-col gap-0.5">
         {s.breakdown.slice(0, 8).map((row) => (
-          <div key={row.type} className="flex items-baseline gap-3 text-[11px]">
+          <div key={row.type} className="flex items-baseline gap-3 text-[12px]">
             <span className="min-w-0 flex-1 truncate font-mono text-subtle">{row.type}</span>
             <span className="font-mono text-muted">{row.rows.toLocaleString()}</span>
-            <span className="w-10 text-right font-mono text-[10.5px] uppercase text-subtle">{row.retention}</span>
+            <span className="w-10 text-right font-mono text-[12px] uppercase text-subtle">{row.retention}</span>
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[10.5px] text-subtle">
+      <p className="mt-2 text-[12px] text-subtle">
         &ldquo;kept&rdquo; means never deleted — your holdings, workouts, applications and notes.
         The rest is bookkeeping and regenerable content, cleared automatically each night.
       </p>
@@ -173,7 +173,7 @@ export function Diagnostics() {
               className="min-w-0 flex-1 text-left"
             >
               <p className="truncate text-xs text-muted">{r.message}</p>
-              <p className="mt-0.5 font-mono text-[11px] [overflow-wrap:anywhere] text-subtle">
+              <p className="mt-0.5 font-mono text-[12px] [overflow-wrap:anywhere] text-subtle">
                 {r.side} · {r.where} · {r.count}×
                 {r.triage && (
                   <span className={SEVERITY[r.triage.severity]}> · {r.triage.severity} ({r.triage.confidence})</span>
@@ -194,7 +194,7 @@ export function Diagnostics() {
               <p className="text-muted">{r.triage.diagnosis}</p>
               <p className="mt-2">{r.triage.fix}</p>
               {r.triage.likelyFiles.length > 0 && (
-                <p className="mt-2 font-mono text-[10.5px]">{r.triage.likelyFiles.join(" · ")}</p>
+                <p className="mt-2 font-mono text-[12px]">{r.triage.likelyFiles.join(" · ")}</p>
               )}
             </div>
           )}

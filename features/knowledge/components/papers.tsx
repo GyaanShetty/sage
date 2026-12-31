@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BookOpen, Check, Download, ExternalLink, Loader2, Search } from "lucide-react";
 import { GlassPanel } from "@/components/ui/glass-panel";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 
 /**
  * arXiv, in the knowledge base.
@@ -34,8 +35,7 @@ export function Papers() {
   const search = async (sortRecent = recent) => {
     if (!q.trim() || busy) return;
     setBusy(true); setError(null);
-    const j = await fetch(`/api/papers?q=${encodeURIComponent(q.trim())}&sort=${sortRecent ? "recent" : "relevance"}`)
-      .then((r) => r.json()).catch(() => null);
+    const j = await readJson(`/api/papers?q=${encodeURIComponent(q.trim())}&sort=${sortRecent ? "recent" : "relevance"}`).catch(() => null);
     setBusy(false);
     if (j?.ok) setPapers(j.data.papers);
     else { setPapers([]); setError(j?.error ?? "arXiv didn't answer."); }
@@ -79,10 +79,10 @@ export function Papers() {
         </button>
       </div>
 
-      {error && <p className="mt-2 text-[11px] text-neutral-300">{error}</p>}
+      {error && <p className="mt-2 text-[12px] text-neutral-300">{error}</p>}
 
       {papers && papers.length === 0 && !error && (
-        <p className="mt-3 text-[11px] text-subtle">Nothing on arXiv for that.</p>
+        <p className="mt-3 text-[12px] text-subtle">Nothing on arXiv for that.</p>
       )}
 
       {papers && papers.length > 0 && (
@@ -93,15 +93,15 @@ export function Papers() {
                 <a href={p.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-[13px] leading-snug text-foreground hover:text-[var(--live)]">
                   {p.title}
                 </a>
-                <span className="shrink-0 font-mono text-[10.5px] text-subtle">{p.published.slice(0, 7)}</span>
+                <span className="shrink-0 font-mono text-[12px] text-subtle">{p.published.slice(0, 7)}</span>
               </div>
 
-              <p className="mt-0.5 truncate text-[11px] text-subtle">
+              <p className="mt-0.5 truncate text-[12px] text-subtle">
                 {p.authors.slice(0, 4).join(", ")}{p.authors.length > 4 ? " et al." : ""}
-                {p.categories[0] && <span className="ml-2 font-mono text-[10.5px]">{p.categories[0]}</span>}
+                {p.categories[0] && <span className="ml-2 font-mono text-[12px]">{p.categories[0]}</span>}
               </p>
 
-              <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
+              <p className="mt-1 text-[12px] leading-relaxed text-muted">
                 {p.summary.slice(0, 320)}{p.summary.length > 320 ? "…" : ""}
               </p>
 
@@ -112,7 +112,7 @@ export function Papers() {
                     : <Download className="size-3" />}
                   {saved[p.id] ? "In knowledge" : "Save full text"}
                 </button>
-                <a href={p.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[10.5px] text-subtle hover:text-foreground">
+                <a href={p.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[12px] text-subtle hover:text-foreground">
                   <ExternalLink className="size-3" /> arXiv:{p.id}
                 </a>
               </div>

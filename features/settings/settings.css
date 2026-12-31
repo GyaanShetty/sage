@@ -23,7 +23,7 @@
 .set-suits button:hover { color: var(--ink); }
 .set-suits button[aria-checked="true"] { color: var(--ink); border-color: rgb(var(--c) / .6); background: rgb(var(--c) / .08); }
 .set-suits button:focus-visible { outline: 1px solid var(--arc); outline-offset: 2px; }
-.set-mood { display: flex; justify-content: space-between; margin-top: 4px; font: 400 11.5px/1.4 var(--mono); color: var(--muted); }
+.set-mood { display: flex; justify-content: space-between; margin-top: 4px; font: 400 12px/1.4 var(--mono); color: var(--muted); }
 .set .pg-stack > div { margin-top: 0; }
 @media (max-width: 640px) {
   .set-row { grid-template-columns: 22px minmax(0, 1fr); }
@@ -33,3 +33,7 @@
   .set-suits { flex-wrap: wrap; }
   .set-suits button, .sw { height: 36px; } .sw { width: 56px; height: 28px; } .sw::after { top: 5px; left: 5px; width: 16px; height: 16px; } .sw[aria-checked="true"]::after { transform: translateX(28px); }
 }
+
+/* Round in the round look. */
+html[data-look="field"] .sw { border-radius: 99px; } html[data-look="field"] .sw::after { border-radius: 50%; } html[data-look="field"] .set-suits button { border-radius: 99px; border-color: transparent; background: var(--f-raise); } html[data-look="field"] .set-suits button[aria-checked="true"] { border-color: rgb(var(--c) / .7); }
+.set-suits { flex-wrap: wrap; }

@@ -1,11 +1,13 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import {
   BookOpen, Check, ExternalLink, HelpCircle, Lightbulb, Link2, Loader2, Timer, Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmt } from "@/lib/config";
+import { readJson } from "@/lib/share";
 
 /**
  * The trail behind a skill.
@@ -51,8 +53,7 @@ export function StudyLog({ skillId, skillName }: { skillId: string; skillName: s
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const j = await fetch(`/api/education/log?skillId=${encodeURIComponent(skillId)}`)
-      .then((r) => r.json()).catch(() => null);
+    const j = await readJson(`/api/education/log?skillId=${encodeURIComponent(skillId)}`).catch(() => null);
     if (j?.ok) { setEntries(j.data.entries as Entry[]); setStats(j.data.stats as Stats); }
     else { setEntries([]); setStats(null); }
   }, [skillId]);
@@ -94,7 +95,7 @@ export function StudyLog({ skillId, skillName }: { skillId: string; skillName: s
   return (
     <div className="sl-wrap">
       <div className="sl-head">
-        <span className="lbl !text-[10.5px]">Study log, {skillName}</span>
+        <span className="lbl !text-[12px]">Study log, {skillName}</span>
         {stats && stats.entries > 0 && (
           <span className="sl-stat">
             {Math.round(stats.minutes / 60)}h across {stats.sessions} session{stats.sessions === 1 ? "" : "s"}
@@ -114,7 +115,7 @@ export function StudyLog({ skillId, skillName }: { skillId: string; skillName: s
       {/* Open questions first — the honest record of what is still unclear. */}
       {stats && stats.openQuestions.length > 0 && (
         <div className="sl-open">
-          <span className="lbl !text-[10.5px]">Still unanswered</span>
+          <span className="lbl !text-[12px]">Still unanswered</span>
           {stats.openQuestions.map((q) => (
             <div className="sl-openrow" key={q.id}>
               <span>{q.text}</span>
@@ -160,7 +161,7 @@ export function StudyLog({ skillId, skillName }: { skillId: string; skillName: s
         </div>
       </div>
 
-      {!entries && <p className="sl-dim"><Loader2 className="inline size-3 animate-spin" /> loading…</p>}
+      {!entries && <p className="sl-dim"><Lines label="Loading" /></p>}
       {entries && entries.length === 0 && (
         <p className="sl-dim">Nothing logged yet. A level tells you where you are; this tells you how you got there.</p>
       )}

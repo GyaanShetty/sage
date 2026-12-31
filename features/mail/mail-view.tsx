@@ -1,5 +1,6 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import Link from "next/link";
 import { PageHead } from "@/components/page";
 import { Standby } from "@/components/standby";
@@ -229,7 +230,7 @@ export function MailView() {
 
               {isOpen && (
                 <div className="ml-body">
-                  {!full && <p className="ml-dim"><Loader2 className="inline size-3 animate-spin" /> loading…</p>}
+                  {!full && <p className="ml-dim"><Lines label="Loading" /></p>}
 
                   {full && (
                     <>

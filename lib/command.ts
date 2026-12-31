@@ -24,6 +24,8 @@ export type Command =
   | { kind: "journal"; text: string }
   | { kind: "read"; what: Reading; text: string }
   | { kind: "spend"; amount: number; merchant: string; category?: string }
+  | { kind: "came"; amount: number; from: string; source: string }
+  | { kind: "holds"; amount: number; name: string }
   | { kind: "habit"; name: string }
   /** A figure for today's body. Water adds up, the rest replace. */
   | { kind: "measure"; what: Measure; value: number }
@@ -167,6 +169,20 @@ export function readMeasure(text: string): { what: Measure; value: number } | nu
  * Read a line that starts with a verb. Null when it is only a search, which is
  * most of what gets typed.
  */
+const figure = (n: string, by?: string): number => Number(n.replace(/,/g, "")) * (/^\s*k$/i.test(by ?? "") ? 1000 : /^\s*l/i.test(by ?? "") ? 100_000 : 1);
+const PAID_BY = "salary|stipend|freelance|gift|refund|interest|pocket money|allowance";
+/** Money that came in. "Got 3 eggs" is not, so it wants a rupee sign, a round word for it, or a sum worth writing down. */
+function readCame(text: string): Extract<Command, { kind: "came" }> | null {
+  const amt = "(₹|rs\\.?|inr)?\\s*([\\d,]+(?:\\.\\d+)?)(k|l| lakhs?)?\\b\\s*(rs|rupees|bucks)?";
+  const a = text.match(new RegExp(`^(?:i\\s+)?(?:got|received|earned|made|was paid|got paid)\\s+${amt}\\s*(?:(?:from|for|as|in|of)\\s+(?:an?\\s+|the\\s+|my\\s+)?(.{2,60})|(${PAID_BY}))?$`, "i"));
+  const b = a ? null : text.match(new RegExp(`^(?:my\\s+)?(${PAID_BY})(?:\\s+(?:came|came in|of|is in|credited|received))?[:\\s]+${amt}$`, "i"));
+  const n = a ? figure(a[2], a[3]) : b ? figure(b[3], b[4]) : 0, from = (a ? a[5] ?? a[6] : b?.[1])?.trim() ?? "";
+  if (!(n > 0)) return null;
+  const source = from.match(new RegExp(PAID_BY.replace("|pocket money|allowance", ""), "i"))?.[0].toLowerCase() ?? (/pocket money|allowance/i.test(from) ? "gift" : "other");
+  if (a && !a[1] && !a[4] && source === "other" && n < 100) return null;
+  return { kind: "came", amount: n, from: capital(from), source };
+}
+
 export function readCommand(line: string, tz: string, now = new Date()): Command | null {
   const text = line.trim();
   if (!text) return null;
@@ -213,6 +229,14 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
     const merchant = m[2].replace(/#[\w-]+/, "").trim();
     if (amount > 0) return { kind: "spend", amount, merchant: capital(merchant || "Cash"), ...(tag ? { category: tag[1].toLowerCase() } : {}) };
   }
+
+  const came = readCame(text);
+  if (came) return came;
+  // "balance 42,000", "HDFC balance is 42,000", "I have 1,800 in cash".
+  m = text.match(/^(?:my\s+)?(?:(.{2,30}?)\s+)?balance\s+(?:is\s+|now\s+|=\s*)*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)(k|l| lakhs?)?(?:\s+in\s+(?:my\s+|the\s+)?(.{2,40}))?$/i);
+  if (m) { const amount = figure(m[2], m[3]), name = (m[1] ?? m[4] ?? "").replace(/\b(?:bank|account)\b/gi, "").trim(); if (amount >= 0) return { kind: "holds", amount, name: capital(name) }; }
+  m = text.match(/^i(?:'ve got| have)\s+(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)(k|l| lakhs?)?\s*(?:rs|rupees)?\s+(?:left\s+)?in\s+(?:my\s+|the\s+)?((?:[\w ]{2,24}\s)?(?:bank|account|wallet)|cash)$/i);
+  if (m) { const amount = figure(m[1], m[2]), name = m[3].replace(/\b(?:bank|account)\b/gi, "").trim(); if (amount >= 0) return { kind: "holds", amount, name: capital(name) }; }
 
   const measured = readMeasure(text);
   if (measured) return { kind: "measure", ...measured };

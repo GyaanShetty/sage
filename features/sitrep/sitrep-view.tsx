@@ -8,6 +8,8 @@ import { Reactor } from "@/components/reactor";
 import { asArray } from "@/lib/as-array";
 import { TZ } from "@/lib/config";
 import { useLive } from "@/lib/live";
+import { useKept } from "@/lib/feed";
+import { readJson } from "@/lib/share";
 import "./sitrep.css";
 
 /**
@@ -50,13 +52,18 @@ export function SitrepView() {
   const [now, setNow] = useState(0);
   const [beat, setBeat] = useState(0);
 
-  const load = async () => {
-    setBusy(true);
-    const j = await fetch("/api/sitrep/live").then((r) => r.json()).catch(() => null);
-    setBusy(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const show = (j: any) => {
     if (!j?.ok) return;
     setSitrep(j.data.sitrep); setNight(j.data.night ?? null); setOdd(asArray(j.data.anomalies)); setBeat((n) => n + 1);
   };
+  const load = async () => {
+    setBusy(true);
+    const j = await readJson("/api/sitrep/live").catch(() => null);
+    setBusy(false);
+    show(j);
+  };
+  useKept("/api/sitrep/live", show);
   useLive(load, { everyMs: POLL_MS });
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { SayBox } from "@/features/add/say-box";
 import { useMemo, useState } from "react";
 import { Bike, Dumbbell, Footprints, Plus, RefreshCw, Send, Smartphone, Target, Trash2, Waves } from "lucide-react";
 import { Bar, Big, Scenery, Stat, Timeline, Trend, type Dot, type Node } from "@/components/kit";
@@ -196,6 +197,7 @@ export function HealthView() {
             </Box>
             <div className="k-stack">
               <Box title="Log today by hand" n="fill in any of them">
+                <SayBox form="body" place="Slept 7 hours, 9,200 steps, 68 kg, or a photo of your watch" onFill={([i]) => setManual((was) => ({ ...was, ...Object.fromEntries(Object.entries(i.values).filter(([k]) => k in was).map(([k, x]) => [k, String(x)])) }))} />
                 <form className="hlt-form" onSubmit={(e) => { e.preventDefault(); void logManual(); }}>
                   {([["steps", "Steps"], ["sleepHours", "Hours slept"], ["activeKcal", "Active kcal"], ["restingHr", "Resting heart"], ["weightKg", "Weight, kg"]] as const).map(([k, label]) => (
                     <label key={k}><span>{label}</span><input className="fld" type="number" min={0} step="any" value={manual[k]} onChange={(e) => setManual({ ...manual, [k]: e.target.value })} /></label>

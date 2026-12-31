@@ -51,6 +51,8 @@ async function load(id: SeriesId, days: number): Promise<ByDay> {
     case "exercise": { const { listWorkouts } = await import("@/core/health/store"), out: ByDay = new Map(); for (const w of await listWorkouts(days)) if (w.minutes) out.set(w.day, (out.get(w.day) ?? 0) + w.minutes); return out; }
     case "lifted": return gather(await rows(["health.workout"], days), (r) => num(r.payload.volumeKg));
     case "spend": return gather(await rows(["finance.expense"], days), (r) => num(r.payload.amount));
+    case "income": return gather(await rows(["money.in"], days), (r) => num(r.payload.amount));
+    case "balance": { const { balanceDays } = await import("@/core/money/store"); return new Map((await balanceDays(days)).map((p) => [p.day, p.v])); }
     case "study": return gather(await rows(["study.session", "focus.session", "skill.log"], days), (r) => Math.min(960, num(r.payload.minutes)));
     case "habits": return gather(await rows(["habit.tick"], days), () => 1);
     case "tasks": return gather(await rows(["task.done"], days), () => 1);

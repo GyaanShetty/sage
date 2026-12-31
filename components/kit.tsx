@@ -116,7 +116,7 @@ export function Trend({ dots, target, height = 180, bars = false, label, say = (
       {plot && (
         <svg
           width={w} height={height} tabIndex={0} role="img" aria-label={spell}
-          onPointerMove={(e) => point(e.clientX - e.currentTarget.getBoundingClientRect().left)} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
+          onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); /* Bigger text draws the chart larger than it measures itself. */ point((e.clientX - r.left) * (w / (r.width || w))); }} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
           onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setAt((i) => Math.max(0, Math.min(n - 1, (i ?? n) + (e.key === "ArrowLeft" ? -1 : 1)))); } }}
         >
           <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".2" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>

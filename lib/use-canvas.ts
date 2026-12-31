@@ -1,5 +1,6 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useEffect, useRef, type RefObject } from "react";
 
 /**
@@ -53,7 +54,7 @@ export function useCanvas(
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.globalAlpha = 1;
-      paint.current({ ctx, w, h, t: calm.matches ? POSE : t, dt, still: calm.matches, font });
+      paint.current({ ctx, w, h, t: isCalm() ? POSE : t, dt, still: isCalm(), font });
     };
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -67,10 +68,10 @@ export function useCanvas(
     };
     const run = () => {
       cancelAnimationFrame(raf);
-      if (calm.matches) { frame(0); return; }
+      if (isCalm()) { frame(0); return; }
       if (seen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); }
     };
-    again.current = () => { if (calm.matches) frame(0); };
+    again.current = () => { if (isCalm()) frame(0); };
 
     const size = () => {
       // Layout size, not the painted one: something animating in with a scale
@@ -88,6 +89,7 @@ export function useCanvas(
     io.observe(cv);
     document.addEventListener("visibilitychange", run);
     calm.addEventListener("change", run);
+    window.addEventListener("sage:ease", run);
     size();
     run();
 
@@ -96,6 +98,7 @@ export function useCanvas(
       ro.disconnect(); io.disconnect();
       document.removeEventListener("visibilitychange", run);
       calm.removeEventListener("change", run);
+      window.removeEventListener("sage:ease", run);
     };
   }, [ref, fps]);
 

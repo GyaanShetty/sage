@@ -1,5 +1,6 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -9,6 +10,7 @@ import { Standby } from "@/components/standby";
 import { TZ } from "@/lib/config";
 import { fromUtc, toUtc } from "@/lib/clock";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 import "../automations.css";
 
 export type WhenKind = "task_overdue" | "aqi_above" | "crypto_move" | "low_steps" | "unread_email";
@@ -121,7 +123,7 @@ export function AutomationsView({ automations, health }: { automations: Automati
     setOpenRuns(id);
     if (runs[id] && runs[id] !== "loading") return; // already have the trail
     setRuns((r) => ({ ...r, [id]: "loading" }));
-    const j = await fetch(`/api/automation/${id}/runs`).then((r) => r.json()).catch(() => null);
+    const j = await readJson(`/api/automation/${id}/runs`).catch(() => null);
     setRuns((r) => ({ ...r, [id]: j?.ok ? (j.data as Run[]) : [] }));
   };
 
@@ -229,7 +231,7 @@ export function AutomationsView({ automations, health }: { automations: Automati
 
               {open ? (
                 <ol className="au-runs">
-                  {trail === "loading" && <li><i className="spin-b" /> Reading the past runs</li>}
+                  {trail === "loading" && <li><Lines label="Reading the past runs" /></li>}
                   {Array.isArray(trail) && !trail.length && <li>It has not run yet.</li>}
                   {Array.isArray(trail) && trail.map((r) => (
                     <li key={r.id} className={r.status}>

@@ -5,7 +5,6 @@ export const metadata: Metadata = {
   title: "Push",
   description: "Notifications SAGE has sent, and what triggered them.",
 };
-export const dynamic = "force-dynamic";
 
 export default function PushPage() {
   return <PushView />;

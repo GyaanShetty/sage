@@ -21,9 +21,9 @@
  * bug report waiting to be written.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLive } from "@/lib/live";
-import { shareJson } from "@/lib/share";
+import { keptReady, onKept, peek, shareJson } from "@/lib/share";
 
 export interface Feed<T> {
   /** The last good value, or null if none has ever arrived. */
@@ -34,6 +34,8 @@ export interface Feed<T> {
   failed: boolean;
   /** True until the first attempt settles, so panes can wait rather than empty. */
   loading: boolean;
+  /** Shown from last time while the new one is on its way. `at` is when it really arrived. */
+  old?: boolean;
 }
 
 /**
@@ -91,7 +93,32 @@ export function useFeed<T>(
   // this, holding off with null meant waiting out a whole interval.
   const asked = useRef(url);
   useEffect(() => { if (asked.current !== url) { asked.current = url; void run(); } }, [url, run]);
-  return state;
+
+  // What it said last time, until it says something new. Read through a store,
+  // so the first render still matches the page the server sent.
+  const last = useSyncExternalStore(onKept, () => (state.data === null ? peek(url) : null), () => null);
+  const before = useMemo(() => {
+    if (!last) return null;
+    try { return pickRef.current ? pickRef.current(last.json) : ((last.json as { data?: T })?.data ?? null); } catch { return null; }
+  }, [last]);
+  return useMemo(() => (state.data === null && before !== null && last ? { data: before, at: new Date(last.at), failed: state.failed, loading: false, old: true } : state), [state, before, last]);
+}
+
+/**
+ * The same head start for a page that does its own reading: `apply` is given
+ * the last answer once, as the page opens, unless a new one has beaten it.
+ */
+export function useKept(url: string | null, apply: (json: never) => void): void {
+  const ref = useRef(apply), done = useRef<string | null>(null);
+  ref.current = apply;
+  useEffect(() => {
+    if (!url || done.current === url) return;
+    let live = true;
+    const from = Date.now(), give = () => { const k = peek(url); if (!live || !k || done.current === url || k.at > from) return; done.current = url; try { ref.current(k.json as never); } catch { /* an older shape: wait for the new one */ } };
+    give();
+    void keptReady().then(give);
+    return () => { live = false; };
+  }, [url]);
 }
 
 /** "14:32", or "—" before anything has arrived. */

@@ -1,7 +1,9 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
+import { readJson } from "@/lib/share";
 
 interface Summary {
   workouts: number;
@@ -32,7 +34,7 @@ export function TrainingPanel() {
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async (d: number) => {
-    const j = await fetch(`/api/health/hevy?days=${d}`).then((r) => r.json()).catch(() => null);
+    const j = await readJson(`/api/health/hevy?days=${d}`).catch(() => null);
     setData(j?.ok ? j.data : null);
     setFailed(!j?.ok);
   }, []);
@@ -78,7 +80,7 @@ export function TrainingPanel() {
         <button className="act" onClick={sync} disabled={busy} title="Needs HEVY_API_KEY">Sync</button>
       </div>
       {note && <p className="hlt-note" role="status">{note}</p>}
-      {!data && <p className="hlt-note">{failed ? <>Your training could not be read. <button className="act" onClick={() => void load(days)}>Try again</button></> : <><i className="spin-b" /> Reading your sessions</>}</p>}
+      {!data && <p className="hlt-note">{failed ? <>Your training could not be read. <button className="act" onClick={() => void load(days)}>Try again</button></> : <><Lines label="Reading your sessions" /></>}</p>}
       {data?.workouts === 0 && <p className="hlt-note">No lifting in this window. Export your data from Hevy and add the file here, or set HEVY_API_KEY and it syncs by itself.</p>}
       {data && data.workouts > 0 && (
         <>

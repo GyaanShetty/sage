@@ -9,11 +9,13 @@
  * anything is broken, and the pages next door to this one.
  */
 
-import { AskButton } from "@/features/ask/panel";
+import { AddButton } from "@/features/add/host";
+import { VoiceButton } from "./voice-button";
+import { AskButton } from "@/features/ask/host";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Mic, SunMedium } from "lucide-react";
+import { SunMedium } from "lucide-react";
 import { APP_NAME, TZ } from "@/lib/config";
 import { useFeed } from "@/lib/feed";
 import { sound } from "@/lib/sound";
@@ -44,20 +46,6 @@ function Clock() {
   );
 }
 
-/** What voice is doing, so the button says it as well as starting it. */
-export function VoiceButton({ className = "ib-b" }: { className?: string }) {
-  const [state, setState] = useState("off");
-  useEffect(() => {
-    const on = (e: Event) => setState(String((e as CustomEvent).detail));
-    window.addEventListener("sage:voice-state", on);
-    return () => window.removeEventListener("sage:voice-state", on);
-  }, []);
-  return (
-    <button className={className} data-voice={state} disabled={state !== "off"} onClick={() => window.dispatchEvent(new CustomEvent("sage:engage-voice"))} aria-label="Talk to SAGE" title="Talk to SAGE">
-      <Mic size={16} strokeWidth={1.75} aria-hidden />
-    </button>
-  );
-}
 
 export function StatusChip() {
   const { pulse, failed } = usePulse();
@@ -92,6 +80,7 @@ export function InstrumentBar() {
         {weather.data && <span className="ib-temp" title="Outside"><SunMedium size={14} strokeWidth={1.75} aria-hidden />{Math.round(weather.data.temp)}°</span>}
         <Clock />
         <StatusChip />
+        <AddButton className="ib-b" />
         <AskButton className="ib-b ib-ask" />
         <VoiceButton />
         <LookSwitch />

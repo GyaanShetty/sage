@@ -6,6 +6,7 @@ import {
   AlertTriangle, Check, ChevronRight, FolderPlus, GitBranch, Boxes, Loader2, Plus, Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 import "./push.css";
 
 /*
@@ -88,7 +89,7 @@ export function PushView() {
   const fullPath = [folder.replace(/^\/+|\/+$/g, ""), fileName].filter(Boolean).join("/");
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/push").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/push").catch(() => null);
     if (!j?.ok) { setLoadError(j?.error ?? "Couldn't reach GitHub."); return; }
     setLoadError(null);
     setRepos(j.data.repos); setLangs(j.data.languages); setLogin(j.data.login); setPushes(j.data.pushes);
@@ -129,8 +130,7 @@ export function PushView() {
   const browse = async (path: string) => {
     if (!repo) return;
     setBrowsing(true);
-    const j = await fetch(`/api/push?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}`)
-      .then((r) => r.json()).catch(() => null);
+    const j = await readJson(`/api/push?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}`).catch(() => null);
     setBrowsing(false);
     setEntries(j?.ok ? j.data.entries.filter((e: Entry) => e.type === "dir") : []);
   };
@@ -217,14 +217,14 @@ export function PushView() {
           <div className="pg-stack">
           {/* ── destination ─────────────────────────────────────────────── */}
           <div className="pu-card">
-            <div className="pu-cardhead"><Boxes className="size-3.5" /><h3>Where it goes</h3>
+            <div className="pu-cardhead"><Boxes className="size-3.5" /><h2>Where it goes</h2>
               <span className="pu-avg">remembered between pushes</span>
             </div>
 
             <div className="pu-row">
               <label className="pu-field pu-grow">
                 <span>Repository</span>
-                <select value={repo} onChange={(e) => { setRepo(e.target.value); setEntries(null); }}>
+                <select className="fld" value={repo} onChange={(e) => { setRepo(e.target.value); setEntries(null); }}>
                   {repos.length === 0 && <option value="">No repos found</option>}
                   {repos.map((r) => (
                     <option key={r.full_name} value={r.full_name}>
@@ -236,13 +236,13 @@ export function PushView() {
 
               <label className="pu-field pu-grow">
                 <span>Folder — nested is fine, created if missing</span>
-                <input
+                <input className="fld"
                   value={folder} onChange={(e) => setFolder(e.target.value)}
                   placeholder="arrays/two-pointers"
                 />
               </label>
 
-              <button onClick={() => { setEntries(null); void browse(folder); }} disabled={!repo || browsing} className="pu-btn">
+              <button onClick={() => { setEntries(null); void browse(folder); }} disabled={!repo || browsing} className="act">
                 {browsing ? <Loader2 className="size-3 animate-spin" /> : <FolderPlus className="size-3" />} Browse
               </button>
             </div>
@@ -270,12 +270,12 @@ export function PushView() {
             )}
 
             <div className="pu-row pu-newrepo">
-              <input
+              <input className="fld"
                 value={newRepo} onChange={(e) => setNewRepo(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void create()}
                 placeholder="…or create a new private repo — name it here"
               />
-              <button onClick={() => void create()} disabled={!newRepo.trim() || creating} className="pu-btn">
+              <button onClick={() => void create()} disabled={!newRepo.trim() || creating} className="act">
                 {creating ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />} Create
               </button>
             </div>
@@ -283,21 +283,21 @@ export function PushView() {
 
           {/* ── the solution ────────────────────────────────────────────── */}
           <div className="pu-card">
-            <div className="pu-cardhead"><GitBranch className="size-3.5" /><h3>The solution</h3>
+            <div className="pu-cardhead"><GitBranch className="size-3.5" /><h2>The solution</h2>
               <span className="pu-avg pu-path">{repo ? `${repo}/${fullPath}` : fullPath}</span>
             </div>
 
             <div className="pu-row">
               <label className="pu-field pu-grow">
                 <span>Problem — the file name comes from this</span>
-                <input
+                <input className="fld"
                   value={title} onChange={(e) => setTitle(e.target.value)}
                   placeholder="1. Two Sum"
                 />
               </label>
               <label className="pu-field">
                 <span>Language</span>
-                <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+                <select className="fld" value={language} onChange={(e) => setLanguage(e.target.value)}>
                   {langs.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
                 </select>
               </label>
@@ -306,15 +306,15 @@ export function PushView() {
             <div className="pu-row">
               <label className="pu-field pu-grow">
                 <span>Link (optional)</span>
-                <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://leetcode.com/problems/two-sum/" />
+                <input className="fld" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://leetcode.com/problems/two-sum/" />
               </label>
               <label className="pu-field">
                 <span>Complexity (optional)</span>
-                <input value={complexity} onChange={(e) => setComplexity(e.target.value)} placeholder="O(n) time, O(n) space" />
+                <input className="fld" value={complexity} onChange={(e) => setComplexity(e.target.value)} placeholder="O(n) time, O(n) space" />
               </label>
               <label className="pu-field">
                 <span>File name</span>
-                <input value={manualName} onChange={(e) => setManualName(e.target.value)} placeholder={fileName} />
+                <input className="fld" value={manualName} onChange={(e) => setManualName(e.target.value)} placeholder={fileName} />
               </label>
             </div>
 
@@ -362,7 +362,7 @@ export function PushView() {
           {/* ── history ─────────────────────────────────────────────────── */}
           {pushes.length > 0 && (
             <div className="pu-card">
-              <div className="pu-cardhead"><Check className="size-3.5" /><h3>Pushed</h3><span className="pu-avg">{pushes.length}</span></div>
+              <div className="pu-cardhead"><Check className="size-3.5" /><h2>Pushed</h2><span className="pu-avg">{pushes.length}</span></div>
               <div className="pu-list">
                 {pushes.slice(0, 15).map((p, i) => (
                   <a key={`${p.path}-${i}`} href={p.url} target="_blank" rel="noreferrer" className="pu-item">

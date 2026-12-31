@@ -22,6 +22,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Pane } from "@/components/pane";
 import { asArray } from "@/lib/as-array";
 import { useLive } from "@/lib/live";
+import { readJson } from "@/lib/share";
 
 interface Ev { id: string; type: string; payload: unknown; createdAt: string }
 
@@ -53,8 +54,7 @@ export function ActivityTile({ n }: { n?: number }) {
   const [events, setEvents] = useState<Ev[] | null>(null);
 
   const load = useCallback(() =>
-    fetch("/api/events/recent")
-      .then((r) => r.json())
+    readJson("/api/events/recent")
       .then((j) => setEvents(asArray<Ev>(j.data)))
       .catch(() => setEvents([])),
   []);

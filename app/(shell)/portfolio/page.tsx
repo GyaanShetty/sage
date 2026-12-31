@@ -5,7 +5,6 @@ export const metadata: Metadata = {
   title: "Portfolio",
   description: "Holdings, allocation, drawdown and performance over time.",
 };
-export const dynamic = "force-dynamic";
 
 export default function PortfolioPage() {
   return <PortfolioView />;

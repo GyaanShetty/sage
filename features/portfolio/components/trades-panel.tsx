@@ -91,12 +91,12 @@ export function TradesPanel({ onChange }: { onChange?: () => void }) {
       {tab === "trades" && (
         <>
           <div className="pp-form">
-            <input placeholder="Symbol" value={t.symbol} onChange={(e) => setT({ ...t, symbol: e.target.value })} />
-            <select value={t.side} onChange={(e) => setT({ ...t, side: e.target.value })}><option value="buy">Buy</option><option value="sell">Sell</option></select>
-            <select value={t.kind} onChange={(e) => setT({ ...t, kind: e.target.value })}><option value="crypto">Crypto</option><option value="stock">Stock</option></select>
-            <input type="number" placeholder="Qty" value={t.qty} onChange={(e) => setT({ ...t, qty: e.target.value })} />
-            <input type="number" placeholder="Price" value={t.price} onChange={(e) => setT({ ...t, price: e.target.value })} />
-            <input type="number" placeholder="Fees" value={t.fees} onChange={(e) => setT({ ...t, fees: e.target.value })} onKeyDown={(e) => e.key === "Enter" && addTrade()} />
+            <input aria-label="Symbol" placeholder="Symbol" value={t.symbol} onChange={(e) => setT({ ...t, symbol: e.target.value })} />
+            <select aria-label="Bought or sold" value={t.side} onChange={(e) => setT({ ...t, side: e.target.value })}><option value="buy">Buy</option><option value="sell">Sell</option></select>
+            <select aria-label="Stock or crypto" value={t.kind} onChange={(e) => setT({ ...t, kind: e.target.value })}><option value="crypto">Crypto</option><option value="stock">Stock</option></select>
+            <input type="number" aria-label="Qty" placeholder="Qty" value={t.qty} onChange={(e) => setT({ ...t, qty: e.target.value })} />
+            <input type="number" aria-label="Price" placeholder="Price" value={t.price} onChange={(e) => setT({ ...t, price: e.target.value })} />
+            <input type="number" aria-label="Fees" placeholder="Fees" value={t.fees} onChange={(e) => setT({ ...t, fees: e.target.value })} onKeyDown={(e) => e.key === "Enter" && addTrade()} />
             <button onClick={addTrade} disabled={busy} className="act go">{busy ? <i className="spin-b" /> : <Plus className="size-3.5" />} Log</button>
           </div>
           <div className="pp-rows">
@@ -131,11 +131,11 @@ export function TradesPanel({ onChange }: { onChange?: () => void }) {
       {tab === "income" && (
         <>
           <div className="pp-form">
-            <input placeholder="Symbol" value={inc.symbol} onChange={(e) => setInc({ ...inc, symbol: e.target.value })} />
-            <select value={inc.kind} onChange={(e) => setInc({ ...inc, kind: e.target.value })}>
+            <input aria-label="Symbol" placeholder="Symbol" value={inc.symbol} onChange={(e) => setInc({ ...inc, symbol: e.target.value })} />
+            <select aria-label="What sort of income" value={inc.kind} onChange={(e) => setInc({ ...inc, kind: e.target.value })}>
               <option value="dividend">Dividend</option><option value="staking">Staking</option><option value="interest">Interest</option>
             </select>
-            <input type="number" placeholder="Amount in rupees" value={inc.amount} onChange={(e) => setInc({ ...inc, amount: e.target.value })} onKeyDown={(e) => e.key === "Enter" && addIncome()} />
+            <input type="number" aria-label="Amount in rupees" placeholder="Amount in rupees" value={inc.amount} onChange={(e) => setInc({ ...inc, amount: e.target.value })} onKeyDown={(e) => e.key === "Enter" && addIncome()} />
             <button onClick={addIncome} disabled={busy} className="act go"><Coins className="size-3.5" /> Add</button>
           </div>
           <div className="pp-rows">

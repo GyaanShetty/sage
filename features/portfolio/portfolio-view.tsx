@@ -1,5 +1,6 @@
 "use client";
 
+import { SayBox } from "@/features/add/say-box";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Download, Plus, Send, Upload, X } from "lucide-react";
 import { Donut, Histogram } from "@/components/instruments";
@@ -9,6 +10,8 @@ import { asArray } from "@/lib/as-array";
 import { rupees } from "@/lib/money";
 import { currencyOf } from "@/core/portfolio/book";
 import { useLive } from "@/lib/live";
+import { useKept } from "@/lib/feed";
+import { readJson } from "@/lib/share";
 import "@/features/dashboard/command.css";
 import "@/features/dashboard/wall.css";
 import "./portfolio.css";
@@ -46,15 +49,20 @@ export function PortfolioView() {
   // Goes up when a trade is logged, so what is worked out from trades is read again.
   const [traded, setTraded] = useState(0);
 
-  const load = useCallback(async () => {
-    const j = await fetch("/api/portfolio").then((r) => r.json()).catch(() => null);
+  const show = useCallback((j: { data?: { positions?: Position[]; totals?: Totals } } | null) => {
     const held = asArray<Position>(j?.data?.positions);
     setPositions(held);
     setTotals(j?.data?.totals ?? null);
-    if (!held.length) return;
-    fetch("/api/portfolio/news").then((r) => r.json()).then((n) => setNews(asArray(n?.data))).catch(() => {});
-    fetch("/api/portfolio/history").then((r) => r.json()).then((h) => setValues(asArray<{ value: number }>(h?.data?.series).map((s) => s.value))).catch(() => {});
+    return held;
   }, []);
+  useKept("/api/portfolio", show);
+  const load = useCallback(async () => {
+    const j = await readJson("/api/portfolio").catch(() => null);
+    const held = show(j);
+    if (!held.length) return;
+    readJson("/api/portfolio/news").then((n) => setNews(asArray(n?.data))).catch(() => {});
+    readJson("/api/portfolio/history").then((h) => setValues(asArray<{ value: number }>(h?.data?.series).map((s) => s.value))).catch(() => {});
+  }, [show]);
   useLive(load, { everyMs: 60_000 });
 
   const add = async (form: typeof EMPTY) => {
@@ -170,14 +178,16 @@ function AddHolding({ onAdd }: { onAdd: (f: typeof EMPTY) => void }) {
     if (!v.trim()) { setHits([]); setSearching(false); return; }
     setSearching(true);
     timer.current = setTimeout(async () => {
-      const j = await fetch(`/api/market/search?q=${encodeURIComponent(v.trim())}`).then((r) => r.json()).catch(() => null);
+      const j = await readJson(`/api/market/search?q=${encodeURIComponent(v.trim())}`).catch(() => null);
       setHits(asArray(j?.data));
       setSearching(false);
     }, 250);
   };
 
   return (
-    <form className="pg-box bk-add" onSubmit={(e) => { e.preventDefault(); if (form.symbol.trim() && Number(form.qty) > 0) onAdd(form); }}>
+    <div className="pg-box">
+    <SayBox form="holding" place="10 Reliance at 2,900 each, or a photo of the contract note" onFill={([i]) => { const v = Object.fromEntries(Object.entries(i.values).map(([k, x]) => [k, String(x)])); setForm((was) => ({ ...was, ...v })); if (v.symbol) look(v.symbol); }} />
+    <form className="bk-add" onSubmit={(e) => { e.preventDefault(); if (form.symbol.trim() && Number(form.qty) > 0) onAdd(form); }}>
       <div className="bk-find">
         <input className="fld" value={form.symbol} onChange={(e) => look(e.target.value)} placeholder="Company, ticker or coin" autoComplete="off" autoFocus aria-label="Symbol" />
         {searching && <i className="spin-b" />}
@@ -191,6 +201,7 @@ function AddHolding({ onAdd }: { onAdd: (f: typeof EMPTY) => void }) {
       <input className="fld bk-grow" value={form.thesis} onChange={set("thesis")} placeholder="Why you hold it, if you like" aria-label="Why you hold it" />
       <button className="act go" disabled={!form.symbol.trim() || !(Number(form.qty) > 0)}><Plus aria-hidden /> Add it</button>
     </form>
+    </div>
   );
 }
 

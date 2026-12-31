@@ -1,5 +1,7 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
+import { readJson } from "@/lib/share";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useShellStore } from "@/features/shell/store";
@@ -69,7 +71,7 @@ export function AmbientMode() {
     if (!armed) return;
     timerRef.current = setTimeout(() => {
       if (voiceOpenRef.current || useShellStore.getState().coreOpen) return;
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      if (isCalm()) return;
       setActive(true);
     }, IDLE_MS);
   }, [armed]);
@@ -108,8 +110,7 @@ export function AmbientMode() {
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    fetch("/api/sitrep")
-      .then((r) => r.json())
+    readJson("/api/sitrep")
       .then((j) => {
         if (!cancelled) setAlerts((j?.data?.alerts ?? asArray(j?.data)) as Alert[]);
       })
@@ -150,7 +151,7 @@ export function AmbientMode() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 0.7, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="lbl !text-[10.5px] ! text-[var(--live)]"
+            className="lbl !text-[12px] ! text-[var(--live)]"
           >
             {APP_NAME} · STANDBY
           </motion.p>
@@ -196,7 +197,7 @@ export function AmbientMode() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.4 }}
             transition={{ delay: 1.2 }}
-            className="lbl absolute bottom-8 !text-[10.5px] ! text-subtle"
+            className="lbl absolute bottom-8 !text-[12px] ! text-subtle"
           >
             MOVE TO RESUME
           </motion.p>

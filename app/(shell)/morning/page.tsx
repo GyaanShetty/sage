@@ -5,7 +5,6 @@ export const metadata: Metadata = {
   title: "Morning Block",
   description: "The morning brief: weather, calendar, mail and markets before you start.",
 };
-export const dynamic = "force-dynamic";
 
 export default function MorningPage() {
   return <MorningBlock />;

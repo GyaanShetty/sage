@@ -9,6 +9,7 @@ import Link from "next/link";
 // The browser-safe half of the study model — never core/study/subjects, which
 // imports the database.
 import { completion, clockOf, type Subject } from "@/core/study/model";
+import { readJson } from "@/lib/share";
 
 /** The same small link the other walls use for a pane's status. */
 function Go({ href, children }: { href: string; children: React.ReactNode }) {
@@ -30,7 +31,7 @@ export function StudyTile({ n }: { n?: number }) {
   const [minutesToday, setMinutesToday] = useState(0);
 
   useLive(
-    () => fetch("/api/study?days=7").then((r) => r.json()).then((j) => {
+    () => readJson("/api/study?days=7").then((j) => {
       setSubjects(asArray<StudySubject>(j?.data?.subjects));
       const today = tzDay();
       setMinutesToday(

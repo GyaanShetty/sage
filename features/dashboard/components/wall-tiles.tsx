@@ -8,6 +8,7 @@ import { BarStrip } from "@/components/instruments";
 import { useLive } from "@/lib/live";
 import { asArray } from "@/lib/as-array";
 import { TZ } from "@/lib/config";
+import { readJson } from "@/lib/share";
 
 /**
  * The panes the wall needed that did not exist yet.
@@ -32,7 +33,7 @@ export function ActivityTile({ n }: { n?: number }) {
   const [days, setDays] = useState<{ day: string; count: number }[] | null>(null);
 
   useLive(
-    () => fetch("/api/events/daily").then((r) => r.json())
+    () => readJson("/api/events/daily")
       .then((j) => setDays(asArray<{ day: string; count: number }>(j?.data))).catch(() => setDays([])),
     { everyMs: 300_000 },
   );
@@ -81,7 +82,7 @@ export function CodeTile({ n }: { n?: number }) {
   const [d, setD] = useState<{ daily: LeetDaily | null; stats: LeetStats | null } | null>(null);
 
   useLive(
-    () => fetch("/api/leetcode").then((r) => r.json()).then((j) => setD(j?.data ?? null)).catch(() => setD(null)),
+    () => readJson("/api/leetcode").then((j) => setD(j?.data ?? null)).catch(() => setD(null)),
     { everyMs: 1_800_000 },
   );
 
@@ -125,7 +126,7 @@ export function ReviewTile({ n }: { n?: number }) {
   const [d, setD] = useState<{ cards: { id: string; front: string }[]; total: number } | null>(null);
 
   useLive(
-    () => fetch("/api/review").then((r) => r.json())
+    () => readJson("/api/review")
       .then((j) => setD({ cards: asArray(j?.data?.cards), total: Number(j?.data?.total ?? 0) })).catch(() => setD(null)),
     { everyMs: 600_000 },
   );
@@ -163,7 +164,7 @@ export function SpendTile({ n }: { n?: number }) {
   const [s, setS] = useState<Spend | null | undefined>(undefined);
 
   useLive(
-    () => fetch("/api/expenses").then((r) => r.json())
+    () => readJson("/api/expenses")
       .then((j) => setS(j?.data?.summary ?? null)).catch(() => setS(null)),
     { everyMs: 600_000 },
   );

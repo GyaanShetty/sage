@@ -20,13 +20,14 @@ import {
 import { useShellStore } from "@/features/shell/store";
 import { usePulse } from "@/features/pulse/use-pulse";
 import { sound } from "@/lib/sound";
+import { AddButton } from "@/features/add/host";
 
 interface Stop { href: string; label: string; icon: LucideIcon; phone?: boolean }
 
 const GROUPS: Stop[][] = [
   [
     { href: "/dashboard", label: "Home", icon: House, phone: true },
-    { href: "/morning", label: "Morning", icon: Sunrise, phone: true },
+    { href: "/morning", label: "Morning", icon: Sunrise },
     { href: "/news", label: "News", icon: Newspaper },
     { href: "/workspace", label: "Tasks", icon: ListTodo },
     { href: "/calendar", label: "Calendar", icon: CalendarDays },
@@ -34,7 +35,7 @@ const GROUPS: Stop[][] = [
   ],
   [
     { href: "/crowler", label: "Stocks", icon: CandlestickChart, phone: true },
-    { href: "/portfolio", label: "Money", icon: Wallet },
+    { href: "/budget", label: "Money", icon: Wallet },
     { href: "/health", label: "Health", icon: Activity, phone: true },
     { href: "/habits", label: "Habits", icon: Repeat },
   ],
@@ -91,6 +92,8 @@ export function FieldRail() {
             {g.map((s) => <span key={s.href} style={{ display: "contents" }}>{stop(s)}</span>)}
           </li>
         ))}
+        {/* In the middle of the bar on a phone, where a thumb already is. The bar at the top has it elsewhere. */}
+        <li style={{ display: "contents" }}><AddButton className="fl-stop fl-add" text="Add" /></li>
         <li style={{ display: "contents" }}>
           <button className="fl-stop fl-all" onClick={() => window.dispatchEvent(new Event("sage:open-core"))} aria-label="All pages" title={open ? undefined : "All pages"}>
             <LayoutGrid strokeWidth={1.6} aria-hidden /><span className="fl-t">All</span>

@@ -184,6 +184,9 @@ html[data-look="field"] button[title="Pages"] { display: none; }
   .fl-stop.on { background: none; color: var(--f-ink); }
   .fl-stop.on svg { stroke-width: 2.4; }
   .fl-dot { left: calc(50% + 6px); top: 5px; }
+  .fl a.fl-stop[href="/dashboard"] { order: 1; } .fl a.fl-stop[href="/crowler"] { order: 2; } .fl button.fl-add { order: 3; } .fl a.fl-stop[href="/health"] { order: 4; } .fl button.fl-all { order: 5; }
+  .fl button.fl-add { display: flex; } .fl-add svg { width: 34px; height: 34px; padding: 8px; margin: -11px 0 -4px; border-radius: 50%; background: var(--f-ink); color: #111; stroke-width: 2; }
+
   /* The mic takes the end of the bar. Switching looks is in Settings and search. */
   .fb { padding-left: 12px; padding-right: 58px; gap: 8px; height: calc(56px + var(--sat)); }
   .fb .look-sw, .fb-now { display: none; }
@@ -234,19 +237,19 @@ html[data-look="field"] :is(.pane, .wall-cell)::after { display: none; }
 /* ── controls ─────────────────────────────────────────────────────────────────
    Pills. White for the one that is chosen, or the one thing to press. */
 
-html[data-look="field"] :is(.pg, .life, .k-page) .act { border: 0; border-radius: 99px; background: var(--f-raise); color: var(--f-ink-2); height: 36px; padding: 0 16px; font-size: 13px; }
-html[data-look="field"] :is(.pg, .life, .k-page) .act.icon { width: 36px; padding: 0; }
-html[data-look="field"] :is(.pg, .life, .k-page) .act:hover:not(:disabled) { color: var(--f-ink); background: #303030; }
-html[data-look="field"] :is(.pg, .life, .k-page) .act:is(.go, .on):not(.x-y) { color: #101010; background: var(--f-ink); }
-html[data-look="field"] :is(.pg, .life, .k-page) .pick { border: 0; border-radius: 99px; background: var(--f-sunk); padding: 3px; gap: 2px; }
-html[data-look="field"] :is(.pg, .life, .k-page) .pick button { border: 0; border-radius: 99px; font-size: 13px; color: var(--f-ink-2); }
-html[data-look="field"] :is(.pg, .life, .k-page) .pick button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--f-ink); background: #303030; }
-html[data-look="field"] :is(.pg, .life, .k-page) .fld { border: 1px solid transparent; border-radius: 12px; background: var(--f-sunk); height: 38px; }
-html[data-look="field"] :is(.pg, .life, .k-page) textarea.fld { height: auto; }
-html[data-look="field"] :is(.pg, .life, .k-page) .fld:focus { border-color: var(--f-line-2); }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act { border: 0; border-radius: 99px; background: var(--f-raise); color: var(--f-ink-2); height: 36px; padding: 0 16px; font-size: 13px; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act.icon { width: 36px; padding: 0; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act:hover:not(:disabled) { color: var(--f-ink); background: #303030; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act:is(.go, .on):not(.x-y) { color: #101010; background: var(--f-ink); }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) .pick { border: 0; border-radius: 99px; background: var(--f-sunk); padding: 3px; gap: 2px; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) .pick button { border: 0; border-radius: 99px; font-size: 13px; color: var(--f-ink-2); }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) .pick button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--f-ink); background: #303030; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) .fld { border: 1px solid transparent; border-radius: 12px; background: var(--f-sunk); height: 38px; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) textarea.fld { height: auto; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad) .fld:focus { border-color: var(--f-line-2); }
 html[data-look="field"] .pg-box { border-color: transparent; border-radius: var(--r); padding: 18px 20px 20px; }
 html[data-look="field"] .pg-box-h h2 { font-size: 15px; font-weight: 500; }
-@media (max-width: 640px) { html[data-look="field"] :is(.pg, .life, .k-page) :is(.act, .fld) { height: 42px; } html[data-look="field"] :is(.pg, .life, .k-page) .act.icon { width: 42px; } }
+@media (max-width: 640px) { html[data-look="field"] :is(.pg, .life, .k-page, .ad) :is(.act, .fld) { height: 42px; } html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act.icon { width: 42px; } }
 
 /* Nothing here yet: words on the card, no instrument behind them. */
 html[data-look="field"] .stby canvas { display: none; }
@@ -266,7 +269,10 @@ html[data-look="field"] .stby-in p { font-size: 13.5px; }
    next, so two neighbours draw the same line. Columns that end at different
    heights leave plain slab and not a hole.
    ========================================================================= */
+html[data-look="field"] .pane-s.live { animation: none; opacity: 1; }
 html[data-look="field"] {
+  /* Red words on charcoal, light enough to read at twelve pixels. */
+  --down: #f37377;
   --f-seam: #2b2b2b;
   --slab-r: 22px;
 }
@@ -340,3 +346,10 @@ html[data-look="field"] main.hud-grid .cw-body .pg-stack { gap: 18px; }
   html[data-look="field"] :is(.k-card, .pg-box) { padding: 18px; }
   html[data-look="field"] :is(.k-page, .pg) > :is(p, .k-note, .k-err) { padding: 12px 18px; }
 }
+
+/* ── add anything ─────────────────────────────────────────────────────────── */
+
+/* One of the strip along the top, joined to its neighbours like they are. */
+.fb-add { flex: none; display: grid; place-items: center; width: 44px; height: 36px; padding: 0; border: 0; border-left: 1px solid var(--f-line); background: var(--f-panel); color: var(--f-ink); cursor: pointer; transition: background-color .15s; } .fb-add svg { width: 18px; height: 18px; } .fb-add:hover { background: var(--f-raise); }
+@media (min-width: 900px) { .fl button.fl-add { display: none; } }
+@media (max-width: 899px) { .fb-add { display: none; } }

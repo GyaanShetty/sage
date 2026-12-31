@@ -20,6 +20,7 @@
  *     which is the finished state — the art stays, the motion goes.
  */
 
+import { isCalm } from "@/lib/ease";
 import { useEffect, useState } from "react";
 
 const FPS = 12;                       // fast enough to read as motion, slow enough to be free
@@ -28,8 +29,7 @@ let timer: ReturnType<typeof setInterval> | null = null;
 let frame = 0;
 
 function reduced(): boolean {
-  return typeof window !== "undefined"
-    && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  return isCalm();
 }
 
 function tick() {

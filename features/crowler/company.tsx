@@ -1,5 +1,6 @@
 "use client";
 
+import { Lines as Waiting } from "@/components/skeleton";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowUpRight, Eye, EyeOff, GraduationCap, Plus, Sparkles, X } from "lucide-react";
@@ -76,7 +77,7 @@ export function Company({ symbol, against, watched, open, close }: { symbol: str
       )}
       {err && <p className="cw-err" role="alert">{err}</p>}
 
-      {!f || !r ? !err && <p className="waiting"><i className="spin-b" /> Five years of prices on the way</p> : (
+      {!f || !r ? !err && <p className="waiting"><Waiting label="Five years of prices on the way" /></p> : (
         <>
           <div className="cw-body">
             <div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, Sparkles } from "lucide-react";
@@ -91,7 +92,7 @@ function Papers() {
           <a className="lead" href={lead.link} target="_blank" rel="noreferrer"><Shot src={lead.image} from={lead.source} /><b>{lead.title}</b><small>{lead.source}{lead.published ? `, ${agoSaid(lead.published)}` : ""}</small></a>
           {rest.slice(0, 2).map((s) => <a key={s.link} href={s.link} target="_blank" rel="noreferrer"><Shot src={s.image} from={s.source} /><span>{s.title}</span></a>)}
         </>
-      ) : <p className="k-note">{f.loading ? "Fetching the papers" : "No stories came back. The papers are asked again every quarter of an hour."}</p>}
+      ) : <p className="k-note">{f.loading ? <Lines n={4} label="Fetching the papers" /> : "No stories came back. The papers are asked again every quarter of an hour."}</p>}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Database, Download, KeyRound, Loader2, RefreshCw, ShieldCheck, Trash2, Upload, Zap } from "lucide-react";
 import { GlassPanel } from "@/components/ui/glass-panel";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 
 /**
  * Two questions that previously had no answer short of reading logs: how much
@@ -27,8 +28,7 @@ interface Vitals {
   backupConfigured: boolean;
 }
 
-const btn =
-  "flex items-center gap-1.5 border border-border-glass px-3 py-1 text-xs text-muted transition-colors hover:border-border-glass-strong hover:text-foreground disabled:opacity-40";
+const btn = "act";
 
 export function Vitals() {
   const [v, setV] = useState<Vitals | null>(null);
@@ -99,7 +99,7 @@ export function Vitals() {
                   : `Refused on quota. Back in ${Math.ceil(k.cooldownSeconds / 60)} min.`
               }
               className={cn(
-                "flex items-center gap-1 border px-2 py-0.5 font-mono text-[10.5px]",
+                "flex items-center gap-1 border px-2 py-0.5 font-mono text-[12px]",
                 k.healthy ? "border-border-glass text-muted" : "border-border-glass text-subtle opacity-60",
                 k.inUse && "border-[var(--live-dim)] text-[var(--live)]",
               )}
@@ -113,19 +113,19 @@ export function Vitals() {
       )}
 
       {v.usage.length > 1 && (
-        <div className="mt-3 flex h-10 items-end gap-[3px]">
+        <div className="mt-3 flex h-10 items-end gap-[3px]" role="img" aria-label={`Calls a day, newest last: ${[...v.usage].reverse().map((d) => d.calls).join(", ")}`}>
           {[...v.usage].reverse().map((d) => (
             <div
               key={d.day}
               title={`${d.day}: ${d.calls} calls${d.failures ? `, ${d.failures} failed` : ""}`}
-              className="min-w-[3px] flex-1 bg-[var(--live)] opacity-70 transition-opacity hover:opacity-100"
+              className="min-w-[3px] max-w-[18px] flex-1 rounded-t-[3px] bg-[var(--live)] opacity-70 transition-opacity hover:opacity-100"
               style={{ height: `${Math.max(4, (d.calls / peak) * 100)}%` }}
             />
           ))}
         </div>
       )}
 
-      <p className="mt-2 text-[10.5px] text-subtle">
+      <p className="mt-2 text-[12px] text-subtle">
         Keys are spent one at a time — the marked one is in use, the rest are held back. A key
         on cooldown refused on quota and returns by itself. If SAGE goes quiet, this is where
         &ldquo;out of quota&rdquo; and &ldquo;broken&rdquo; stop looking the same.
@@ -147,7 +147,7 @@ export function Vitals() {
         </div>
 
         {stale && (
-          <p className="mt-2 flex items-start gap-2 text-[11px] text-neutral-300/90">
+          <p className="mt-2 flex items-start gap-2 text-[12px] text-neutral-300/90">
             <AlertTriangle className="mt-0.5 size-3 shrink-0" />
             {v.backupConfigured
               ? "Nothing has been copied off this database recently. Everything in SAGE lives in one Supabase project with no point-in-time recovery — if it goes, it goes."
@@ -170,15 +170,15 @@ export function Vitals() {
             {busy === "restore" ? <Loader2 className="size-3 animate-spin" /> : <Upload className="size-3" />} Restore
           </button>
           {v.backup?.url && (
-            <a href={v.backup.url} target="_blank" rel="noreferrer" className="text-[11px] text-[var(--live)]">
+            <a href={v.backup.url} target="_blank" rel="noreferrer" className="text-[12px] text-[var(--live)]">
               latest copy →
             </a>
           )}
         </div>
 
-        {note && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted"><Check className="size-3" /> {note}</p>}
+        {note && <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted"><Check className="size-3" /> {note}</p>}
 
-        <p className="mt-2 text-[10.5px] text-subtle">
+        <p className="mt-2 text-[12px] text-subtle">
           A restore only adds and updates rows — it never deletes, so recovering last week
           cannot cost you this week.
         </p>
@@ -258,14 +258,14 @@ function ManagedKeys({ onChanged }: { onChanged: () => void }) {
 
   return (
     <div className="mt-3">
-      <button onClick={() => setOpen((s) => !s)} className="flex items-center gap-1.5 text-[11px] text-[var(--live)]">
+      <button onClick={() => setOpen((s) => !s)} className="flex items-center gap-1.5 text-[12px] text-[var(--live)]">
         <KeyRound className="size-3" /> {open ? "Hide key management" : "Add or replace a key"}
       </button>
 
       {open && (
         <div className="mt-2 border-l-2 border-border-glass pl-3">
           {!available && (
-            <p className="mb-2 flex items-start gap-2 text-[11px] text-neutral-300/90">
+            <p className="mb-2 flex items-start gap-2 text-[12px] text-neutral-300/90">
               <AlertTriangle className="mt-0.5 size-3 shrink-0" />
               Set <code className="font-mono">KEY_SECRET</code> in the environment first. SAGE
               won&apos;t store a key it can&apos;t encrypt, and that secret has to live outside
@@ -278,8 +278,8 @@ function ManagedKeys({ onChanged }: { onChanged: () => void }) {
                 had already drifted apart once — a provider added to the store
                 was unreachable from the only UI that can reach the store. */}
             <select
-              value={provider} onChange={(e) => setProvider(e.target.value)}
-              className="border border-border-glass bg-glass px-2 py-1.5 text-[12px] text-foreground outline-none"
+              aria-label="Which service" value={provider} onChange={(e) => setProvider(e.target.value)}
+              className="fld "
             >
               {providers.map((p) => (
                 <option key={p} value={p}>{PROVIDER_LABELS[p] ?? p}</option>
@@ -288,21 +288,21 @@ function ManagedKeys({ onChanged }: { onChanged: () => void }) {
             <input
               type="password" value={value} onChange={(e) => setValue(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void add()}
-              placeholder="Paste the key"
+              placeholder="Paste the key" aria-label="The key"
               autoComplete="off" spellCheck={false}
-              className="min-w-0 flex-1 border border-border-glass bg-glass px-3 py-1.5 font-mono text-[12px] text-foreground outline-none focus:border-[var(--live-dim)]"
+              className="fld min-w-0 flex-1 "
             />
             <button onClick={() => void add()} disabled={busy || !value.trim() || !available} className={btn}>
               {busy ? <Loader2 className="size-3 animate-spin" /> : <KeyRound className="size-3" />} Add
             </button>
           </div>
 
-          {note && <p className="mt-2 text-[11px] text-muted">{note}</p>}
+          {note && <p className="mt-2 text-[12px] text-muted">{note}</p>}
 
           {keys && keys.length > 0 && (
             <div className="mt-2 flex flex-col gap-1">
               {keys.map((k) => (
-                <div key={k.id} className="flex items-center gap-3 text-[11px]">
+                <div key={k.id} className="flex items-center gap-3 text-[12px]">
                   <span className="font-mono text-subtle">{k.provider}</span>
                   <span className="font-mono text-muted">…{k.tail}</span>
                   {!k.readable && (
@@ -310,7 +310,7 @@ function ManagedKeys({ onChanged }: { onChanged: () => void }) {
                       unreadable
                     </span>
                   )}
-                  <button onClick={() => void remove(k.id)} className="ml-auto text-subtle hover:text-foreground" title="Remove">
+                  <button onClick={() => void remove(k.id)} className="ml-auto text-subtle hover:text-foreground" title="Remove" aria-label="Remove">
                     <Trash2 className="size-3" />
                   </button>
                 </div>
@@ -318,7 +318,7 @@ function ManagedKeys({ onChanged }: { onChanged: () => void }) {
             </div>
           )}
 
-          <p className="mt-2 text-[10.5px] text-subtle">
+          <p className="mt-2 text-[12px] text-subtle">
             Stored encrypted and never shown again — only the last four. Environment variables
             still work and are used first; this is for replacing a spent key without a deploy.
           </p>
@@ -344,7 +344,7 @@ function Trash() {
   const [note, setNote] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/trash").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/trash").catch(() => null);
     if (j?.ok) setItems(j.data.items);
   }, []);
   useEffect(() => { if (open) void load(); }, [open, load]);
@@ -377,16 +377,16 @@ function Trash() {
       {open && (
         <>
           {items && items.length === 0 && (
-            <p className="mt-2 text-[11px] text-subtle">Nothing deleted recently.</p>
+            <p className="mt-2 text-[12px] text-subtle">Nothing deleted recently.</p>
           )}
 
           {items && items.length > 0 && (
             <div className="mt-2 flex flex-col gap-1">
               {items.slice(0, 20).map((t) => (
-                <div key={t.id} className="flex items-baseline gap-3 text-[11.5px]">
-                  <span className="font-mono text-[10.5px] uppercase tracking-wide text-subtle">{t.kind}</span>
+                <div key={t.id} className="flex items-baseline gap-3 text-[12px]">
+                  <span className="font-mono text-[12px] uppercase tracking-wide text-subtle">{t.kind}</span>
                   <span className="min-w-0 flex-1 truncate text-muted">{t.label}</span>
-                  <span className="font-mono text-[10.5px] text-subtle">{age(t.deletedAt)}</span>
+                  <span className="font-mono text-[12px] text-subtle">{age(t.deletedAt)}</span>
                   <button
                     onClick={() => void restore(t.id)} disabled={busy === t.id}
                     className="text-[var(--live)] disabled:opacity-40"
@@ -398,9 +398,9 @@ function Trash() {
             </div>
           )}
 
-          {note && <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted"><Check className="size-3" /> {note}</p>}
+          {note && <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted"><Check className="size-3" /> {note}</p>}
 
-          <p className="mt-2 text-[10.5px] text-subtle">
+          <p className="mt-2 text-[12px] text-subtle">
             Deleted rows are kept whole for 30 days, then cleared by the nightly sweep.
             Restoring puts the row back exactly as it was.
           </p>

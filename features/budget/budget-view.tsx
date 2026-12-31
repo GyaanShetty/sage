@@ -32,12 +32,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Copy, MailSearch, Pencil, Plus, RefreshCw, Trash2, Wand2, X } from "lucide-react";
 import { Box, PageHead } from "@/components/page";
 import { Standby } from "@/components/standby";
+import { SayBox } from "@/features/add/say-box";
+import { readRupees, type Purse } from "@/core/money";
+import { useKept } from "@/lib/feed";
+import { readJson } from "@/lib/share";
 import { notifyDataChanged, useLive } from "@/lib/live";
 import { asArray } from "@/lib/as-array";
+import { tzDay } from "@/lib/config";
 import {
   Donut, MonthHistogram, DailyBars, Radar, rupees as money, shadeFor,
   type Slice, type MonthBar, type Day, type Axis,
 } from "./charts";
+import { PurseSlab } from "./purse";
 import "./budget.css";
 
 interface Expense { id: string; amount: number; merchant: string; category: string; date: string; recurring: boolean }
@@ -72,6 +78,8 @@ interface Line { id: string; category: string; bucket: Bucket; limit: number }
 interface Plan { month: string; income: number; basis: string; lines: Line[] }
 
 const rupees = money;
+
+const within = <T,>(p: Promise<T>, ms: number): Promise<T> => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("late")), ms))]);
 
 const monthLabel = (m: string) => {
   const [y, mo] = m.split("-").map(Number);
@@ -170,10 +178,15 @@ export function BudgetView() {
   const [merchant, setMerchant] = useState("");
   const [cat, setCat] = useState("food");
   const [cats, setCats] = useState<string[]>([]);
+  const [on, setOn] = useState("");
+  const [monthly, setMonthly] = useState(false);
   const [income, setIncome] = useState("");
   const [spent, setSpent] = useState<Expense[]>([]);
   /** The plan while it is being changed. Null when it is only being read. */
   const [draft, setDraft] = useState<Plan | null>(null);
+  const [purse, setPurse] = useState<Purse | null>(null);
+  /** Which account it came out of, when there is more than one. */
+  const [from, setFrom] = useState("");
 
   const load = useCallback(async () => {
     /*
@@ -186,16 +199,16 @@ export function BudgetView() {
      * so you wait instead of acting. Timed out and said plainly, it is a
      * fact you can do something with.
      */
-    const [b, e, a] = await Promise.all([
-      fetch(`/api/budget?month=${month}`, { signal: AbortSignal.timeout(12_000) })
-        .then((r) => r.json()).catch(() => "unreachable" as const),
-      fetch("/api/expenses", { signal: AbortSignal.timeout(12_000) })
-        .then((r) => r.json()).catch(() => null),
+    const q = month === thisMonth() ? "" : `?month=${month}`;
+    const [b, e, a, m] = await Promise.all([
+      within(readJson(`/api/budget${q}`), 12_000).catch(() => "unreachable" as const),
+      within(readJson("/api/expenses"), 12_000).catch(() => null),
       /* A year of expenses, so it is allowed longer and is never what
          keeps the headline numbers off the screen. */
-      fetch(`/api/budget/analytics?month=${month}&months=12`, { signal: AbortSignal.timeout(20_000) })
-        .then((r) => r.json()).catch(() => null),
+      within(readJson(`/api/budget/analytics${q}`), 20_000).catch(() => null),
+      within(readJson("/api/money"), 12_000).catch(() => null),
     ]);
+    if (m?.data) setPurse(m.data as Purse);
     setAn((a?.data as Analytics) ?? null);
     if (b === "unreachable") { setReachable(false); setLoaded(true); return; }
     setReachable(true);
@@ -211,7 +224,13 @@ export function BudgetView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month]);
 
-  useLive(load, { everyMs: 120_000, scopes: ["expenses"] });
+  useLive(load, { everyMs: 120_000, scopes: ["expenses", "money", "assets"] });
+  // Last time's figures while the new ones are on their way.
+  const q = month === thisMonth() ? "" : `?month=${month}`;
+  useKept(`/api/budget${q}`, (j: { data?: { plan: Plan | null; status: Status | null; curve: Curve[] } }) => { setPlan(j.data?.plan ?? null); setStatus(j.data?.status ?? null); setCurve(asArray<Curve>(j.data?.curve)); setLoaded(true); });
+  useKept("/api/money", (j: { data?: Purse }) => { if (j.data) setPurse(j.data); });
+  useKept(`/api/budget/analytics${q}`, (j: { data?: Analytics }) => setAn(j.data ?? null));
+  useKept("/api/expenses", (j: { data?: { expenses: Expense[]; categories: string[] } }) => { setSpent(asArray<Expense>(j.data?.expenses)); });
 
   const act = async (label: string, body: Record<string, unknown>) => {
     setBusy(label); setErr(null);
@@ -242,18 +261,19 @@ export function BudgetView() {
   };
 
   const logExpense = async () => {
-    const amt = Number(amount);
-    if (!Number.isFinite(amt) || amt <= 0) { setErr("Enter an amount"); return; }
+    const amt = readRupees(amount);
+    if (amt === null || amt <= 0) { setErr("Enter an amount"); return; }
     setBusy("log"); setErr(null);
-    await fetch("/api/expenses", {
+    const r = await fetch("/api/expenses", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         amount: amt, merchant: merchant.trim() || "Cash",
-        category: cat, date: new Date().toISOString(), recurring: false, source: "manual",
+        category: cat, date: on && on !== tzDay() ? on : new Date().toISOString(), recurring: monthly, source: "manual", ...(from ? { account: from } : {}),
       }),
-    }).catch(() => null);
+    }).then((x) => x.json()).catch(() => null);
     setBusy(null);
-    setAmount(""); setMerchant("");
+    if (!r?.ok) { setErr(r?.error ?? "That didn't save. Try once more."); return; }
+    setAmount(""); setMerchant(""); setOn(""); setMonthly(false);
     notifyDataChanged("expenses");
   };
 
@@ -308,6 +328,8 @@ export function BudgetView() {
       </PageHead>
 
       {err && <p className="bg-err" role="status">{err}</p>}
+
+      {(reachable || purse) && <PurseSlab p={purse} planned={plan?.income} />}
 
       {loaded && !reachable && (
         <Standby sight="plotter" title="The budget did not answer" actions={<button className="act" onClick={() => { setLoaded(false); void load(); }}><RefreshCw aria-hidden /> Try again</button>}>
@@ -397,10 +419,21 @@ export function BudgetView() {
         )}
 
         <Box title="Log an expense" className="bg-w4">
+          <div className="bg-say"><SayBox form="expense" place="240 on lunch, or a photo of the bill" onFill={([i]) => {
+            const v = i.values;
+            if (v.amount) setAmount(String(v.amount));
+            if (v.merchant) setMerchant(String(v.merchant));
+            if (v.category) { const c = String(v.category).toLowerCase(); setCat(cats.find((x) => x.toLowerCase() === c) ?? cats.find((x) => c.includes(x.toLowerCase()) || x.toLowerCase().includes(c)) ?? cat); }
+            if (v.date) setOn(String(v.date));
+            setMonthly(v.recurring === true);
+          }} /></div>
           <form className="bg-quick" onSubmit={(e) => { e.preventDefault(); void logExpense(); }}>
             <input className="fld" inputMode="decimal" placeholder="Rupees" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount" />
             <select className="fld" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">{(cats.length ? cats : ["food", "transport", "shopping", "bills", "other"]).map((c) => <option key={c}>{c}</option>)}</select>
             <input className="fld bg-full" placeholder="Where" value={merchant} onChange={(e) => setMerchant(e.target.value)} aria-label="Where" />
+            <label className="bg-f"><span>Day</span><input className="fld" type="date" max={tzDay()} value={on || tzDay()} onChange={(e) => setOn(e.target.value)} /></label>
+            {(purse?.accounts.length ?? 0) > 1 && <label className="bg-f"><span>Out of</span><select className="fld" value={from || purse!.accounts.find((a) => a.main)?.id} onChange={(e) => setFrom(e.target.value)}>{purse!.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+            <label className="bg-yes"><input type="checkbox" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} /> Every month</label>
             <button className="act go" disabled={busy === "log"}>{busy === "log" ? <i className="spin-b" /> : <Plus aria-hidden />} Log it</button>
             {/* It costs a model call, so it is a press and not something the page does by itself. */}
             <button type="button" className="act" disabled={busy === "scan"} onClick={async () => {

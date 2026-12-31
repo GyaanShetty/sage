@@ -7,6 +7,7 @@ import {
   CheckSquare, ListTodo, Bell, Brain, Wallet, Scale, HelpCircle, FileText,
 } from "lucide-react";
 import { useVoice } from "@/features/voice/use-voice";
+import { readJson } from "@/lib/share";
 import "./capture.css";
 
 /**
@@ -70,8 +71,7 @@ export function CaptureView() {
   const recordingRef = useRef(false);
 
   useEffect(() => {
-    fetch("/api/expenses")
-      .then((r) => r.json())
+    readJson("/api/expenses")
       .then((j) => { if (j?.ok) setCategories(j.data.categories ?? []); })
       .catch(() => undefined);
   }, []);
@@ -244,7 +244,7 @@ export function CaptureView() {
       {/* ── the input ─────────────────────────────────────────────── */}
       <section className="cp-panel">
         <textarea
-          className="cp-text"
+          className="fld cp-text"
           rows={12}
           aria-label="What to capture"
           value={text}
@@ -269,12 +269,12 @@ export function CaptureView() {
         <div className="cp-actions">
           {voice.supported ? (
             recording ? (
-              <button type="button" className="cp-btn rec" onClick={stopRecording}>
+              <button type="button" className="act rec" onClick={stopRecording}>
                 <Square size={12} /> Stop
                 <i className="cp-pulse" />
               </button>
             ) : (
-              <button type="button" className="cp-btn" onClick={startRecording}>
+              <button type="button" className="act" onClick={startRecording}>
                 <Mic size={12} /> Talk
               </button>
             )
@@ -282,12 +282,12 @@ export function CaptureView() {
             <span className="cp-nomic">This browser cannot listen, so type it.</span>
           )}
 
-          <label className="cp-btn">
+          <label className="act">
             <ImagePlus size={12} /> Screenshot
             <input type="file" accept="image/*" multiple hidden onChange={(e) => { void addImages(e.target.files); e.target.value = ""; }} />
           </label>
 
-          <button type="button" className="cp-btn go" onClick={() => void parse()} disabled={busy || (!text.trim() && images.length === 0)}>
+          <button type="button" className="act go" onClick={() => void parse()} disabled={busy || (!text.trim() && images.length === 0)}>
             {busy ? <Loader2 size={12} className="cp-spin" /> : <Sparkles size={12} />}
             {busy ? "Sorting" : "Sort it out"}
           </button>
@@ -399,11 +399,11 @@ export function CaptureView() {
 
           {items.length > 0 && (
             <div className="cp-actions">
-              <button type="button" className="cp-btn go" onClick={() => void file()} disabled={filing || chosenCount === 0}>
+              <button type="button" className="act go" onClick={() => void file()} disabled={filing || chosenCount === 0}>
                 {filing ? <Loader2 size={12} className="cp-spin" /> : <Check size={12} />}
                 {filing ? "Filing" : `File ${chosenCount}`}
               </button>
-              <button type="button" className="cp-btn" onClick={() => { setItems(null); setIgnored([]); }}>
+              <button type="button" className="act" onClick={() => { setItems(null); setIgnored([]); }}>
                 Discard all
               </button>
             </div>

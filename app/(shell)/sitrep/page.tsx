@@ -5,7 +5,6 @@ export const metadata: Metadata = {
   title: "Sitrep",
   description: "The situation, summarised: what changed and what needs you.",
 };
-export const dynamic = "force-dynamic";
 
 export default function SitrepPage() {
   return <SitrepView />;

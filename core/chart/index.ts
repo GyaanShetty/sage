@@ -18,6 +18,8 @@ export const SERIES = {
   exercise: { name: "Exercise", how: "sum", unit: "min", gap: false, href: "/health" },
   lifted: { name: "Weight lifted", how: "sum", unit: "kg", gap: false, href: "/health" },
   spend: { name: "Spending", how: "sum", unit: "₹", gap: false, href: "/budget" },
+  income: { name: "Money in", how: "sum", unit: "₹", gap: false, href: "/budget" },
+  balance: { name: "Balance", how: "last", unit: "₹", gap: true, href: "/budget" },
   study: { name: "Study", how: "sum", unit: "min", gap: false, href: "/study" },
   habits: { name: "Habits ticked", how: "sum", unit: "", gap: false, href: "/habits" },
   tasks: { name: "Tasks finished", how: "sum", unit: "", gap: false, href: "/workspace" },

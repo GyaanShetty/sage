@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/share";
 import { PageHead } from "@/components/page";
 import { Standby } from "@/components/standby";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -64,8 +65,7 @@ export function FeynmanView() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/feynman");
-      const json = await res.json();
+      const json = await readJson("/api/feynman");
       if (json.ok) { setConcepts(json.data.concepts as Concept[]); setLoadErr(null); }
       // Without this the list stayed null and the page said "Loading…"
       // forever — a permanent spinner for a request that already came back
@@ -164,7 +164,7 @@ export function FeynmanView() {
             )}
 
             <textarea
-              className="fy-text"
+              className="fld fy-text"
               rows={7}
               value={explanation}
               onChange={(e) => setExplanation(e.target.value)}
@@ -260,13 +260,13 @@ export function FeynmanView() {
       <section className="fy-panel">
         <div className="fy-panelhead"><h3>Something you don&rsquo;t understand</h3></div>
         <input
-          className="fy-input"
+          className="fld fy-input"
           aria-label="Name" placeholder="What is it called?"
           value={draft.title}
           onChange={(e) => setDraft({ ...draft, title: e.target.value })}
         />
         <textarea
-          className="fy-text"
+          className="fld fy-text"
           rows={9}
           aria-label="Source"
           placeholder="Paste the passage, the notes or the section of the paper. Your explanation is marked against this and nothing else."
@@ -274,7 +274,7 @@ export function FeynmanView() {
           onChange={(e) => setDraft({ ...draft, source: e.target.value })}
         />
         <input
-          className="fy-input"
+          className="fld fy-input"
           aria-label="Link" placeholder="Link, optional"
           value={draft.sourceUrl}
           onChange={(e) => setDraft({ ...draft, sourceUrl: e.target.value })}

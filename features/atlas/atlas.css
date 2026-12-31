@@ -33,7 +33,7 @@
 .wm-day rect { fill: rgb(var(--arc-rgb) / .55); cursor: pointer; }
 .wm-day rect.hot { fill: var(--arc); }
 .wm-day rect:hover { fill: #fff; }
-.wm-day figcaption { display: flex; justify-content: space-between; margin-top: 5px; font: 400 11px/1 var(--mono); color: var(--muted); }
+.wm-day figcaption { display: flex; justify-content: space-between; margin-top: 5px; font: 400 12px/1 var(--mono); color: var(--muted); }
 
 .wm-list h2 { margin: 0 0 6px; font: 500 12.5px/1.4 var(--mono); color: var(--ink); }
 .wm-list > :is(button, div) { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 7px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; color: var(--ink-2); font: 400 12px/1.4 var(--mono); }
@@ -43,7 +43,7 @@
 .wm-list b { flex: none; min-width: 30px; font: 400 15px/1.2 var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .wm-list b.hot { color: var(--arc); }
 .wm-list span { min-width: 0; }
-.wm-list span i { display: block; font-style: normal; font-size: 11px; color: var(--muted); }
+.wm-list span i { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
 
 .wm-find { top: 14px; left: 50%; width: min(400px, calc(100% - 580px)); transform: translateX(-50%); display: grid; gap: 6px; }
 .wm-q { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 6px 0 13px; }
@@ -65,7 +65,7 @@
 
 /* Each swatch is a picture of what it turns the ground into. */
 .wm-ground { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-.wm-ground button { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink-3); font: 400 11px/1.2 var(--mono); cursor: pointer; text-align: left; }
+.wm-ground button { display: grid; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink-3); font: 400 12px/1.2 var(--mono); cursor: pointer; text-align: left; }
 .wm-ground i { height: 40px; border: 1px solid var(--line-2); background-size: cover; background-position: center; transition: border-color .14s; }
 .wm-ground [data-g="streets"] i { background-image: url(https://tile.openstreetmap.org/4/11/7.png); filter: invert(1) grayscale(1) brightness(.75); }
 .wm-ground [data-g="lights"] i { background-image: url(https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/2012-01-01/GoogleMapsCompatible_Level8/4/7/11.jpg); }
@@ -78,7 +78,7 @@
 .wm-layers button { display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--muted); font: 400 12px/1 var(--mono); cursor: pointer; text-align: left; transition: color .14s; }
 .wm-layers button > svg { width: 14px; height: 14px; }
 .wm-layers button > span { flex: 1; }
-.wm-layers em { font-style: normal; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.wm-layers em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; }
 .wm-layers button:hover { color: var(--ink); }
 .wm-layers button[aria-pressed="true"] { color: var(--ink); }
 .wm-layers button[aria-pressed="true"] > svg, .wm-layers button[aria-pressed="true"] em { color: var(--arc); }
@@ -94,7 +94,7 @@
 .wm-clocks button:hover { color: var(--ink); background: var(--arc-4); }
 .wm-where { display: flex; align-items: center; gap: 9px; padding: 0 6px 0 13px; font: 400 12px/1 var(--mono); color: var(--ink-3); white-space: pre; font-variant-numeric: tabular-nums; }
 .wm-where > svg { width: 14px; height: 14px; }
-.wm-credit { right: 14px; bottom: 5px; margin: 0; font: 400 10.5px/1.2 var(--mono); color: var(--muted); }
+.wm-credit { right: 14px; bottom: 5px; margin: 0; font: 400 12px/1.2 var(--mono); color: var(--muted); }
 .wm-credit a { color: inherit; }
 
 /* A sight on the middle of the map: what the coordinates below are reading. */

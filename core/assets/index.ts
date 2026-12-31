@@ -30,10 +30,12 @@ export interface Detail {
   day?: number; code?: string; purity?: number; note?: string;
   /** When the figure typed in was true. */
   asOf: string;
+  /** For money that moves: the moment it was said, every time it was said, and whether spending comes out of it. */
+  at?: string; marks?: { at: string; v: number }[]; main?: boolean;
 }
 export interface Item extends Detail { id: string }
 
-export type FieldKey = Exclude<keyof Detail, "kind" | "asOf">;
+export type FieldKey = Exclude<keyof Detail, "kind" | "asOf" | "at" | "marks" | "main">;
 export interface Field { key: FieldKey; label: string; type: "money" | "number" | "rate" | "date" | "text" | "pick" | "fund"; need?: boolean; hint?: string; options?: [number, string][]; otherwise?: number }
 export interface Kind { id: string; label: string; group: Group; fields: Field[] }
 
@@ -42,6 +44,7 @@ const WHERE = (hint: string): Field => ({ key: "where", label: "Where", type: "t
 
 export const KINDS: Kind[] = [
   { id: "bank", label: "Bank balance", group: "cash", fields: [{ key: "value", label: "Balance", type: "money", need: true }, WHERE("Which bank")] },
+  { id: "cash", label: "Cash in hand", group: "cash", fields: [{ key: "value", label: "Amount", type: "money", need: true }, WHERE("Wallet, drawer")] },
   { id: "lent", label: "Money lent", group: "cash", fields: [{ key: "value", label: "Amount", type: "money", need: true }, WHERE("Who has it"), { key: "to", label: "Due back", type: "date" }] },
   { id: "fd", label: "Fixed deposit", group: "invested", fields: [{ key: "value", label: "Put in", type: "money", need: true }, { key: "rate", label: "Rate", type: "rate", need: true }, { key: "from", label: "Opened", type: "date", need: true }, { key: "to", label: "Matures", type: "date", need: true }, WHERE("Which bank")] },
   { id: "rd", label: "Recurring deposit", group: "invested", fields: [{ key: "monthly", label: "Each month", type: "money", need: true }, { key: "rate", label: "Rate", type: "rate", need: true }, { key: "from", label: "Started", type: "date", need: true }, { key: "to", label: "Matures", type: "date", need: true }, WHERE("Which bank")] },
@@ -193,8 +196,11 @@ export interface Register {
   due: Due[];
 }
 
-export function register(items: Item[], shares: Register["shares"], marks: Marks, today: string, now = Date.now()): Register {
-  const list = items.map((x) => ({ ...x, worth: worth(x, marks, now), due: dueOf(x, today) }));
+export function register(items: Item[], shares: Register["shares"], marks: Marks, today: string, now = Date.now(), /** Money that has moved since it was typed in. */ live: ReadonlyMap<string, number> = new Map()): Register {
+  const list = items.map((x) => {
+    const w = worth(x, marks, now), n = live.get(x.id);
+    return { ...x, worth: n === undefined || Math.abs(n - w.now) < 1 ? w : { ...w, now: n, how: "What you said, and what has been logged since" }, due: dueOf(x, today) };
+  });
   const byGroup: Register["byGroup"] = { cash: 0, invested: shares.now, things: 0, owed: 0, cover: 0, regular: 0 };
   for (const x of list) { const g = kindAt(x.kind)?.group; if (g) byGroup[g] += x.worth.now; }
   const own = byGroup.cash + byGroup.invested + byGroup.things, owed = -byGroup.owed;

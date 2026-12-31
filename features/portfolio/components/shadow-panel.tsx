@@ -6,6 +6,7 @@ import { Box } from "@/components/page";
 import { Metric } from "./metric";
 import { rupees } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 
 /**
  * The shadow book.
@@ -31,7 +32,7 @@ export function ShadowPanel() {
   const [d, setD] = useState({ symbol: "", side: "buy", price: "", size: "", thesis: "", whyNot: "" });
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/shadow").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/shadow").catch(() => null);
     if (j?.ok) setS(j.data);
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -65,7 +66,7 @@ export function ShadowPanel() {
       {open && (
         <div className="pp-form">
           <input value={d.symbol} onChange={(e) => setD({ ...d, symbol: e.target.value })} placeholder="Symbol" />
-          <select value={d.side} onChange={(e) => setD({ ...d, side: e.target.value })}>
+          <select aria-label="Which way" value={d.side} onChange={(e) => setD({ ...d, side: e.target.value })}>
             <option value="buy">buy</option><option value="short">short</option>
           </select>
           <input value={d.price} onChange={(e) => setD({ ...d, price: e.target.value })} placeholder="Price you'd have paid" type="number" />

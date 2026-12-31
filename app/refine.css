@@ -281,7 +281,7 @@ body {
 .es-t { font-size: var(--t-body); color: var(--ink-2); }
 /* A sentence, so it is held to the sentence floor and given a size that
    does not need tracking to survive. */
-.es-d { font-size: 11px; letter-spacing: 0; color: var(--ink-4); line-height: 1.55; max-width: 34ch; }
+.es-d { font-size: 12px; letter-spacing: 0; color: var(--ink-4); line-height: 1.55; max-width: 34ch; }
 .es-mark { color: rgba(244, 245, 247, 0.22); margin-bottom: 2px; }
 .tile-wait {
   font-family: var(--mono); font-size: var(--t-micro); letter-spacing: var(--tr-micro);
@@ -443,14 +443,14 @@ body {
    label sizes — eight steps inside four pixels, which is not a hierarchy, it
    is a rounding error. Two: one for keys, one for titles. */
 .pane-s, .tstat-k, .lbl, .bd-gh, .wire-src {
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: .04em;
 }
-.pane-t { font-size: 10.5px; letter-spacing: .04em; }
+.pane-t { font-size: 12px; letter-spacing: .04em; }
 
 /* Body text gets a size it can be read at rather than one that fits. */
 .wire-h, .es-d { font-size: 12px; line-height: 1.5; }
-.trow-k, .bd-k { font-size: 10.5px; }
+.trow-k, .bd-k { font-size: 12px; }
 
 /* ── quieter rules ────────────────────────────────────────────────────────── */
 

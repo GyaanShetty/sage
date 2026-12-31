@@ -1,5 +1,6 @@
 "use client";
 
+import { warm } from "@/lib/share";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
@@ -38,7 +39,7 @@ export function JumpKeys() {
         // The second key belongs to the jump. Without this the home page would
         // also read "g n" as "new task".
         e.stopPropagation();
-        if (hit) { e.preventDefault(); setSheet(false); router.push(hit.href); }
+        if (hit) { e.preventDefault(); setSheet(false); warm(hit.href); router.push(hit.href); }
         return;
       }
       if (e.key === "g") {
@@ -69,7 +70,7 @@ export function JumpKeys() {
           </section>
           <section>
             <h3>Anywhere</h3>
-            <ul><li><kbd>Ctrl K</kbd>Search and run commands</li><li><kbd>Ctrl J</kbd>Ask about this page</li><li><kbd>?</kbd>This list</li></ul>
+            <ul><li><kbd>Ctrl K</kbd>Search and run commands</li><li><kbd>Ctrl J</kbd>Ask about this page</li><li><kbd>+</kbd>Add anything</li><li><kbd>?</kbd>This list</li></ul>
             <h3>On the home page</h3>
             <ul>{HOME_KEYS.map((k) => <li key={k.key}><kbd>{k.key}</kbd>{k.label}</li>)}</ul>
           </section>

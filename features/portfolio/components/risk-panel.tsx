@@ -1,11 +1,13 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Box } from "@/components/page";
 import { Metric } from "./metric";
 import { rupees } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 
 interface Risk {
   volatility: number | null;
@@ -34,7 +36,7 @@ export function RiskPanel({ reloadKey }: { reloadKey?: number }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const j = await fetch("/api/portfolio/analytics").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/portfolio/analytics").catch(() => null);
     if (j?.ok) { setRisk(j.data.risk); setLegs(j.data.rebalance ?? []); setPoints(j.data.historyPoints ?? 0); }
     setLoading(false);
   }, []);
@@ -45,7 +47,7 @@ export function RiskPanel({ reloadKey }: { reloadKey?: number }) {
   return (
     <>
       <Box title="Risk" className="bk-w6">
-        {loading && !risk && <p className="pp-dim"><i className="spin-b" /> Measuring the book</p>}
+        {loading && !risk && <p className="pp-dim"><Lines label="Measuring the book" /></p>}
         {risk && (
           <>
             <div className="pp-metrics">

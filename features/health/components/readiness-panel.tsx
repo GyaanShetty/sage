@@ -1,7 +1,9 @@
 "use client";
 
+import { Lines } from "@/components/skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { Box } from "@/components/page";
+import { readJson } from "@/lib/share";
 
 /**
  * Readiness from training load, not from a vibe.
@@ -31,7 +33,7 @@ export function ReadinessPanel() {
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/readiness").then((x) => x.json()).catch(() => null);
+    const j = await readJson("/api/readiness").catch(() => null);
     if (j?.ok) setR(j.data);
     setFailed(!j?.ok);
   }, []);
@@ -39,7 +41,7 @@ export function ReadinessPanel() {
 
   if (!r) return (
     <Box title="Readiness" n={failed ? "not read" : undefined}>
-      <p className="hlt-note">{failed ? <>Your training load could not be read. <button className="act" onClick={() => void load()}>Try again</button></> : <><i className="spin-b" /> Reading your load</>}</p>
+      <p className="hlt-note">{failed ? <>Your training load could not be read. <button className="act" onClick={() => void load()}>Try again</button></> : <><Lines label="Reading your load" /></>}</p>
     </Box>
   );
 

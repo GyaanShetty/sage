@@ -50,6 +50,7 @@ export function undoOf(tool: string, output: unknown): { url: string; scope: str
     case "create_task": return { url: `/api/task/${id}`, scope: "tasks" };
     case "create_note": return { url: `/api/note/${id}`, scope: "notes" };
     case "log_expense": return { url: `/api/expenses?id=${id}`, scope: "expenses" };
+    case "log_income": return { url: `/api/money?id=${id}`, scope: "money" };
     case "log_workout": return { url: `/api/health?id=${id}`, scope: "health" };
     case "draw_board": return { url: `/api/board?id=${id}`, scope: "boards" };
     default: return null;
@@ -58,7 +59,7 @@ export function undoOf(tool: string, output: unknown): { url: string; scope: str
 
 /** Which lists are out of date once a tool has run. */
 export const SCOPE: Record<string, string> = {
-  create_task: "tasks", complete_task: "tasks", create_note: "notes", log_expense: "expenses", log_workout: "health", habits: "habits", keeping_up: "people",
+  create_task: "tasks", complete_task: "tasks", create_note: "notes", log_expense: "expenses", log_income: "money", set_balance: "money", log_workout: "health", habits: "habits", keeping_up: "people",
   create_reminder: "reminders", snooze_reminder: "reminders", create_calendar_event: "calendar", move_calendar_event: "calendar", cancel_calendar_event: "calendar",
   add_asset: "assets", product_update: "products", watch_company: "stocks", log_study: "study", log_subject_session: "study", mark_unit: "study", draw_board: "boards", career_update: "career",
 };
@@ -68,7 +69,8 @@ const READ = "Read this page to me in three lines";
 const WAYS: [RegExp, string[]][] = [
   [/^\/(dashboard)?$/, ["What should I do first today?", "Show my sleep against my steps", "Where did my money go this month?"]],
   [/^\/(health)/, [READ, "Show my sleep against my steps", "Am I getting stronger?", "Show my steps by day of the week"]],
-  [/^\/(budget|portfolio|assets|markets)/, [READ, "Where did my money go this month?", "Show my spending by day of the week", "What falls due next?"]],
+  [/^\/budget/, ["How long will my money last?", "Show my balance over 90 days", "Where did my money go this month?", "Show money in against spending"]],
+  [/^\/(portfolio|assets|markets)/, [READ, "Where did my money go this month?", "Show my spending by day of the week", "What falls due next?"]],
   [/^\/(crowler|learn)/, [READ, "What moved on the NSE today, and why?", "How has INFY done over five years?", "Teach me one thing from this page"]],
   [/^\/(news|morning)/, [READ, "What here matters to me?", "What happened in the markets today?"]],
   [/^\/(workspace|sitrep|console)/, [READ, "What is late, and what goes first?", "Show my finished tasks by week"]],

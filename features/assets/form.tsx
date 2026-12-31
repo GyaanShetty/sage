@@ -1,5 +1,6 @@
 "use client";
 
+import { SayBox } from "@/features/add/say-box";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Box } from "@/components/page";
@@ -27,6 +28,7 @@ export function AssetForm({ draft, close, saved }: { draft: Draft; close: () => 
     <div ref={box}>
       <Box className="as-form">
         <header><h2>{draft.id ? `Change ${draft.name}` : k ? k.label : "What is it?"}</h2>{k && !draft.id && <button className="act" type="button" onClick={() => setKind("")}>Something different</button>}<button className="act icon" type="button" onClick={close} aria-label="Close"><X aria-hidden /></button></header>
+        {!draft.id && <SayBox form="asset" place="FD of 50,000 at 7.1% in SBI till March, or a photo of the bill" onFill={([i]) => { const got = Object.fromEntries(Object.entries(i.values).map(([k, x]) => [k, String(x)])) as Values; if (got.kind) setKind(got.kind); setV((was) => ({ ...was, ...got })); }} />}
         {!k ? (
           <div className="as-kinds">{GROUPS.map((g) => <div key={g.id}><h3>{g.title}</h3><p>{g.about}</p>{KINDS.filter((x) => x.group === g.id).map((x) => <button key={x.id} type="button" onClick={() => { setKind(x.id); sound.blip(); }}>{x.label}</button>)}</div>)}</div>
         ) : (

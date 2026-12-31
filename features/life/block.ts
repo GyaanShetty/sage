@@ -1,3 +1,4 @@
+import { isCalm } from "@/lib/ease";
 import {
   ACESFilmicToneMapping, Color, DirectionalLight, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PCFSoftShadowMap, PerspectiveCamera, PMREMGenerator, Raycaster, Scene, Vector2, Vector3, WebGLRenderer,
 } from "three";
@@ -38,7 +39,7 @@ function shade(css: CSSStyleDeclaration, name: string): Color {
 export function createBlock(stage: HTMLElement, rows: HTMLElement[], cols: HTMLElement[], on: {
   hover(cell: Cell | null, x: number, y: number): void; pick(cell: Cell | null, twice: boolean): void;
 }): Block {
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = isCalm();
   const gl = new WebGLRenderer({ antialias: true, alpha: true });
   gl.setPixelRatio(Math.min(devicePixelRatio, 2));
   gl.shadowMap.enabled = true; gl.shadowMap.type = PCFSoftShadowMap; gl.toneMapping = ACESFilmicToneMapping;

@@ -28,6 +28,7 @@ import type { BoardDoc } from "@/core/board/types";
 import { asArray } from "@/lib/as-array";
 import { sound } from "@/lib/sound";
 import { Maximize2 } from "lucide-react";
+import { readJson } from "@/lib/share";
 
 interface Summary { id: string; title: string; nodes: number; strokes: number; updatedAt: string }
 
@@ -59,7 +60,7 @@ export function BoardTile({ n }: { n?: number }) {
     (async () => {
       try {
         const list = asArray<Summary>(
-          (await fetch("/api/board").then((r) => r.json()))?.data,
+          (await readJson("/api/board"))?.data,
         ).sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
         if (gone) return;
         setBoards(list);
@@ -76,8 +77,7 @@ export function BoardTile({ n }: { n?: number }) {
     if (!docId) return;
     let gone = false;
     setDoc(null);
-    fetch(`/api/board/${encodeURIComponent(docId)}`)
-      .then((r) => r.json())
+    readJson(`/api/board/${encodeURIComponent(docId)}`)
       .then((j) => { if (!gone) { if (j?.ok) setDoc(j.data as BoardDoc); else setErr("read"); } })
       .catch(() => { if (!gone) setErr("read"); });
     return () => { gone = true; };

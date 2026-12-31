@@ -1,5 +1,6 @@
 "use client";
 
+import { isCalm } from "@/lib/ease";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { RefreshCw, Search } from "lucide-react";
@@ -140,7 +141,7 @@ export function CrowlerView() {
   const pick = (s: string) => {
     setOpen(s); setShut(false); setQ(""); setHits(null); sound.tick();
     // The file opens under the city, which on a small screen is out of sight.
-    requestAnimationFrame(() => file.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+    requestAnimationFrame(() => file.current?.scrollIntoView({ block: "nearest", behavior: isCalm() ? "auto" : "smooth" }));
   };
   const sources = useMemo(() => [...new Set(o?.news.map((n) => n.source) ?? [])], [o]);
 

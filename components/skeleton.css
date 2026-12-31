@@ -1,0 +1,6 @@
+.skl { animation: skl-in .3s .16s both; } @keyframes skl-in { from { opacity: 0; } }
+.skl i { display: block; border-radius: var(--k-r-sm, 4px); background: linear-gradient(100deg, rgb(255 255 255 / .05) 35%, rgb(255 255 255 / .1) 50%, rgb(255 255 255 / .05) 65%) 0 0 / 220% 100%; animation: skl-go 1.5s linear infinite; } @keyframes skl-go { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+.skl-h { width: min(420px, 60%); height: 38px; } .skl-s { width: min(260px, 40%); height: 14px; margin-top: 6px; }
+.skl > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin-top: 10px; } .skl-b { height: 240px; border-radius: var(--k-r, 6px) !important; }
+.skl-in { display: grid; gap: 10px; width: 100%; padding: 4px 0; } .skl-in i { height: 12px; } .skl-in i:nth-child(2) { width: 82%; } .skl-in i:nth-child(3) { width: 64%; } .skl-in i:nth-child(4) { width: 74%; }
+@media (prefers-reduced-motion: reduce) { .skl, .skl i { animation: none; } }

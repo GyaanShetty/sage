@@ -7,6 +7,7 @@ import {
   Plus, Send, Trash2, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { readJson } from "@/lib/share";
 import "./research.css";
 
 /**
@@ -55,7 +56,7 @@ export function ResearchView() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const loadThreads = useCallback(async () => {
-    const j = await fetch("/api/research/thread").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/research/thread").catch(() => null);
     if (j?.ok) {
       setThreads(j.data.threads);
       setId((cur) => cur ?? j.data.threads[0]?.id ?? null);
@@ -64,7 +65,7 @@ export function ResearchView() {
   useEffect(() => { void loadThreads(); }, [loadThreads]);
 
   const loadThread = useCallback(async (threadId: string) => {
-    const j = await fetch(`/api/research/thread?id=${threadId}`).then((r) => r.json()).catch(() => null);
+    const j = await readJson(`/api/research/thread?id=${threadId}`).catch(() => null);
     if (j?.ok) { setThread(j.data.thread); setMessages(j.data.messages); }
   }, []);
   useEffect(() => { if (id) void loadThread(id); }, [id, loadThread]);
@@ -239,9 +240,9 @@ export function ResearchView() {
       </aside>
 
       {/* ── the conversation ─────────────────────────────────────────── */}
-      <main className="rs-main">
+      <div className="rs-main">
         <div className="rs-files">
-          <button onClick={() => fileRef.current?.click()} className="rs-attach">
+          <button onClick={() => fileRef.current?.click()} className="act">
             <Paperclip className="size-3.5" /> Attach
           </button>
           <input
@@ -346,7 +347,7 @@ export function ResearchView() {
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
           </button>
         </div>
-      </main>
+      </div>
 
       {dragging && <div className="rs-dropzone"><span>Drop to attach</span></div>}
     </div>

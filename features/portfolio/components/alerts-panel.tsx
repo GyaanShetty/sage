@@ -7,6 +7,7 @@ import { Metric } from "./metric";
 import { priced, rupees } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { asArray } from "@/lib/as-array";
+import { readJson } from "@/lib/share";
 
 interface Alert {
   id: string; symbol: string; kind: string; condition: string;
@@ -31,7 +32,7 @@ export function AlertsPanel() {
   const [wBusy, setWBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const j = await fetch("/api/portfolio/alerts").then((r) => r.json()).catch(() => null);
+    const j = await readJson("/api/portfolio/alerts").catch(() => null);
     setAlerts(asArray(j?.data));
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -60,8 +61,7 @@ export function AlertsPanel() {
 
   const runWhatIf = async () => {
     setWBusy(true); setWErr(null); setWi(null);
-    const j = await fetch(`/api/portfolio/whatif?symbol=${encodeURIComponent(w.symbol)}&amount=${w.amount}&range=${w.range}`)
-      .then((r) => r.json()).catch(() => null);
+    const j = await readJson(`/api/portfolio/whatif?symbol=${encodeURIComponent(w.symbol)}&amount=${w.amount}&range=${w.range}`).catch(() => null);
     if (j?.ok) setWi(j.data); else setWErr(j?.error ?? "Couldn't price that.");
     setWBusy(false);
   };
@@ -70,13 +70,13 @@ export function AlertsPanel() {
     <>
       <Box title="Tell me when" className="bk-w6">
         <div className="pp-form">
-          <input placeholder="Symbol" value={a.symbol} onChange={(e) => setA({ ...a, symbol: e.target.value })} />
-          <select value={a.kind} onChange={(e) => setA({ ...a, kind: e.target.value })}><option value="crypto">Crypto</option><option value="stock">Stock</option></select>
-          <select value={a.condition} onChange={(e) => setA({ ...a, condition: e.target.value })}>
+          <input aria-label="Symbol" placeholder="Symbol" value={a.symbol} onChange={(e) => setA({ ...a, symbol: e.target.value })} />
+          <select aria-label="Stock or crypto" value={a.kind} onChange={(e) => setA({ ...a, kind: e.target.value })}><option value="crypto">Crypto</option><option value="stock">Stock</option></select>
+          <select aria-label="Tell me when it" value={a.condition} onChange={(e) => setA({ ...a, condition: e.target.value })}>
             <option value="above">rises above</option><option value="below">falls below</option>
             <option value="pct_up">gains %/day</option><option value="pct_down">drops %/day</option>
           </select>
-          <input type="number" placeholder="Value" value={a.value} onChange={(e) => setA({ ...a, value: e.target.value })} onKeyDown={(e) => e.key === "Enter" && add()} />
+          <input type="number" aria-label="Value" placeholder="Value" value={a.value} onChange={(e) => setA({ ...a, value: e.target.value })} onKeyDown={(e) => e.key === "Enter" && add()} />
           <button onClick={add} disabled={busy} className="act go"><Plus className="size-3.5" /> Add</button>
         </div>
         <div className="pp-rows">
@@ -93,9 +93,9 @@ export function AlertsPanel() {
 
       <Box title="What if I had bought" className="bk-w6">
         <div className="pp-form">
-          <input placeholder="Symbol" value={w.symbol} onChange={(e) => setW({ ...w, symbol: e.target.value })} />
-          <input type="number" placeholder="Amount in rupees" value={w.amount} onChange={(e) => setW({ ...w, amount: e.target.value })} />
-          <select value={w.range} onChange={(e) => setW({ ...w, range: e.target.value })}>
+          <input aria-label="Symbol" placeholder="Symbol" value={w.symbol} onChange={(e) => setW({ ...w, symbol: e.target.value })} />
+          <input type="number" aria-label="Amount in rupees" placeholder="Amount in rupees" value={w.amount} onChange={(e) => setW({ ...w, amount: e.target.value })} />
+          <select aria-label="How far back" value={w.range} onChange={(e) => setW({ ...w, range: e.target.value })}>
             {["1mo", "3mo", "6mo", "1y", "2y", "5y"].map((r) => <option key={r} value={r}>{r} ago</option>)}
           </select>
           <button onClick={runWhatIf} disabled={wBusy || !w.symbol.trim()} className="act go">

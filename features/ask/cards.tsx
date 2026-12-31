@@ -81,6 +81,8 @@ function Made({ tool, output, input }: { tool: string; output: Bag; input: Bag }
     create_note: [String(input.title ?? "Note"), "note"],
     create_reminder: [String(output.text ?? input.text ?? "Reminder"), `reminder, ${when(output.remindAt ?? input.remindAt)}`],
     log_expense: [`${rupees(Number(input.amount))}, ${String(input.merchant ?? "")}`, (() => { const b = output.budget as { category?: string; remaining?: number } | undefined; return b?.category && typeof b.remaining === "number" ? `${b.category}, ${b.remaining < 0 ? `${rupees(-b.remaining)} over` : `${rupees(b.remaining)} left this month`}` : String(input.category ?? "spent"); })()],
+    log_income: [`${rupees(Number(input.amount))}, ${String(input.from ?? "")}`, typeof output.balanceNow === "number" ? `in, ${rupees(output.balanceNow)} now` : "came in"],
+    set_balance: [String(output.said ?? "Balance written down"), typeof output.notWrittenDown === "number" ? `${rupees(output.notWrittenDown)} was never logged` : "balance"],
     log_workout: [cap(String(input.type ?? "Workout")), `${input.minutes} minutes`],
     complete_task: [String(output.completed ?? "Task"), "done"],
   };
@@ -95,6 +97,16 @@ function Made({ tool, output, input }: { tool: string; output: Bag; input: Bag }
       <i>{state === "gone" ? <X aria-hidden /> : <Check aria-hidden />}</i><b>{what}</b><span>{state === "gone" ? "taken back" : state === "failed" ? "still there, try again" : kind}</span>
       {undo && state !== "gone" && <button onClick={() => void back()} disabled={state === "busy"}><Undo2 aria-hidden /> Undo</button>}
     </p>
+  );
+}
+
+function Money({ o }: { o: Bag }) {
+  const has = typeof o.balance === "number", days = Number(o.daysItLasts), came = Number(o.cameInThisMonth) || 0, went = Number(o.spentThisMonth) || 0, most = Math.max(came, went, 1);
+  return (
+    <Card title={has ? `${rupees(Number(o.balance))} in hand` : "No balance yet"} note={has && days ? `lasts ${days > 730 ? "over 2 years" : count(days, "day")}` : undefined} href="/budget">
+      <Rows rows={[{ name: "Came in this month", v: rupees(came), of: came / most, note: "" }, { name: "Spent this month", v: rupees(went), of: went / most, note: typeof o.burnPerDay === "number" ? `${rupees(o.burnPerDay)} a day` : "", bad: went > came }]} />
+      <ul className="ak-list">{list<{ name: string; now: number }>(o.accounts).map((a) => <li key={a.name}><span>{a.name}</span><b>{rupees(a.now)}</b></li>)}</ul>
+    </Card>
   );
 }
 
@@ -193,7 +205,8 @@ export function cardFor(tool: string, input: unknown, output: unknown): ReactNod
     case "plan_my_day": return Array.isArray(o.blocks) ? <PlanCard plan={o as unknown as DayPlan} /> : null;
     case "draw_board": return <Card title={String(o.title)} note={count(Number(o.things), "note")} href={String(o.page)}><Link href={String(o.page)} className="ak-draw"><Drawing of={(o.sketch ?? null) as Sketch | null} /></Link></Card>;
     case "list_tasks": return <Tasks tasks={list<Task>(o.tasks)} />;
-    case "create_task": case "create_note": case "create_reminder": case "log_expense": case "log_workout": case "complete_task": return <Made tool={tool} output={o} input={i} />;
+    case "create_task": case "create_note": case "create_reminder": case "log_expense": case "log_income": case "set_balance": case "log_workout": case "complete_task": return <Made tool={tool} output={o} input={i} />;
+    case "money_status": return <Money o={o} />;
     case "budget_status": return <Budget o={o} />;
     case "spending_summary": return <Spending o={o} />;
     case "health_status": return <Health o={o} />;
@@ -216,12 +229,12 @@ const DID: Record<string, string> = {
   list_tasks: "your tasks", calendar_events: "your calendar", unread_emails: "your inbox", read_mail: "your mail", career_mail: "your job mail", triage_inbox: "your inbox", list_reminders: "your reminders",
   knowledge_search: "your knowledge", recall_memory: "what it remembers", web_search: "the web", news_search: "the papers", github_status: "GitHub", list_github_repos: "your repositories", linkedin_activity: "LinkedIn", where_am_i: "where you are",
   spotify_now: "what's playing", spotify_control: "the music", local_files: "your files", list_files: "your files", read_file: "a file", stock_market: "the market", company_file: "five years of prices", watch_company: "your watchlist", market_school: "the market school",
-  my_assets: "what you own", my_products: "your products", portfolio_status: "your portfolio", spending_summary: "your spending", budget_status: "your budget", health_status: "your health", habits: "your habits", keeping_up: "who and what is due",
+  my_assets: "what you own", my_products: "your products", portfolio_status: "your portfolio", spending_summary: "your spending", budget_status: "your budget", money_status: "your balance", health_status: "your health", habits: "your habits", keeping_up: "who and what is due",
   career_pipeline: "your applications", list_automations: "your automations", task_details: "a task", study_status: "your study", subject_status: "your subjects", study_today: "tonight's study", training_progress: "your lifts", research_topic: "the research", find_papers: "the papers on it",
   dossier: "the file on it", whats_off: "what's off", readiness_check: "how ready you are", attention_drift: "where your time goes", shadow_book: "the trades not made", sitrep: "everything at once", overnight_report: "last night", calibration_check: "your past calls", show_chart: "your records", plan_my_day: "your day",
 };
 const DOES: Record<string, string> = {
-  create_task: "Adding a task", complete_task: "Ticking it off", create_note: "Writing a note", create_reminder: "Setting a reminder", snooze_reminder: "Moving a reminder", log_expense: "Writing down what you spent", log_workout: "Logging the session", remember: "Remembering that",
+  create_task: "Adding a task", complete_task: "Ticking it off", create_note: "Writing a note", create_reminder: "Setting a reminder", snooze_reminder: "Moving a reminder", log_expense: "Writing down what you spent", log_income: "Writing down what came in", set_balance: "Setting your balance", log_workout: "Logging the session", remember: "Remembering that",
   draft_email: "Drafting an email", draft_reply: "Drafting a reply", draw_board: "Drawing it", add_asset: "Putting it on the books", product_update: "Writing it down", create_calendar_event: "Your calendar", move_calendar_event: "Your calendar", cancel_calendar_event: "Your calendar",
   create_github_repo: "A new repository", phone_action: "Your phone", set_reminder_lead: "Reminder timing", career_update: "Your applications", log_study: "Logging study", log_subject_session: "Logging study", mark_unit: "Marking a unit", plan_study: "Planning study", save_paper: "Saving a paper", record_decision: "Recording the decision", argue_against: "Arguing the other side", play_it_out: "Playing it out", link_items: "Linking them",
 };

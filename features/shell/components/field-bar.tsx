@@ -14,8 +14,9 @@ import { LookSwitch } from "@/components/look";
 import { useShellStore } from "@/features/shell/store";
 import { FocusChip } from "@/features/focus/focus-bits";
 import { PAGES, pageAt } from "./pages";
-import { AskButton } from "@/features/ask/panel";
-import { VoiceButton } from "./instrument-bar";
+import { AskButton } from "@/features/ask/host";
+import { AddButton } from "@/features/add/host";
+import { VoiceButton } from "./voice-button";
 
 function Now() {
   // In an effect: a clock rendered on the server is wrong before it paints.
@@ -58,6 +59,7 @@ export function FieldBar() {
       <button className="fb-find" onClick={() => { sound.tick(); open(true); }} aria-label="Search">
         <Search size={16} strokeWidth={1.6} aria-hidden /><span>Search</span><kbd>⌘K</kbd>
       </button>
+      <AddButton className="fb-add" />
       <AskButton className="fb-ask" />
       <div className="fb-now">
         <FocusChip />

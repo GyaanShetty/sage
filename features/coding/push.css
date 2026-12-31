@@ -2,7 +2,7 @@
 
 .pu-card { border: 1px solid var(--border-glass); border-radius: 10px; background: var(--panel); padding: 13px; }
 .pu-cardhead { display: flex; align-items: center; gap: 7px; margin-bottom: 11px; color: var(--muted); }
-.pu-cardhead h3 { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; font-weight: 500; color: var(--muted); margin: 0; }
+.pu-cardhead h2 { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; font-weight: 500; color: var(--muted); margin: 0; }
 .pu-avg { margin-left: auto; font-family: var(--mono); font-size: 12px; letter-spacing: .8px; color: var(--subtle); }
 .pu-path { color: var(--live); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
 .pu-dim { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; color: var(--subtle); }
@@ -13,18 +13,8 @@
 .pu-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pu-grow { flex: 1; min-width: 200px; }
 .pu-field > span { font-family: var(--mono); font-size: 12px; color: var(--subtle); }
-.pu-field input, .pu-field select {
-  background: var(--glass); border: 1px solid var(--border-glass); color: var(--foreground);
-  font-size: 13px; padding: 8px 10px; border-radius: 6px; outline: none; min-width: 0; width: 100%;
-}
-.pu-field input:focus, .pu-field select:focus { border-color: var(--live-dim); }
+.pu-field .fld { width: 100%; }
 
-.pu-btn {
-  display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; color: var(--muted); background: var(--glass);
-  border: 1px solid var(--border-glass); padding: 9px 11px; border-radius: 6px; cursor: pointer;
-}
-.pu-btn:hover:not(:disabled) { color: var(--foreground); border-color: var(--live-dim); }
-.pu-btn:disabled { opacity: .4; cursor: default; }
 
 .pu-newrepo { margin-top: 4px; }
 .pu-newrepo input {

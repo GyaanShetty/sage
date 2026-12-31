@@ -13,18 +13,18 @@
 .ml-from { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-subj { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ml-snip { font-size: 12px; color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ml-date { font-family: var(--mono); font-size: 10.5px; color: var(--subtle); text-align: right; }
+.ml-date { font-family: var(--mono); font-size: 12px; color: var(--subtle); text-align: right; }
 .ml-item.unread .ml-from, .ml-item.unread .ml-subj { color: var(--foreground); font-weight: 500; }
 
 .ml-body { padding: 4px 2px 16px; }
 .ml-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.ml-btn { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--muted); background: none; border: 1px solid var(--border-glass); padding: 6px 10px; cursor: pointer; text-decoration: none; }
+.ml-btn { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .4px; color: var(--muted); background: none; border: 1px solid var(--border-glass); padding: 6px 10px; cursor: pointer; text-decoration: none; }
 .ml-btn:hover:not(:disabled) { color: var(--foreground); border-color: var(--border-glass-strong); }
 .ml-btn:disabled { opacity: .5; cursor: default; }
 .ml-btn.primary { color: var(--live); border-color: var(--live-dim); }
 
 .ml-summary { border-left: 2px solid var(--live-dim); padding: 9px 12px; background: var(--glass); margin-bottom: 12px; }
-.ml-urg { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; padding: 3px 7px; border: 1px solid currentColor; }
+.ml-urg { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; padding: 3px 7px; border: 1px solid currentColor; }
 .u-now { color: #9b9b9b; }
 .u-week { color: var(--signal); }
 .u-when { color: var(--muted); }
@@ -32,7 +32,7 @@
 .ml-gist { font-size: 13px; line-height: 1.55; color: var(--muted); margin-top: 8px; }
 .ml-asks { margin: 8px 0 0 16px; font-size: 12.5px; color: var(--muted); list-style: disc; }
 .ml-asks li { margin-bottom: 3px; }
-.ml-deadline { font-family: var(--mono); font-size: 10.5px; color: var(--signal); margin-top: 8px; }
+.ml-deadline { font-family: var(--mono); font-size: 12px; color: var(--signal); margin-top: 8px; }
 
 /* pre, not dangerouslySetInnerHTML — the body is untrusted markup. */
 .ml-raw { font-family: inherit; font-size: 12.5px; line-height: 1.6; color: var(--subtle); white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow-y: auto; border: 1px solid var(--border-glass); padding: 11px; }
@@ -53,14 +53,14 @@
 /* ── attachments ────────────────────────────────────────────────────────────
    Shown, not merely counted: an attached screenshot usually *is* the mail. */
 .ml-atts { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-glass); }
-.ml-attlbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); }
+.ml-attlbl { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; color: var(--subtle); }
 .ml-attgrid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
 .ml-att { display: flex; flex-direction: column; gap: 4px; width: 150px; padding: 8px; border: 1px solid var(--border-glass); text-decoration: none; transition: border-color .15s ease; }
 .ml-att:hover { border-color: var(--live-dim); }
 .ml-attimg { width: 100%; height: 92px; object-fit: cover; background: var(--glass); display: block; }
 .ml-attico { display: flex; align-items: center; justify-content: center; height: 92px; background: var(--glass); color: var(--subtle); }
-.ml-attname { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ml-attsize { font-family: var(--mono); font-size: 10.5px; letter-spacing: .4px; color: var(--subtle); }
+.ml-attname { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-attsize { font-family: var(--mono); font-size: 12px; letter-spacing: .4px; color: var(--subtle); }
 
 /* Why you cannot reply, said in the place the reply box would have been. */
 .ml-noreply {
@@ -69,11 +69,11 @@
   border: 1px solid var(--rule);
   border-left: 2px solid var(--warn);
   background: var(--glass);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
 }
-.ml-noreply code { color: var(--foreground); font-size: 10.5px; }
+.ml-noreply code { color: var(--foreground); font-size: 12px; }
 
 .ml-find { width: 250px; max-width: 100%; }
 @media (max-width: 640px) { .ml form, .ml-find { width: 100%; } }

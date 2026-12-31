@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Moving } from "@/components/moving";
 import { KnowledgeView, type SourceItem } from "@/features/knowledge/components/knowledge-view";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 
@@ -15,5 +16,5 @@ export default async function KnowledgePage() {
     .eq("userId", DEFAULT_USER_ID)
     .order("createdAt", { ascending: false })
     .limit(100);
-  return <KnowledgeView sources={(data ?? []) as SourceItem[]} />;
+  return <Moving><KnowledgeView sources={(data ?? []) as SourceItem[]} /></Moving>;
 }

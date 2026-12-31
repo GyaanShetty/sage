@@ -1,5 +1,6 @@
 import { db, DEFAULT_USER_ID, ensureDefaultUser } from "@/infrastructure/db/supabase";
 import type { Item } from "@/core/assets";
+import { poke } from "@/core/automation/poke";
 import { addExpense, listExpenses } from "@/core/finance/expenses";
 import { trashRow } from "@/core/ops/trash";
 import { TZ, tzDay } from "@/lib/config";
@@ -67,6 +68,7 @@ export async function addIncome(raw: Record<string, unknown>): Promise<{ id: str
   await ensureDefaultUser();
   const { error } = await db.from("Event").insert({ id, userId: DEFAULT_USER_ID, type: IN, payload });
   if (error) throw new Error(error.message);
+  poke("income");
   return { id, said: `${rupees(amount)} in from ${payload.from}.` };
 }
 

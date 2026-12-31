@@ -1,3 +1,4 @@
+import { poke } from "@/core/automation/poke";
 import { generateObject } from "ai";
 import { trashRow } from "@/core/ops/trash";
 import { z } from "zod";
@@ -91,6 +92,7 @@ export async function addExpense(e: Partial<Expense>): Promise<string> {
       ...(e.account ? { account: e.account } : {}),
     },
   });
+  poke("spent");
   return id;
 }
 

@@ -1,3 +1,4 @@
+import { poke } from "@/core/automation/poke";
 import { db, DEFAULT_USER_ID, ensureDefaultUser } from "@/infrastructure/db/supabase";
 import { tzDay } from "@/lib/config";
 import { addDays, assess, clampTarget, type Habit, type HabitState, type Tick } from "./index";
@@ -46,6 +47,7 @@ export async function setTick(habitId: string, on: boolean, day = tzDay(), name?
     ? await db.from("Event").upsert({ id, userId: DEFAULT_USER_ID, type: TICK, payload: { habitId, day, habit: name } }, { onConflict: "id", ignoreDuplicates: true })
     : await db.from("Event").delete().eq("id", id).eq("userId", DEFAULT_USER_ID);
   if (error) throw new Error(error.message);
+  if (on) poke("habit");
 }
 
 /** Put away, with its history intact. */

@@ -1,3 +1,4 @@
+import { poke } from "@/core/automation/poke";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { sendPush } from "@/infrastructure/push";
 import { stripMarker } from "./prep";
@@ -89,6 +90,7 @@ export async function fireDueReminders(limit = 50): Promise<FiredReminder[]> {
     });
   }
 
+  if (fired.length) poke("reminder");
   return fired;
 }
 

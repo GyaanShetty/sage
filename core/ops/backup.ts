@@ -86,7 +86,7 @@ const PAGE = 1000;
  * reconnecting Google by hand — so those stay, and are the reason BACKUP_REPO
  * is checked for being private on every single run.
  */
-const NEVER_BACKED_UP = new Set(["ops.apikeys"]);
+const NEVER_BACKED_UP = new Set(["ops.apikeys", "ops.connection"]);
 
 function redact(table: string, rows: Record<string, unknown>[]): Record<string, unknown>[] {
   if (table !== "Event") return rows;

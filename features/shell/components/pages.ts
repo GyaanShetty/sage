@@ -31,7 +31,7 @@ export const PAGES: Item[] = [
   { href: "/code", label: "Code", icon: Code2, hint: "lab", group: "WORK" },
   { href: "/push", label: "Push", icon: GitBranch, hint: "to github", group: "WORK" },
   { href: "/products", label: "Products", icon: Boxes, hint: "what you run and sell", group: "WORK" },
-  { href: "/automations", label: "Automations", icon: Zap, hint: "standing orders", group: "WORK" },
+  { href: "/automations", label: "Automations", icon: Zap, hint: "when this, do that · apps", group: "WORK" },
 
   { href: "/markets", label: "Markets", icon: CandlestickChart, hint: "indices · crypto", group: "MONEY" },
   { href: "/crowler", label: "Stocks", icon: ScanSearch, hint: "crowler · the whole NSE", group: "MONEY" },

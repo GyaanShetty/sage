@@ -53,6 +53,7 @@ export function undoOf(tool: string, output: unknown): { url: string; scope: str
     case "log_income": return { url: `/api/money?id=${id}`, scope: "money" };
     case "log_workout": return { url: `/api/health?id=${id}`, scope: "health" };
     case "log_food": return { url: `/api/fitness?food=${id}`, scope: "health" };
+    case "make_automation": return { url: `/api/automation/${id}`, scope: "automations" };
     case "draw_board": return { url: `/api/board?id=${id}`, scope: "boards" };
     default: return null;
   }
@@ -62,13 +63,14 @@ export function undoOf(tool: string, output: unknown): { url: string; scope: str
 export const SCOPE: Record<string, string> = {
   create_task: "tasks", complete_task: "tasks", create_note: "notes", log_expense: "expenses", log_income: "money", set_balance: "money", log_workout: "health", log_food: "health", habits: "habits", keeping_up: "people",
   create_reminder: "reminders", snooze_reminder: "reminders", create_calendar_event: "calendar", move_calendar_event: "calendar", cancel_calendar_event: "calendar",
-  add_asset: "assets", product_update: "products", watch_company: "stocks", log_study: "study", log_subject_session: "study", mark_unit: "study", draw_board: "boards", career_update: "career",
+  add_asset: "assets", product_update: "products", watch_company: "stocks", log_study: "study", log_subject_session: "study", mark_unit: "study", draw_board: "boards", make_automation: "automations", career_update: "career",
 };
 
 /** Ways in, by page. The first is always the page itself. */
 const READ = "Read this page to me in three lines";
 const WAYS: [RegExp, string[]][] = [
   [/^\/(dashboard)?$/, ["What should I do first today?", "Show my sleep against my steps", "Where did my money go this month?"]],
+  [/^\/(automations)/, ["What is running by itself, and did any fail?", "Every weekday at 8, send me my day", "Tell me when I spend over 2000", "Which apps are connected?"]],
   [/^\/(fitness)/, ["What should I train today?", "Which muscles am I leaving out?", "Did I eat enough protein today?", "Show my protein by day"]],
   [/^\/(health)/, [READ, "Show my sleep against my steps", "Am I getting stronger?", "Show my steps by day of the week"]],
   [/^\/budget/, ["How long will my money last?", "Show my balance over 90 days", "Where did my money go this month?", "Show money in against spending"]],

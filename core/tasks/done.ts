@@ -1,4 +1,5 @@
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
+import { poke } from "@/core/automation/poke";
 import { tzDay } from "@/lib/config";
 
 /**
@@ -26,6 +27,7 @@ export async function logTaskDone(task: { id: string; title: string }): Promise<
   // The task itself is already done by now. Losing the note about when must
   // not turn into an error on the tap that finished it.
   if (error) console.error("[tasks] completion not logged:", error.message);
+  else poke("task_done");
 }
 
 /** It was a mis-tap: today's completion never happened. */

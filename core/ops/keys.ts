@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, scryptSync } from "node:crypto";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 
 /**
@@ -88,6 +88,16 @@ export function unseal(sealed: string): string | null {
     // and throwing here would take down every model call at once.
     return null;
   }
+}
+
+/**
+ * A string only this server can make, always the same for the same words.
+ *
+ * What an outside app shows to prove it was given an address by SAGE. Derived
+ * and not stored, so the database holds nothing that opens the door.
+ */
+export function sign(what: string): string {
+  return createHmac("sha256", derive()).update(`sign:${what}`).digest("base64url").slice(0, 32);
 }
 
 export function keyStorageAvailable(): boolean {

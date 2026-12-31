@@ -58,7 +58,7 @@ export const NEVER_PRUNE = [
   "career.application", "finance.expense", "link.edge", "task.meta",
   "skill.node", "skill.progress", "research.brief", "review.card",
   "life.report", "weekly.review", "daily.digest", "memory.consolidated",
-  "push.subscription", "phone.action", "ops.error", "file.uploaded",
+  "push.subscription", "ops.connection", "phone.action", "ops.error", "file.uploaded",
   "task.done", "habit.def", "habit.tick", "life.goal", "people.person", "people.touch", "house.job", "house.done", "home.layout", "home.yours", "news.topics",
   "school.check", "school.trade", "school.guess", "stock.watch",
   "asset.item", "asset.snapshot", "product.def", "product.work", "product.move", "product.watch",

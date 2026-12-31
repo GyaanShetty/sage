@@ -545,13 +545,28 @@ export async function searchGmail(query: string, maxResults = 6): Promise<EmailS
   return out;
 }
 
+/** A subject is one line, whatever it was made from, and plain letters or else wrapped. */
+export function subjectLine(s: string): string {
+  const one = s.replace(/[\r\n]+/g, " ").trim().slice(0, 180);
+  return /^[\x20-\x7e]*$/.test(one) ? one : `=?UTF-8?B?${Buffer.from(one).toString("base64")}?=`;
+}
+
+/** An email from the user to the user. The address is asked for, so it can't be anybody else's. */
+export async function mailMyself(subject: string, body: string): Promise<boolean | null> {
+  const token = await getGoogleAccessToken();
+  if (!token) return null;
+  const res = await proxyFetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", { headers: { authorization: `Bearer ${token}` } });
+  const to = res.ok ? ((await res.json()) as { emailAddress?: string }).emailAddress : undefined;
+  return to ? sendGmail(to, subject, body) : null;
+}
+
 /** Send an email via Gmail (compose scope). Used for the weekly review the user asked SAGE to email. */
 export async function sendGmail(to: string, subject: string, body: string): Promise<boolean | null> {
   const token = await getGoogleAccessToken();
   if (!token) return null;
   const raw = [
     `To: ${to}`,
-    `Subject: ${subject}`,
+    `Subject: ${subjectLine(subject)}`,
     "Content-Type: text/plain; charset=UTF-8",
     "",
     body,

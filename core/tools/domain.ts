@@ -9,6 +9,7 @@ import { addLink, LINK_KINDS, type LinkKind } from "@/core/links/graph";
 import { setTaskMeta } from "@/core/tasks/meta";
 import { research } from "@/core/research/deep";
 import { fitnessTools } from "./fitness";
+import { automateTools } from "./automate";
 import { tzDay } from "@/lib/config";
 
 /**
@@ -38,6 +39,7 @@ async function events<T>(type: string, limit = 50): Promise<T[]> {
 
 export const domainTools = {
   ...fitnessTools,
+  ...automateTools,
   stock_market: tool({
     description:
       "The Indian stock market (NSE) from SAGE's own crawler: how many companies rose and fell, the biggest movers, today's market headlines, and one company's last closing price. Use for any question about Indian shares or how the market did. Facts only: report them, never recommend buying or selling.",
@@ -373,16 +375,17 @@ export const domainTools = {
         .select("id, name, trigger, workflow, enabled, lastRunAt")
         .eq("userId", DEFAULT_USER_ID)
         .limit(30);
-      const rows = (data ?? []) as { id: string; name: string; trigger: { type?: string; time?: string; when?: string }; workflow: { directive?: string }; enabled: boolean; lastRunAt: string | null }[];
+      const { sayTrigger, stepsOf } = await import("@/core/automation/recipe"), { fromUtc } = await import("@/lib/clock"), { TZ } = await import("@/lib/config");
+      const rows = (data ?? []) as unknown as import("@/core/automation/run").AutomationRow[];
       return {
         ok: true,
         count: rows.length,
         armed: rows.filter((r) => r.enabled).length,
         automations: rows.map((r) => ({
           name: r.name,
-          when: r.trigger?.type === "condition" ? r.trigger.when : `daily ${r.trigger?.time ?? "?"} UTC`,
+          when: sayTrigger(r.trigger, (t) => fromUtc(t, TZ)),
           armed: r.enabled,
-          directive: (r.workflow?.directive ?? "").slice(0, 160),
+          directive: stepsOf(r.workflow).map((s) => s.text).join(" Then: ").slice(0, 240),
           lastRunAt: r.lastRunAt,
         })),
       };

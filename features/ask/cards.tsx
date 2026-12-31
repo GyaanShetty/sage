@@ -17,6 +17,7 @@ import { notifyDataChanged } from "@/lib/live";
 import { rupees } from "@/lib/money";
 import { sound } from "@/lib/sound";
 import { ChartCard } from "./chart-card";
+import { PictureCard } from "./picture-card";
 import { PlanCard } from "./plan-card";
 import "./ask.css";
 
@@ -215,6 +216,7 @@ export function cardFor(tool: string, input: unknown, output: unknown): ReactNod
     case "list_tasks": return <Tasks tasks={list<Task>(o.tasks)} />;
     case "create_task": case "create_note": case "create_reminder": case "log_expense": case "log_income": case "set_balance": case "log_workout": case "complete_task": return <Made tool={tool} output={o} input={i} />;
     case "play_sound": return o.mix ? <SoundCard mix={o.mix as Mix} /> : null;
+    case "show_picture": return <PictureCard of={String(o.of ?? "")} at={Number(o.at) || 0} />;
     case "money_status": return <Money o={o} />;
     case "budget_status": return <Budget o={o} />;
     case "spending_summary": return <Spending o={o} />;
@@ -244,7 +246,7 @@ const DID: Record<string, string> = {
 };
 const DOES: Record<string, string> = {
   create_task: "Adding a task", complete_task: "Ticking it off", create_note: "Writing a note", create_reminder: "Setting a reminder", snooze_reminder: "Moving a reminder", log_expense: "Writing down what you spent", log_income: "Writing down what came in", set_balance: "Setting your balance", log_workout: "Logging the session", remember: "Remembering that",
-  play_sound: "Mixing a sound", draft_email: "Drafting an email", draft_reply: "Drafting a reply", draw_board: "Drawing it", add_asset: "Putting it on the books", product_update: "Writing it down", create_calendar_event: "Your calendar", move_calendar_event: "Your calendar", cancel_calendar_event: "Your calendar",
+  play_sound: "Mixing a sound", show_picture: "Drawing it", draft_email: "Drafting an email", draft_reply: "Drafting a reply", draw_board: "Drawing it", add_asset: "Putting it on the books", product_update: "Writing it down", create_calendar_event: "Your calendar", move_calendar_event: "Your calendar", cancel_calendar_event: "Your calendar",
   create_github_repo: "A new repository", phone_action: "Your phone", set_reminder_lead: "Reminder timing", career_update: "Your applications", log_study: "Logging study", log_subject_session: "Logging study", mark_unit: "Marking a unit", plan_study: "Planning study", save_paper: "Saving a paper", record_decision: "Recording the decision", argue_against: "Arguing the other side", play_it_out: "Playing it out", link_items: "Linking them",
 };
 const named = (t: string) => DOES[t] ?? cap(DID[t] ?? t.replace(/_/g, " "));

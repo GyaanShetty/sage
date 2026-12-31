@@ -82,3 +82,8 @@
 
 @media (pointer: coarse) { .ak-blank .mouse { display: none; } .ak-top :is(button, a), .ak-i { width: 42px; height: 42px; } .ak-line-in textarea { min-height: 42px; padding-block: 11px; font-size: 16px; } .ak-tools button { width: 42px; height: 42px; } .ak-do, .ak-seg button, .ak-card select { height: 40px; } .ak-next button { min-height: 42px; } .ak-plan li button, .ak-tasks button { width: 40px; height: 40px; } .ak-plan li { grid-template-columns: 46px minmax(0, 1fr) auto 38px; } .ak-made button { min-height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .ak, .ak-veil, .ak-pick, .ak-card, .ak-q, .ak-a, .ak-next button { animation: none; } }
+
+/* A picture in characters, in an answer. */
+.ak-pic { margin: 0; border-radius: 14px; overflow: hidden; background: #0c0c0d; }
+.ak-pic > div { position: relative; height: 380px; overflow: hidden; } .ak-pic canvas { position: absolute; left: 0; top: 0; }
+.ak-pic figcaption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 48px; padding: 6px 8px 6px 16px; font: 400 13px/1.4 var(--mono); color: rgb(255 255 255 / .74); } .ak-pic a { color: inherit; text-underline-offset: 3px; }

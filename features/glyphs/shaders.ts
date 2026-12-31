@@ -88,7 +88,7 @@ float cr=.86*(1.-pow(abs(q.x/1.25),2.));l=max(l,smoothstep(.05,.0,abs(q.y-cr))*.
 float ls=fract(q.x*7.+q.y*q.x*2.);l=max(l,step(0.,q.y-up)*step(q.y-up,.16)*smoothstep(.16,.0,abs(ls-.5))*step(abs(q.x),1.05)*.75*(1.-bl));}
  else if(S==7){vec2 q=p*fit;
 vec2 e=q/Z*.5+.5;
-if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){l=dot(texture(A,e).rgb,vec3(.3,.59,.11));l*=smoothstep(0.,.05,e.x)*smoothstep(1.,.95,e.x)*smoothstep(0.,.05,e.y)*smoothstep(1.,.95,e.y);}}
+if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){l=dot(texture(A,e).rgb,vec3(.3,.59,.11));l*=.86+.3*smoothstep(-.2,1.,sin(q.x*1.7+q.y*.8-T*.55+m.x*3.));l*=smoothstep(0.,.05,e.x)*smoothstep(1.,.95,e.x)*smoothstep(0.,.05,e.y)*smoothstep(1.,.95,e.y);}}
  else{vec3 ro3=vec3(0,0,4.2),rd=normalize(vec3(p*.98,-4.));
 float ya=S==0||S==8?sin(T*.7)*.62+m.x*.9:S==3?-.5+.22*sin(T*.4)+m.x*.8:S==4?.35+.3*sin(T*.5)+m.x*1.2:S==5?.25*sin(T*.4)+m.x*.6:-.45+m.x;
 float pi=S==4?.50:S==3?.16:S==2?.12:.0;pi-=m.y*.5;

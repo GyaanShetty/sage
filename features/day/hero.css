@@ -15,11 +15,17 @@
 .hr-say { margin: 0; min-height: 1.45em; font: 400 17px/1.45 var(--mono); color: #fff; text-wrap: balance; animation: hr-say .7s backwards; }
 @keyframes hr-say { from { opacity: 0; } }
 .hr-in .hd-plan { max-width: none; } .hr-in .hd-ask { background: rgb(22 22 23 / .94); -webkit-backdrop-filter: none; backdrop-filter: none; } .hr-in .hd-chips > * { background: rgb(30 30 31 / .94); }
-.hr .k-credit { z-index: 2; pointer-events: none; }
+.hr .k-credit { z-index: 2; pointer-events: none; } .hr .k-credit a { pointer-events: auto; color: inherit; text-underline-offset: 3px; }
 
 .hr-do { position: absolute; z-index: 4; top: 12px; right: 12px; display: flex; gap: 4px; }
 .hr-do button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(22 22 23 / .8); color: rgb(255 255 255 / .82); cursor: pointer; transition: background .16s, color .16s; }
 .hr-do button:hover { background: #29292a; color: #fff; } .hr-do [aria-expanded="true"], .hr-do [aria-pressed="true"] { background: #f2f2f0; color: #101010; } .hr-do svg { width: 18px; height: 18px; stroke-width: 1.7; }
+
+.hr-do form { display: flex; align-items: center; width: 250px; height: 44px; border: 1px solid transparent; border-radius: var(--k-pill); background: rgb(22 22 23 / .88); transition: width .35s cubic-bezier(.16, 1, .3, 1), border-color .16s; } .hr-do form:focus-within { width: 340px; border-color: rgb(255 255 255 / .5); }
+.hr-do form input { flex: 1; min-width: 0; height: 100%; padding: 0 0 0 18px; border: 0; background: none; color: #fff; font: 400 15px/1 var(--mono); outline: none !important; text-overflow: ellipsis; } .hr-do form input::placeholder { color: rgb(255 255 255 / .72); }
+.hr-do form button { width: 40px; height: 40px; margin-right: 1px; background: none; } .hr-do form button[data-off] { opacity: 0; }
+.hr-err { position: absolute; z-index: 4; top: 64px; right: 12px; max-width: min(340px, 100% - 24px); margin: 0; padding: 11px 16px; border-radius: 14px; background: #191919; font: 400 14px/1.45 var(--mono); color: #fff; }
+.hr-own .kept { display: inline-flex; border-radius: var(--k-pill); background: #262627; } .hr-own .kept button:last-child { width: 36px; padding: 0; justify-content: center; } .hr-own .kept svg { width: 14px; height: 14px; }
 
 .hr-own { position: absolute; z-index: 4; left: clamp(12px, 3cqw, 40px); bottom: clamp(12px, 3cqw, 40px); width: min(440px, 100% - 24px); max-height: calc(100% - 76px); overflow-y: auto; display: grid; gap: 14px; padding: 16px; border-radius: 16px; background: #191919; animation: hr-own .28s cubic-bezier(.16, 1, .3, 1); }
 /* It takes the words' place, so the picture can be seen changing. */
@@ -33,6 +39,7 @@
 .hr-own p { margin: 0; font: 400 13px/1.45 var(--mono); color: rgb(255 255 255 / .7); }
 .hr :is(.hr-do, .hr-own) :is(button, input):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
+@media (max-width: 599px) { .hr-do { left: 12px; } .hr-do form { flex: 1; width: auto !important; min-width: 0; } .hr-do form input { font-size: 16px; } }
 @media (max-width: 899px) { .hr { height: clamp(580px, 84svh, 700px); } .hr-say { font-size: 16px; } .hr .k-credit { display: none; } }
 @media (prefers-reduced-motion: reduce) { .hr-in, .hr-gl { transition: none; } .hr-say, .hr-own { animation: none; } }
 html[data-calm] .hr :is(.hr-in, .hr-gl) { transition: none; } html[data-calm] .hr :is(.hr-say, .hr-own) { animation: none; }

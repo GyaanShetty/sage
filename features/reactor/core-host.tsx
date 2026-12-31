@@ -42,12 +42,18 @@ export function CoreHost() {
       setSteer({ slot: PAGES.indexOf(page), at: Date.now() });
       show();
     };
+    const picture = (e: Event) => {
+      const what = String((e as CustomEvent).detail ?? ""); if (!what) return;
+      if (location.pathname === "/dashboard") window.dispatchEvent(new CustomEvent("sage:become", { detail: what })); else router.push(`/dashboard?become=${encodeURIComponent(what)}`);
+    };
     window.addEventListener("keydown", onKey);
+    window.addEventListener("sage:picture", picture);
     window.addEventListener("sage:open-core", show);
     window.addEventListener("sage:nav-open", show);
     window.addEventListener("sage:navigate", steerTo);
     return () => {
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("sage:picture", picture);
       window.removeEventListener("sage:open-core", show);
       window.removeEventListener("sage:nav-open", show);
       window.removeEventListener("sage:navigate", steerTo);

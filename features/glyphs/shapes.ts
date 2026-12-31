@@ -5,7 +5,7 @@ export type Shape = "head" | Exclude<Drawn, "word"> | "time";
 export interface Picture { id: Shape | "word"; text?: string; photo?: string }
 /** Where the picture goes, as parts of the canvas from its top left. */
 export interface Area { x: number; y: number; w: number; h: number }
-export const keyOf = (p: Picture) => `${p.id}${p.text ?? ""}${p.photo ? p.photo.length : ""}`;
+export const keyOf = (p: Picture) => `${p.id}${p.text ?? ""}${p.photo ? p.photo.length + p.photo.slice(p.photo.length >> 1).slice(0, 24) : ""}`;
 
 /** The ones that can be asked for by name. */
 export const NAMED: { id: Shape; name: string }[] = [

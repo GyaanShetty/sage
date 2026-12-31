@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKey } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowUpRight, Timer, HeartPulse, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, Dumbbell, Equal, Feather, FileText,
+  ArrowUpRight, Timer, HeartPulse, Image as ImageIcon, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, Dumbbell, Equal, Feather, FileText,
   Eye, GraduationCap, Microscope, PackageCheck, Bug, Mic, Paperclip, Receipt, ScanSearch, Search, Sparkles, TriangleAlert, AudioLines, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { PLATES, plateSrc, type Plate } from "@/components/plates";
@@ -179,6 +179,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
 
   const obey = useCallback(async (c: Command) => {
     if (c.kind === "page") return go(c.href);
+    if (c.kind === "become") { if (path === "/dashboard") return close(() => window.dispatchEvent(new CustomEvent("sage:become", { detail: c.what }))); return go(`/dashboard?become=${encodeURIComponent(c.what)}`); }
     if (c.kind === "ask") return go(`/chat?ask=${encodeURIComponent(c.text)}`);
     if (c.kind === "sum") {
       await navigator.clipboard?.writeText(String(c.value)).catch(() => {});
@@ -303,6 +304,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
                 : command.kind === "came" ? [Wallet, `₹${command.amount.toLocaleString("en-IN")} came in${command.from ? `, ${command.from.toLowerCase()}` : ""}`, "income"]
                 : command.kind === "holds" ? [Wallet, `₹${command.amount.toLocaleString("en-IN")} is what’s in ${command.name || "the bank"}`, "balance"]
                 : command.kind === "measure" ? [HeartPulse, sayMeasure(command.what, command.value).join(" "), "today"]
+                : command.kind === "become" ? [ImageIcon, `Turn the picture into ${command.what}`, "on Home"]
                 : command.kind === "sound" ? [AudioLines, command.ask.do === "play" ? `Play ${sayMix(command.ask.mix)}` : command.ask.do === "stop" ? "Stop the sound" : `Stop everything in ${command.ask.minutes} minutes`, "sound"]
                 : command.kind === "focus" ? [Timer, `Focus for ${command.minutes} minutes`, command.on || undefined]
                 : command.kind === "habit" ? [CheckSquare, `Tick off ${findHabit(tel.habits, command.name)?.name ?? command.name}`, "today"]

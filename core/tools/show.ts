@@ -58,6 +58,12 @@ export const showTools = {
     },
   }),
 
+  show_picture: tool({
+    description: "Show a picture made of characters in the answer. Use it whenever they ask to see, draw or picture a thing, and also, unasked, alongside your answer when they ask about something that can be seen: an animal, a place, a building, an object, a planet, a part of the body, a historical figure. Not for their own data, for code, or for a diagram. The browser draws it in a few seconds, so don't describe it or say it is ready.",
+    inputSchema: z.object({ of: z.string().min(2).max(120).describe("The one thing to show, in a few plain words, with nothing private in it") }),
+    execute: async ({ of }) => ({ ok: true, of, at: Date.now() }),
+  }),
+
   plan_my_day: tool({
     description: "Fit the user's loose tasks into the free time in their day, round the calendar, the timetable and anything with a time already. It only suggests: nothing moves until the user accepts it on the card. Use for 'plan my day', 'when can I do all this', 'fit these in'.",
     inputSchema: z.object({}),

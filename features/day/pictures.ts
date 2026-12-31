@@ -71,7 +71,8 @@ export function pictures(k: Known): Said[] {
 
 export const CELLS = { min: 5, max: 13, usual: 6.5 } as const;
 /** `pick` is null while the day chooses. */
-export interface Taste { pick: Shape | "word" | null; word: string; cell: number; hold: boolean }
+export type Pick = Shape | "word" | `asked:${string}`;
+export interface Taste { pick: Pick | null; word: string; cell: number; hold: boolean }
 export const TASTE: Taste = { pick: null, word: "", cell: CELLS.usual, hold: false };
 const KNOWN = ["head", "horse", "mark", "dumbbell", "market", "cup", "eye", "rain", "time", "photo", "word"];
 export function tasteFrom(raw: string | null): Taste {
@@ -79,6 +80,6 @@ export function tasteFrom(raw: string | null): Taste {
   try { v = JSON.parse(raw ?? "null"); } catch { /* start again */ }
   if (!v || typeof v !== "object") return TASTE;
   const word = typeof v.word === "string" ? v.word.slice(0, 12) : "", cell = Number(v.cell);
-  const pick = typeof v.pick === "string" && KNOWN.includes(v.pick) && (v.pick !== "word" || word.trim()) ? v.pick : null;
+  const pick = typeof v.pick === "string" && (KNOWN.includes(v.pick) || /^asked:[\w-]{1,24}$/.test(v.pick)) && (v.pick !== "word" || word.trim()) ? v.pick : null;
   return { pick, word, cell: cell >= CELLS.min && cell <= CELLS.max ? cell : CELLS.usual, hold: v.hold === true };
 }

@@ -67,6 +67,11 @@ const LIVE_TOOLS = [
         },
       },
       {
+        name: "show_picture",
+        description: "Turn the big picture on the Home screen into anything the user names: an animal, a place, an object, a person, an idea. Use when they say show me, draw, or turn into.",
+        parameters: { type: "OBJECT" as const, properties: { of: { type: "STRING" as const } }, required: ["of"] },
+      },
+      {
         name: "play_sound",
         description: "Background sound in the app: noise and nature sounds, not songs. what is a plain phrase such as 'brown noise', 'rain and distant thunder', 'fireside', or 'stop'. minutes sets a sleep timer that stops everything.",
         parameters: { type: "OBJECT" as const, properties: { what: { type: "STRING" as const }, minutes: { type: "NUMBER" as const } } },
@@ -295,6 +300,11 @@ export function useLiveVoice() {
                       const page = String((fc.args as { page?: string })?.page ?? "");
                       window.dispatchEvent(new CustomEvent("sage:navigate", { detail: page }));
                       return { id: fc.id, name: "navigate", response: { ok: true, result: `Opening ${page}.` } };
+                    }
+                    if (fc.name === "show_picture") {
+                      const of = String((fc.args as { of?: string })?.of ?? "").slice(0, 160);
+                      window.dispatchEvent(new CustomEvent("sage:picture", { detail: of }));
+                      return { id: fc.id, name: "show_picture", response: of ? { ok: true, result: "It is being drawn on the Home screen. It takes a few seconds." } : { ok: false, error: "Of what?" } };
                     }
                     if (fc.name === "play_sound") {
                       const { what = "", minutes } = (fc.args ?? {}) as { what?: string; minutes?: number }, s = useSound.getState(), a = readSound(`play ${what}`);

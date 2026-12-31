@@ -29,6 +29,7 @@ const ACTION_LABEL: Record<string, string> = {
   set_plan: "made a plan", complete_step: "ticked off a step", create_note: "wrote a note",
   github_status: "checked GitHub", spotify_now: "checked Spotify", spotify_control: "controlled Spotify",
   play_sound: "mixed a sound",
+  show_picture: "drew a picture",
   phone_action: "asked your phone",
   task_details: "detailed a task",
   link_items: "linked two things",

@@ -8,6 +8,7 @@
 
 import { readSound, type SoundAsk } from "@/core/sound";
 import { readPlace } from "@/core/life";
+import { readAsk } from "@/core/picture";
 import { readWhen } from "./when";
 
 export interface PageRef { href: string; label: string; hint?: string; group?: string }
@@ -40,6 +41,7 @@ export type Command =
   /** Something to listen to, or the end of it. */
   | { kind: "sound"; ask: SoundAsk }
   | { kind: "sum"; expression: string; value: number }
+  | { kind: "become"; what: string }
   | { kind: "ask"; text: string };
 
 const GO = /^(?:please\s+|hey\s+sage[,\s]+|sage[,\s]+)?(?:can you\s+|could you\s+)?(?:open(?: up)?|go(?: over)? to|goto|take me(?: over)? to|show(?: me)?|navigate to|switch(?: over)? to|jump to|bring up|pull up|launch)\s+/i;
@@ -219,6 +221,9 @@ export function readCommand(line: string, tz: string, now = new Date()): Command
 
   const heard = readSound(text);
   if (heard) return { kind: "sound", ask: heard };
+
+  const what = readAsk(text);
+  if (what) return { kind: "become", what };
 
   // "What should I do next" is a reading; "should I take the job" is another.
   for (const [what, says] of READ_ALONE) if (says.test(text)) return { kind: "read", what, text: "" };

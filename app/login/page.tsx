@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { Fingerprint } from "lucide-react";
-import { Engraving } from "@/components/engraving";
-import { Reactor } from "@/components/reactor";
-import { APP_NAME } from "@/lib/config";
+import { arrive } from "@/features/earth/dive";
+import { isCalm } from "@/lib/ease";
+import { sound } from "@/lib/sound";
+import { Gate, OPEN_MS } from "./gate";
 import "@/components/page.css";
 import "./login.css";
 
@@ -15,18 +16,16 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  /** Goes up once for each thing worth a wave: a key, a refusal, getting in. */
-  const [wave, setWave] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
   const getIn = () => {
-    setOpen(true); setWave((n) => n + 1);
-    // Long enough to see it open. The page behind it is loading meanwhile.
+    setOpen(true); arrive.say(); sound.success();
+    // The page behind it loads while the way in is still opening.
     router.prefetch("/dashboard");
-    setTimeout(() => { router.push("/dashboard"); router.refresh(); }, 420);
+    setTimeout(() => { router.push("/dashboard"); router.refresh(); }, isCalm() ? 0 : OPEN_MS);
   };
-  const refuse = (why: string) => { setError(why); setWave((n) => n + 1); };
+  const refuse = (why: string) => setError(why);
 
   const submit = async () => {
     if (!password || busy) return;
@@ -102,19 +101,15 @@ export default function LoginPage() {
 
   return (
     <main className={`lgn${open ? " open" : ""}`}>
-      <div className="lgn-far"><Engraving wave={wave} bad={!!error} radius={0.27} /></div>
-      <div className="lgn-core">
-        <Reactor level={open ? 1 : busy ? 0.8 : password ? 0.55 : 0.25} kick={wave} build={1.4} />
-        <h1>{APP_NAME}</h1>
-      </div>
+      <Gate typed={password.length} busy={busy && !open} bad={!!error} open={open} />
       {/* Its entrance is CSS and ends visible whatever happens. A panel that
           failed to animate once made the only way in invisible. */}
       <form className="lgn-in" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <label htmlFor="pw">Password</label>
         <div key={error ?? "ok"} className={error ? "bad" : undefined}>
           <input
-            id="pw" ref={inputRef} className="fld" type="password" value={password} autoFocus autoComplete="current-password"
-            onChange={(e) => { setPassword(e.target.value); setError(null); setWave((n) => n + 1); }}
+            id="pw" ref={inputRef} className="fld" type="password" placeholder="Password" value={password} autoFocus autoComplete="current-password"
+            onChange={(e) => { setPassword(e.target.value); setError(null); }}
             aria-invalid={!!error} aria-describedby={error ? "pw-err" : undefined}
           />
           <button className="act go" disabled={busy || !password}>{busy ? <i className="spin-b" /> : "Open"}</button>

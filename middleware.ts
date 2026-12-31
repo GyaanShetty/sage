@@ -64,6 +64,8 @@ export async function middleware(req: NextRequest) {
     pathname === "/manifest.webmanifest" ||
     pathname === "/sw.js" ||
     pathname.startsWith("/icon-") ||
+    // The planet on the way in. NASA's pictures, nothing of his.
+    pathname.startsWith("/earth/") ||
     pathname.startsWith("/geo/")
   ) {
     return NextResponse.next();

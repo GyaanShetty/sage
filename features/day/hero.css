@@ -1,0 +1,35 @@
+/* The planet, the day round it, and the box you type in. */
+
+.hr { position: relative; isolation: isolate; overflow: hidden; height: clamp(560px, 76vh, 760px); border-radius: var(--k-r); border: 1px solid var(--k-edge); background: #0a0a0b; color: #fff; user-select: none; -webkit-user-select: none; }
+.hr > canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; pointer-events: none; }
+.hr.lit > canvas { opacity: 1; }
+.hr-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hr h1 { position: absolute; z-index: 0; left: 0; right: 0; margin: 0 !important; text-align: center; white-space: nowrap; font: 200 clamp(34px, 12.7cqw, 190px)/1 var(--mono) !important; letter-spacing: -.055em !important; color: #f4f2ee; font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(34%) scale(.94); transition: opacity .9s, transform 1.5s cubic-bezier(.16, 1, .3, 1); }
+.hr { container-type: inline-size; }
+.hr.here h1 { opacity: 1; transform: none; }
+.hr-img ~ h1 { z-index: 2; }
+
+.hr-arc { position: absolute; inset: 0; z-index: 2; overflow: visible; opacity: 0; transition: opacity .9s .15s; pointer-events: none; }
+.here .hr-arc { opacity: 1; }
+.hr-arc path { fill: none; stroke: rgb(255 255 255 / .3); stroke-width: 1; }
+.hr-arc .gone { stroke: rgb(255 255 255 / .82); stroke-width: 1.5; }
+.hr-arc line { stroke: rgb(255 255 255 / .4); } .hr-arc .six { stroke: rgb(255 255 255 / .8); } .hr-arc .stem { stroke: rgb(255 255 255 / .5); }
+.hr-arc text { fill: rgb(255 255 255 / .8); font: 400 12px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.hr-arc g > circle { fill: #fff; } .hr-arc .past circle { fill: #8d8d8d; } .hr-arc .past .stem { stroke: rgb(255 255 255 / .24); }
+.hr-arc .sun circle { fill: #fff; } .hr-arc .sun circle:first-child { fill: rgb(255 255 255 / .24); transition: r .2s; } .held .hr-arc .sun circle:first-child { r: 22px; }
+.hr-grab { position: absolute; z-index: 4; width: 48px; height: 48px; translate: -50% -50%; border-radius: 50%; cursor: grab; touch-action: none; } .held .hr-grab { cursor: grabbing; }
+.hr-grab:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
+
+.hr-bead { position: absolute; z-index: 3; translate: -50% 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 12px; border-radius: var(--k-pill); background: rgb(14 14 15 / .74); font: 400 13px/1.35 var(--mono); color: #fff; opacity: 0; transition: opacity .6s .5s, background .2s, color .2s; }
+.here .hr-bead { opacity: 1; } .hr-bead b { margin-right: 7px; font-weight: 400; color: rgb(255 255 255 / .7); font-variant-numeric: tabular-nums; }
+.here .hr-bead.past { color: rgb(255 255 255 / .74); } .hr-bead.on { background: #f2f2f0; color: #101010; } .hr-bead.on b { color: #4a4a48; }
+
+.hr::after { content: ""; position: absolute; inset: 52% 0 0; z-index: 1; background: linear-gradient(transparent, rgb(8 8 9 / .84) 78%); pointer-events: none; }
+.hr-in { position: absolute; z-index: 5; left: 18px; right: 18px; bottom: 46px; max-width: 680px; margin: 0 auto; display: grid; gap: 14px; opacity: 0; transform: translateY(16px); transition: opacity .7s .25s, transform 1s .25s cubic-bezier(.16, 1, .3, 1); }
+.here .hr-in { opacity: 1; transform: none; }
+.hr-say { margin: 0; text-align: center; text-wrap: balance; font: 400 16px/1.45 var(--mono); color: #fff; text-shadow: 0 1px 14px rgb(0 0 0 / .85), 0 0 3px rgb(0 0 0 / .5); }
+.hr-in .hd-plan { max-width: none; } .hr-in .hd-chips { justify-content: center; }
+.hr .k-credit { z-index: 5; }
+
+@media (max-width: 899px) { .hr { height: clamp(560px, 82svh, 680px); } .hr-in { bottom: 44px; } .hr-bead { font-size: 12.5px; padding: 4px 10px; } }
+@media (prefers-reduced-motion: reduce) { .hr :is(h1, .hr-arc, .hr-in, .hr-bead), .hr > canvas { transition: none; } }

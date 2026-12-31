@@ -4,20 +4,20 @@ import { Lines } from "@/components/skeleton";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, Sparkles } from "lucide-react";
-import { Big, Scenery, Shot } from "@/components/kit";
-import { PLATES, plateAt, plateSrc } from "@/components/plates";
+import { Big, Shot } from "@/components/kit";
+import { PLATES, plateSrc } from "@/components/plates";
 import type { Overview } from "@/core/crowler";
-import { greeting } from "@/core/home/say";
 import type { DayPlan } from "@/core/day/plan-read";
 import type { Life, Slot } from "@/core/life";
 import { PlanCard } from "@/features/ask/plan-card";
 import { LifeView } from "@/features/life/life-view";
 import { agoSaid } from "@/lib/ago";
-import { TZ, tzHour } from "@/lib/config";
+import { TZ } from "@/lib/config";
 import { useFeed } from "@/lib/feed";
 import { notifyDataChanged } from "@/lib/live";
 import { sound } from "@/lib/sound";
 import { FitnessCard } from "./fitness-card";
+import { Hero } from "./hero";
 import { useGym } from "@/features/health/use-gym";
 import { useHabits } from "@/features/habits/use-habits";
 import { Planner } from "./planner";
@@ -25,7 +25,6 @@ import { Yours } from "./yours";
 import "@/components/page.css";
 import "./home.css";
 
-const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TZ });
 
 /** The minute, after the page has hydrated: the server's clock is not this one. */
@@ -62,7 +61,7 @@ function Today({ life, failed, now }: { life: Life | null; failed: boolean; now:
     </li>
   );
   return (
-    <section className="k-pane hd-today" aria-label="Today">
+    <section className="k-card hd-today" aria-label="Today">
       <header><h2>Today</h2>{slots.length > 0 && <span className="k-note">{slots.filter(done).length} of {slots.length} done</span>}{!plan && <button className="hd-loose" onClick={() => void fit()}><Sparkles aria-hidden /> Plan my day</button>}</header>
       {plan === "busy" ? <p className="k-note" role="status"><i className="spin-b" /> Finding room for what is loose</p> : plan ? <PlanCard plan={plan} onDone={() => setPlan(null)} />
         : !life ? <p className="k-note">{failed ? "The day could not be read. It is asked again by itself." : "Reading your day"}</p>
@@ -122,22 +121,11 @@ export function HomeView() {
   // Held here because the box and the cards change the same rows. Two copies
   // would each save over what the other had just added.
   const gym = useGym(), habits = useHabits();
-  const hour = now ? tzHour(now) : null;
-  const late = life?.late ?? 0;
-  const ahead = life?.slots.find((s) => !s.past && !s.done && s.at !== "any time");
   return (
     <div className="k-page hd">
-      <Scenery plate={plateAt(hour ?? 12)} tall className="hd-top">
-        <div className="hd-l">
-          <div>
-            <h1 className="k-h1">{hour === null ? "Hello" : greeting(hour)}</h1>
-            <p className="k-sub">{now ? `${day.format(now)}. ` : ""}{!life ? "" : [late ? `${late} ${late === 1 ? "task is" : "tasks are"} late.` : "", ahead ? `${ahead.text} at ${ahead.at}.` : late ? "" : "Nothing else has a time today."].filter(Boolean).join(" ")}</p>
-          </div>
-          <Planner gym={gym} habits={habits.list} />
-        </div>
-        <Today life={life} failed={feed.failed} now={now} />
-      </Scenery>
-      <div className="hd-row"><FitnessCard gym={gym} /><Papers /><Market /></div>
+      <Hero life={life} failed={feed.failed} now={now}><Planner gym={gym} habits={habits.list} /></Hero>
+      <div className="hd-row two"><Today life={life} failed={feed.failed} now={now} /><FitnessCard gym={gym} /></div>
+      <div className="hd-row"><Papers /><Market /></div>
       <Yours habits={habits} />
       <LifeView />
     </div>

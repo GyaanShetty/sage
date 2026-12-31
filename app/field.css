@@ -312,7 +312,7 @@ html[data-look="field"] .fb-now .look-sw:last-child { border-radius: 0 99px 99px
 /* the blocks */
 html[data-look="field"] :is(.k-page, .pg) { padding: 0; gap: 1px; }
 html[data-look="field"] :is(.k-page, .pg) :is(.k-grid, .k-stack, .k-stats, .pg-split, .pg-half, .pg-stack, .pg-cards) { gap: 1px; }
-html[data-look="field"] main.hud-grid :is(.k-card, .k-scene, .pg-box, .pane, .wall-cell) { border: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--f-seam); }
+html[data-look="field"] main.hud-grid :is(.k-card, .k-scene, .hr, .pg-box, .pane, .wall-cell) { border: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--f-seam); }
 html[data-look="field"] .pg-head { padding: 26px 28px 24px; }
 html[data-look="field"] :is(.k-card, .pg-box) { padding: 22px 24px 24px; }
 html[data-look="field"] :is(.k-page, .pg) > :is(p, .k-note, .k-err) { padding: 14px 28px; max-width: none; }
@@ -329,7 +329,7 @@ html[data-look="field"] main.hud-grid .nw-bar { padding: 16px 24px; }
 html[data-look="field"] main.hud-grid :is(.k-page, .pg) > .pick { margin: 14px 24px; justify-self: start; align-self: flex-start; }
 html[data-look="field"] main.hud-grid .bd:not(.bd-embed) { border-radius: 0; margin: 0; width: 100%; }
 /* what floats over a picture is still a card */
-html[data-look="field"] main.hud-grid :is(.hd-today, .k-scene .k-pane) { border-radius: 14px; }
+html[data-look="field"] main.hud-grid .k-scene .k-pane { border-radius: 14px; }
 /* rows that stand on the page with no card round them */
 html[data-look="field"] main.hud-grid .ag-ask { padding: 20px 24px; }
 html[data-look="field"] main.hud-grid .rs-side { padding: 18px 20px; }

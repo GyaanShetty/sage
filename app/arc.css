@@ -34,21 +34,6 @@ html[data-suit="bone"] { --arc-rgb: 236 236 230; }
   50% { content: "⠴"; } 60% { content: "⠦"; } 70% { content: "⠧"; } 80% { content: "⠇"; } 90% { content: "⠏"; }
 }
 
-/* ── the segmented ring ──────────────────────────────────────────────────── */
-
-.gauge { position: relative; display: grid; place-items: center; aspect-ratio: 1; color: var(--ink); text-decoration: none; }
-.gauge svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.gauge circle { fill: none; }
-.gauge-off { stroke: var(--line); stroke-width: 5; }
-.gauge-on { stroke: var(--arc); stroke-width: 5; transition: stroke-dasharray .5s var(--servo); }
-.gauge-rim { stroke: var(--line); stroke-width: .6; transition: stroke .2s; }
-.gauge:hover .gauge-rim { stroke: var(--arc); }
-.gauge.late .gauge-on { stroke: var(--down); }
-.gauge-t { position: relative; display: grid; justify-items: center; gap: 1px; font-family: var(--mono); }
-.gauge-t b { font-size: 15px; font-weight: 500; letter-spacing: -.02em; }
-.gauge-t i { font-style: normal; font-size: 12px; color: var(--muted); }
-.gauge:focus-visible { outline: 1px solid var(--arc); outline-offset: 4px; border-radius: 50%; }
-
 /* ── pages arriving ──────────────────────────────────────────────────────── */
 
 .shutter { height: 100%; animation: arrive .34s var(--servo) both; }

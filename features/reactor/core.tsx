@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKey } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowUpRight, Timer, HeartPulse, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, CornerDownLeft, Dumbbell, Equal, Feather, FileText,
-  Eye, GraduationCap, Microscope, PackageCheck, Bug, Mic, Paperclip, Receipt, ScanSearch, Sparkles, TriangleAlert, AudioLines, Wallet, X, type LucideIcon,
+  ArrowUpRight, Timer, HeartPulse, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, Dumbbell, Equal, Feather, FileText,
+  Eye, GraduationCap, Microscope, PackageCheck, Bug, Mic, Paperclip, Receipt, ScanSearch, Search, Sparkles, TriangleAlert, AudioLines, Wallet, X, type LucideIcon,
 } from "lucide-react";
-import { Gauge } from "@/components/gauge";
-import { Reactor } from "@/components/reactor";
-import { Scramble } from "@/components/scramble";
+import { PLATES, plateSrc, type Plate } from "@/components/plates";
 import { ALIASES, PAGES, pageAt } from "@/features/shell/components/pages";
 import { findHabit } from "@/core/habits";
 import { named } from "@/core/products";
@@ -45,6 +43,11 @@ const post = async (url: string, body: unknown): Promise<{ ok: boolean; result?:
 
 const when = (iso: string) => fmt(new Date(iso), { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const CLOSE_MS = 170;
+/** What stands in the middle of the ring: a page's own picture, or its group's. */
+const SIGHT: Record<string, Plate> = {
+  NOW: "coast", WORK: "office", MONEY: "curb", MIND: "rig", SELF: "sun", WORLD: "night", SYSTEM: "console",
+  "/morning": "dawn", "/news": "newsroom", "/crowler": "mumbai", "/health": "runner", "/console": "gauges",
+};
 const READING: Record<Reading, string> = { about: "Everything on ", if: "Play out: ", split: "Break down: ", teach: "Teach me ", worth: "What you are worth", dates: "What falls due", products: "How the products are", next: "What to do next", off: "What is unusual", week: "How the week went", night: "What it did overnight" };
 
 /**
@@ -76,7 +79,6 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
   const [seeking, setSeeking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said | null>(null);
-  const [pulse, setPulse] = useState(0);
   const [answer, setAnswer] = useState<Readout | null>(null);
   const [doing, setDoing] = useState("");
   const tel = useTelemetry(true);
@@ -188,7 +190,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       const got = await workOut(c.what, c.text).catch((e: Error) => e);
       setBusy(false); setDoing("");
       if (got instanceof Error) { setSaid({ ok: false, text: got.message }); sound.error(); return; }
-      setAnswer(got); setPulse((n) => n + 1); sound.success();
+      setAnswer(got); sound.success();
       return;
     }
     setBusy(true); setSaid(null);
@@ -258,14 +260,14 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       if (r.ok) notifyDataChanged(c.kind === "note" ? "notes" : "tasks");
     }
     setBusy(false); setSaid(out);
-    if (out.ok) { setQ(""); setCursor(-1); setPulse((n) => n + 1); sound.success(); } else sound.error();
+    if (out.ok) { setQ(""); setCursor(-1); sound.success(); } else sound.error();
     input.current?.focus();
   }, [go, tel.habits, tel.registers]);
 
   const act = useCallback((a: (typeof ACTS)[number]) => {
     if (!a.stay) { sound.key(); close(() => { a.run(); }); return; }
     const text = a.run();
-    sound.key(); setPulse((n) => n + 1); setQ(""); setCursor(-1);
+    sound.key(); setQ(""); setCursor(-1);
     if (text) setSaid({ ok: true, text });
   }, [close]);
 
@@ -274,7 +276,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     setBusy(true); setSaid(null);
     const out = await then.run().catch((e: Error): Said => ({ ok: false, text: e.message }));
     setBusy(false); setSaid(out);
-    if (out.ok) { setAnswer(null); setQ(""); setPulse((n) => n + 1); sound.success(); notifyDataChanged("tasks"); } else sound.error();
+    if (out.ok) { setAnswer(null); setQ(""); sound.success(); notifyDataChanged("tasks"); } else sound.error();
   }, []);
 
   const look = useCallback((words: string) => { setQ(words); const c = readCommand(words, TZ); if (c) void obey(c); }, [obey]);
@@ -355,8 +357,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
 
   const shown = PAGES[peek ?? chosen];
   const read = tel.readings[shown.href];
-  const g = tel.gauges;
-  const pc = (n: number | null) => (n === null ? "—" : `${Math.round(n * 100)}%`);
+  const plate = SIGHT[shown.href] ?? SIGHT[shown.group];
 
   return (
     <dialog
@@ -366,7 +367,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     >
       <div className="core-in">
         <form className="core-line" onSubmit={submit} role="search">
-          <span className="core-caret" aria-hidden>{busy ? <i className="spin-b" /> : "›"}</span>
+          <span className="core-caret" aria-hidden>{busy ? <i className="spin-b" /> : <Search size={18} strokeWidth={1.7} />}</span>
           <input
             ref={input} value={q} onChange={(e) => { setQ(e.target.value); setCursor(line ? sel : 0); setSaid(null); setAnswer(null); }}
             placeholder="Go anywhere, find anything, or say what to do" aria-label="Command"
@@ -379,24 +380,16 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
 
         <div className="core-ring" onWheel={onWheel}>
           <div className="core-disc" data-held={held || undefined}>
-            <Reactor className="core-reactor" level={doing ? 1 : line ? 0.35 : 0.08} kick={`${pulse}:${q.length}`} />
             <Dial
               turn={turn} chosen={chosen} matches={matches} readings={tel.readings} here={pageAt(path)?.href ?? ""}
               onPeek={setPeek} onOpen={(i) => go(PAGES[i].href)}
               onTurn={(t, settle) => { setHeld(!settle); setTurn(settle ? turnTo(t, slotAt(t)) : t); }}
             />
-            <button type="button" className="core-eye" onClick={() => go(shown.href)}>
-              <shown.icon size={26} strokeWidth={1.4} aria-hidden />
-              <Scramble className="core-name" text={shown.label} />
-              <span className={`core-val${read?.late ? " late" : ""}`}>{read?.value ?? shown.hint ?? shown.group.toLowerCase()}</span>
-              <span className="core-enter" aria-hidden><CornerDownLeft size={11} /> open</span>
+            <button type="button" className="core-eye" aria-label={`Open ${shown.label}`} onClick={() => go(shown.href)}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
+              <img key={plate} src={plateSrc(plate)} alt="" style={{ objectPosition: PLATES[plate].at }} />
+              <span className="core-val">{read?.value ?? shown.hint ?? shown.label}</span>
             </button>
-          </div>
-          <div className="core-gauges">
-            <Gauge label="tasks" href="/workspace" share={g.tasks} value={pc(g.tasks)} late={!!tel.home?.day.overdue} />
-            <Gauge label="habits" href="/habits" share={g.habits} value={pc(g.habits)} />
-            <Gauge label="nse up" href="/crowler" share={g.breadth} value={pc(g.breadth)} />
-            <Gauge label="budget" href="/budget" share={g.budget} value={pc(g.budget)} late={g.budget === 1} />
           </div>
         </div>
 
@@ -404,7 +397,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
           <div className="core-verbs">
             {VERBS.map((v) => (
               <button key={v.word} type="button" title={v.example} onClick={() => { setQ(v.word); setSaid(null); setAnswer(null); sound.key(); input.current?.focus(); }}>
-                <v.icon size={14} aria-hidden />{v.label}
+                {v.label}
               </button>
             ))}
           </div>

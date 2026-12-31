@@ -5,15 +5,16 @@ import { GROUP_ORDER, PAGES } from "@/features/shell/components/pages";
 import type { Reading } from "./use-telemetry";
 
 /**
- * Every page, on one ring.
+ * Every page, on one ring: the names and nothing else.
  *
- * The chosen one is always at three o'clock, where its name reads straight
- * across and the panel beside it begins. The ring turns under it.
+ * The chosen one is always at three o'clock, where it reads straight across
+ * and the panel beside it begins. The ring turns under it, and the names fade
+ * the further round they are.
  */
 
-const GAP = 4; // degrees between groups
+const GAP = 5; // degrees between groups
 const EACH = (360 - GROUP_ORDER.length * GAP) / PAGES.length;
-const INNER = 286, OUTER = 448;
+const INNER = 250, OUTER = 470, NAME = 296;
 
 export interface Slot { from: number; to: number; mid: number }
 
@@ -28,12 +29,6 @@ export const SLOTS: Slot[] = (() => {
   });
   return out;
 })();
-
-const ARCS = GROUP_ORDER.map((name) => {
-  const first = PAGES.findIndex((p) => p.group === name);
-  const last = PAGES.findLastIndex((p) => p.group === name);
-  return { name, from: SLOTS[first].from, to: SLOTS[last].to };
-});
 
 /** The shortest way round from where the ring is to `slot` at three o'clock. */
 export function turnTo(turn: number, slot: number): number {
@@ -110,56 +105,30 @@ export const Dial = memo(function Dial({ turn, chosen, matches, readings, here, 
     // The same pages are in the list beside it as real options, so this is the
     // picture of them and is left out of the reading order.
     <svg
-      ref={svg} className="dial" viewBox="-535 -535 1070 1070" aria-hidden
+      ref={svg} className="dial" viewBox="-470 -470 940 940" aria-hidden
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onPointerLeave={() => onPeek(null)}
     >
-      <circle className="dial-edge" r={OUTER + 7} />
-      <circle className="dial-edge" r={INNER - 7} />
       <g className="dial-turn" style={{ transform: `rotate(${turn}deg)` }} data-held={drag.current?.moved || undefined}>
-        {ARCS.map((a) => {
-          const mid = (a.from + a.to) / 2;
-          const facing = ((mid + turn) % 360 + 360) % 360;
-          const low = facing > 0 && facing < 180; // under the middle, so the word runs the other way
-          const r = 264;
-          return (
-            <g key={a.name} className="dial-group">
-              <path d={`M${pt(276, a.from + 0.6)}A276 276 0 0 1 ${pt(276, a.to - 0.6)}`} />
-              <text transform={`rotate(${mid}) translate(${r} 0) rotate(${low ? -90 : 90})`} dy="0.35em">{a.name}</text>
-            </g>
-          );
-        })}
         {slots.map((s, i) => {
-          const facing = ((s.mid + turn) % 360 + 360) % 360;
+          const facing = ((s.mid + turn) % 360 + 360) % 360, off = Math.min(facing, 360 - facing);
           const back = facing > 90 && facing < 270;
-          const read = readings[s.p.href];
-          const out = matches && !matches.has(s.p.href);
           return (
             <g
               key={s.p.href}
-              className={`dial-page${i === chosen ? " on" : ""}${out ? " out" : ""}${here === s.p.href ? " here" : ""}`}
-              style={{ "--i": i } as React.CSSProperties}
+              className={`dial-page${i === chosen ? " on" : ""}${matches && !matches.has(s.p.href) ? " out" : ""}${here === s.p.href ? " here" : ""}`}
+              style={{ "--o": (0.94 - 0.38 * Math.min(1, off / 130)).toFixed(2) } as React.CSSProperties}
               onPointerEnter={() => { if (!drag.current?.moved) onPeek(i); }}
               onClick={() => { if (!spun.current) onOpen(i); }}
             >
               <path d={s.d} />
               <g transform={`rotate(${s.mid})`}>
-                <g transform={`translate(${INNER + 20} 0) rotate(${-(s.mid + turn)})`} className="dial-ico">
-                  <s.p.icon x={-9} y={-9} width={18} height={18} strokeWidth={1.6} />
-                </g>
-                <text className="dial-name" transform={back ? `rotate(180 ${INNER + 38 + 60} 0)` : undefined} x={back ? INNER + 38 + 120 : INNER + 38} textAnchor={back ? "end" : "start"} dy="0.35em">{s.p.label}</text>
-                {read && (
-                  <text className={`dial-read${read.late ? " late" : ""}`} transform={back ? `rotate(180 ${OUTER + 16} 0)` : undefined} x={OUTER + 16} textAnchor={back ? "end" : "start"} dy="0.35em">{read.value}</text>
-                )}
+                {readings[s.p.href]?.late && <circle className="dial-late" cx={NAME - 16} r={3.4} />}
+                <text transform={back ? `rotate(180 ${NAME} 0)` : undefined} x={NAME} textAnchor={back ? "end" : "start"} dy="0.35em">{s.p.label}</text>
               </g>
             </g>
           );
         })}
-      </g>
-      {/* Fixed, while the ring turns: what is at three o'clock is what opens. */}
-      <g className="dial-lock">
-        <path d={`M${pt(OUTER + 12, -7)}A${OUTER + 12} ${OUTER + 12} 0 0 1 ${pt(OUTER + 12, 7)}`} />
-        <path d={`M${INNER - 24} -7L${INNER - 12} 0L${INNER - 24} 7`} />
       </g>
     </svg>
   );

@@ -2,7 +2,7 @@
 
 .core {
   position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
-  background: radial-gradient(circle at 34% 54%, rgb(var(--arc-rgb) / .07), transparent 46%), rgb(6 7 8 / .95); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: var(--ink); font-family: var(--mono);
+  background: #0e0e0f; color: var(--ink); font-family: var(--mono);
   animation: core-in .24s ease-out both;
 }
 .core::backdrop { background: rgb(0 0 0 / .4); }
@@ -18,97 +18,68 @@
 
 /* ── the line ────────────────────────────────────────────────────────────── */
 
-.core-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; height: 52px; border-bottom: 1px solid var(--line-2); transition: border-color .2s; }
-.core-line:focus-within { border-color: var(--arc-2); }
-.core-caret { width: 20px; font-size: 22px; line-height: 1; color: var(--arc); text-align: center; }
-.core-caret .spin-b { font-size: 17px; }
-.core-line input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font: 400 20px/1 var(--mono); letter-spacing: -.01em; outline: none; caret-color: var(--arc); }
-.core-line input::placeholder { color: var(--subtle); }
-.core-b { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--ink-2); cursor: pointer; transition: border-color .16s, color .16s, background .16s; }
-.core-b:hover { border-color: var(--arc-2); color: var(--arc); background: var(--arc-4); }
+.core-line { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; height: 52px; }
+.core-caret { width: 20px; color: var(--muted); text-align: center; } .core-caret svg { display: block; } .core-caret .spin-b { font-size: 17px; color: inherit; }
+.core-line input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font: 400 20px/1 var(--mono); letter-spacing: -.01em; outline: none !important; caret-color: #fff; }
+.core-line input::placeholder { color: rgb(255 255 255 / .56); }
+.core-b { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #1d1d1e; color: var(--ink-2); cursor: pointer; transition: color .16s, background .16s; }
+.core-b:hover { color: #fff; background: #2a2a2b; }
 .core-b:active { transform: scale(.95); }
 
 /* ── the ring ────────────────────────────────────────────────────────────── */
 
 .core-ring { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; }
 .core-disc { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; }
-.core-reactor { position: absolute; left: 50%; top: 50%; width: 47%; height: 47%; translate: -50% -50%; animation: wake .7s var(--servo) both; }
-@keyframes wake { from { opacity: 0; transform: scale(.5); } }
 
 .dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
-.dial-turn { transition: transform .46s cubic-bezier(.22, 1, .36, 1); }
+.dial-turn { transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
 [data-held] .dial-turn { transition: none; }
-.dial-edge { fill: none; stroke: var(--line); stroke-width: 1; }
-.dial-group path { fill: none; stroke: var(--arc-3); stroke-width: 2; }
-.dial-group text { fill: var(--muted); font-size: 13px; text-anchor: middle; letter-spacing: .12em; }
-
-.dial-page { cursor: pointer; animation: seat .42s var(--servo) both; animation-delay: calc(var(--i) * 9ms); }
-@keyframes seat { from { opacity: 0; transform: scale(.86); } }
-.dial-page > path { fill: rgb(255 255 255 / .028); stroke: var(--line); stroke-width: 1; transition: fill .14s, stroke .14s; }
-.dial-name { fill: var(--ink-2); font-size: 16.5px; letter-spacing: -.01em; transition: fill .14s; }
-.dial-ico { color: var(--subtle); transition: transform .46s cubic-bezier(.22, 1, .36, 1), color .14s; }
-.dial-read { fill: var(--subtle); font-size: 13px; }
-.dial-read.late { fill: var(--down); }
-.dial-page.here > path { stroke: var(--line-2); }
-.dial-page.here .dial-name { fill: var(--ink); }
-.dial-page:hover > path { fill: var(--arc-4); stroke: var(--arc-2); }
-.dial-page:hover .dial-name { fill: #fff; }
-.dial-page.on > path { fill: var(--arc); stroke: var(--arc); }
-.dial-page.on .dial-name { fill: #06090b; font-weight: 600; }
-.dial-page.on .dial-ico { color: #06090b; }
-.dial-page.on .dial-read { fill: var(--arc); }
-.dial-page.on .dial-read.late { fill: var(--down); }
-.dial-page.out { opacity: .16; transition: opacity .2s; }
-.dial-lock path { fill: none; stroke: var(--arc); stroke-width: 2; }
+.dial-page { cursor: pointer; }
+.dial-page > path { fill: transparent; }
+.dial-page text { fill: rgb(255 255 255 / var(--o)); font-size: 19px; font-weight: 300; letter-spacing: -.01em; transition: fill .2s, font-size .3s cubic-bezier(.22, 1, .36, 1); }
+.dial-page.here text { font-weight: 500; }
+.dial-page:hover text, .dial-page.on text { fill: #fff; }
+.dial-page.on text { font-size: 32px; letter-spacing: -.03em; }
+.dial-page.out { opacity: .2; transition: opacity .2s; }
+.dial-late { fill: var(--down); }
 
 .core-eye {
-  position: absolute; left: 50%; top: 50%; width: 27%; aspect-ratio: 1; translate: -50% -50%; padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-  border: 0; border-radius: 50%; background: radial-gradient(circle, rgb(5 7 9 / .82) 55%, rgb(5 7 9 / .3)); color: var(--ink); cursor: pointer; font-family: var(--mono);
+  position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; translate: -50% -50%; padding: 0 9%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 50%; overflow: hidden; background: #171718; color: #fff; cursor: pointer; font-family: var(--mono);
 }
-.core-eye svg { color: var(--arc); }
-.core-eye:focus-visible { outline: 1px solid var(--arc); outline-offset: 2px; }
-.core-name { font-size: clamp(15px, 2.6cqmin, 22px); letter-spacing: -.02em; line-height: 1.1; text-align: center; }
-.core-val { font-size: 12.5px; color: var(--arc); text-align: center; line-height: 1.3; max-width: 17ch; overflow-wrap: anywhere; }
-.core-val.late { color: var(--down); }
-.core-enter { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 12px; color: var(--subtle); }
-
-.core-gauges { position: absolute; inset: 0; pointer-events: none; }
-.core-gauges .gauge { position: absolute; width: clamp(70px, 11cqmin, 96px); pointer-events: auto; animation: core-in .5s .24s both; }
-.core-gauges .gauge:nth-child(1) { left: 0; top: 0; }
-.core-gauges .gauge:nth-child(2) { right: 0; top: 0; }
-.core-gauges .gauge:nth-child(3) { left: 0; bottom: 0; }
-.core-gauges .gauge:nth-child(4) { right: 0; bottom: 0; }
+.core-eye img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.42) grayscale(.3); animation: core-in .5s both; transition: filter .3s; }
+.core-eye:hover img { filter: brightness(.52) grayscale(.15); }
+.core-eye:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.core-eye span { position: relative; text-align: center; }
+.core-val { max-width: 12ch; font-size: clamp(19px, 4.6cqmin, 36px); font-weight: 200; line-height: 1.12; letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: balance; }
 
 /* ── the list ────────────────────────────────────────────────────────────── */
 
 .core-side { min-height: 0; display: flex; flex-direction: column; }
-.core-verbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
-.core-verbs button { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 9px; border: 0; background: #0a0b0c; white-space: nowrap; color: var(--ink-2); font: 400 12.5px var(--mono); cursor: pointer; transition: background .14s, color .14s; }
-.core-verbs button svg { color: var(--subtle); }
-.core-verbs button:hover { background: var(--arc-4); color: var(--ink); }
-.core-verbs button:hover svg { color: var(--arc); }
-.core-verbs button:active { background: var(--arc-3); }
-.core-said { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin: 0; padding: 7px 2px; font-size: 12.5px; line-height: 1.35; color: var(--arc); }
-.core-said.idle { color: var(--subtle); }
+.core-verbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.core-verbs button { height: 34px; padding: 0 13px; border: 0; border-radius: 99px; background: #1d1d1e; white-space: nowrap; color: var(--ink-2); font: 400 13px var(--mono); cursor: pointer; transition: background .14s, color .14s; }
+.core-verbs button:hover { background: #2a2a2b; color: #fff; }
+.core-said { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin: 0; padding: 7px 2px; font-size: 12.5px; line-height: 1.35; color: var(--ink); }
+.core-said.idle { color: var(--muted); }
 .core-said.bad { color: var(--down); }
-.core-said button { border: 1px solid var(--arc-3); background: none; color: inherit; font: inherit; padding: 3px 9px; cursor: pointer; }
-.core-said button:hover { background: var(--arc-4); }
+.core-said button { border: 0; border-radius: 99px; background: #2a2a2b; color: inherit; font: inherit; padding: 6px 13px; cursor: pointer; }
+.core-said button:hover { background: #39393a; }
 
 .core-rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; overscroll-behavior: contain; }
 .core-h { margin: 0; padding: 12px 2px 5px; font-size: 12px; color: var(--muted); }
 .core-rows > div:first-child .core-h { padding-top: 4px; }
 .core-row {
-  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 34px; padding: 5px 10px 5px 8px; cursor: pointer; font-size: 13.5px;
-  border-top: 1px solid var(--line); animation: row-in .26s var(--servo) both; animation-delay: calc(var(--i) * 12ms);
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 36px; padding: 5px 10px; cursor: pointer; font-size: 13.5px;
+  border-radius: 10px; animation: row-in .26s var(--servo) both; animation-delay: calc(var(--i) * 12ms);
 }
 @keyframes row-in { from { opacity: 0; transform: translateX(10px); } }
-.core-row svg { color: var(--subtle); }
+.core-row svg { color: var(--muted); }
 .core-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.core-row em { font-style: normal; font-size: 12px; color: var(--subtle); max-width: 17ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.core-row em { font-style: normal; font-size: 12px; color: var(--muted); max-width: 17ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .core-row em.up { color: var(--up); } .core-row em.down { color: var(--down); }
 .core-row.late svg, .core-row.late em { color: var(--down); }
-.core-row[aria-selected="true"] { background: var(--arc); color: #06090b; border-color: var(--arc); }
-.core-row[aria-selected="true"] :is(svg, em) { color: #06090b; }
+.core-row[aria-selected="true"] { background: #f2f2f0; color: #101010; }
+.core-row[aria-selected="true"] :is(svg, em) { color: #101010; }
 
 /* ── an answer ───────────────────────────────────────────────────────────── */
 
@@ -121,13 +92,13 @@
 .core-ans li { border-top: 1px solid var(--line); animation: row-in .3s var(--servo) both; animation-delay: calc(var(--i) * 34ms); }
 .core-ans li > * { display: flex; gap: 12px; width: 100%; padding: 8px 2px; border: 0; background: none; color: var(--ink-2); font: 400 13px/1.5 var(--mono); text-align: left; }
 .core-ans li > button { cursor: pointer; transition: background .14s, color .14s; }
-.core-ans li > button:hover { background: var(--arc-4); color: var(--ink); }
-.core-ans li i { flex: none; min-width: 52px; font-style: normal; font-size: 12px; line-height: 19.5px; color: var(--arc); }
+.core-ans li > button:hover { background: #1d1d1e; color: var(--ink); }
+.core-ans li i { flex: none; min-width: 52px; font-style: normal; font-size: 12px; line-height: 19.5px; color: #fff; }
 .core-ans li span { min-width: 0; overflow-wrap: anywhere; }
 .core-ans li em { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
 .core-ans li.down span { color: var(--down); }
-.core-then { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; height: 36px; padding: 0 14px; border: 1px solid var(--arc-2); background: var(--arc-4); color: var(--arc); font: 400 13px var(--mono); cursor: pointer; transition: background .14s; }
-.core-then:hover:not(:disabled) { background: var(--arc-3); }
+.core-then { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; height: 40px; padding: 0 18px; border: 0; border-radius: 99px; background: #f2f2f0; color: #101010; font: 500 13.5px var(--mono); cursor: pointer; }
+.core-then:hover:not(:disabled) { background: #fff; }
 .core-then:disabled { opacity: .5; cursor: default; }
 
 /* ── a phone ─────────────────────────────────────────────────────────────── */
@@ -139,15 +110,13 @@
   .core-line { height: 46px; gap: 8px; }
   .core-line input { font-size: 16px; }
   .core-ring { overflow: hidden; margin-inline: -14px; display: block; }
-  .core-disc { position: absolute; width: 860px; left: -462px; top: 50%; translate: 0 -50%; }
-  /* The chosen wedge already says its name beside this. */
-  .core-eye { left: calc(50% + 78px); width: 88px; background: none; }
-  .core-name { display: none; }
-  .core-gauges { display: none; }
-  .core-verbs { display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .core-verbs button { flex: 0 0 68px; flex-direction: column; justify-content: center; gap: 3px; height: 48px; padding: 0; font-size: 12px; }
+  .core-disc { position: absolute; width: 820px; left: -462px; top: 50%; translate: 0 -50%; }
+  .core-eye { align-items: flex-end; justify-content: center; padding: 0 26px 0 0; }
+  .core-val { max-width: 9ch; font-size: 18px; text-align: right !important; }
+  .core-verbs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: -14px; padding-inline: 14px; }
+  .core-verbs button { flex: none; height: 44px; }
   .core-row { min-height: 42px; }
 }
-@media (min-width: 821px) and (max-width: 1180px) { .core-gauges { display: none; } .core-in { column-gap: 14px; } }
+@media (min-width: 821px) and (max-width: 1180px) { .core-in { column-gap: 14px; } }
 
-@media (prefers-reduced-motion: reduce) { .dial-turn, .dial-ico { transition: none; } .core-row, .dial-page, .core-ans li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dial-turn, .dial-page text { transition: none; } .core-row, .core-eye img, .core-ans li { animation: none; } }

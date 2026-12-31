@@ -24,7 +24,7 @@ function Player() {
     <div className="snd-player">
       {/* eslint-disable-next-line @next/next/no-img-element -- a picture out of the file itself */}
       <span className="snd-cover">{cover ? <img src={cover} alt="" /> : now.kind === "radio" ? <Radio aria-hidden /> : <Music2 aria-hidden />}</span>
-      <div className="snd-what"><b>{title}</b><span>{busy ? "Loading" : by}</span></div>
+      <div className="snd-what"><b>{title}</b><span>{busy && !said ? "Loading" : by}</span></div>
       <div className="snd-keys">
         {song && <button aria-pressed={mixed} aria-label="Shuffle" title="Shuffle" onClick={() => s.setMixed(!mixed)}><Shuffle aria-hidden /></button>}
         {song && <button aria-label="Previous song" onClick={() => s.skip(-1)}><SkipBack aria-hidden /></button>}

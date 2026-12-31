@@ -42,7 +42,8 @@ export const minutesFor = (d: Day): number => Math.round(d.slots.reduce((a, x) =
 /** What the week comes to for each muscle, counted the way the log counts it. */
 export const setsIn = (days: Day[]) => worked(days.map((d) => ({ title: d.name, exercises: d.slots.map((s) => ({ name: s.move.name, sets: s.sets, topSetKg: null })) })));
 
-const ago = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+/** No day yet, while the log is still on its way, is no day n days ago either. */
+const ago = (day: string, n: number) => !day ? "" : new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 /** The one to do today: the one you have started, or the one whose muscles have waited longest. */
 export function nextDay(days: Day[], sessions: Session[], today: string): number {
   const now = sessions.find((s) => s.day === today && s.exercises.length);

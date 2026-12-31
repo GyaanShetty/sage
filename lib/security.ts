@@ -94,8 +94,10 @@ export const SECURITY_HEADERS: { key: string; value: string }[] = [
       "payment=()",
       "usb=()",
       "magnetometer=()",
-      "gyroscope=()",
-      "accelerometer=()",
+      // Space keeps its panels where they are while the phone turns.
+      "gyroscope=(self)",
+      "accelerometer=(self)",
+      "xr-spatial-tracking=(self)",
       "interest-cohort=()",
     ].join(", "),
   },

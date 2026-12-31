@@ -56,7 +56,7 @@ export const ACTS: Act[] = [
     run: () => { const s = useShellStore.getState(); s.setWakeWord(!s.wakeWord); return s.wakeWord ? "Wake word off" : "Listening for “Hey Sage”"; },
   },
   {
-    id: "gesture", label: "Hand control", hint: "turn the ring by camera", words: "gesture camera hands free wave", icon: Hand, stay: true,
+    id: "gesture", label: "Hand control", hint: "point and pinch, by camera", words: "gesture camera hands free wave", icon: Hand, stay: true,
     run: () => { const s = useShellStore.getState(); s.setGestureNav(!s.gestureNav); return s.gestureNav ? "Hand control off" : "Hand control on"; },
   },
   {

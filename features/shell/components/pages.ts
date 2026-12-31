@@ -1,7 +1,7 @@
 import {
   Activity, AudioLines, Dumbbell, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
   FolderKanban, GitBranch, GraduationCap, HeartPulse, House, LayoutDashboard, Mail, Map as MapIcon,
-  MessageSquare, Mic, Newspaper, PenLine, PiggyBank, Radio, Repeat, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
+  MessageSquare, Mic, Newspaper, PenLine, PiggyBank, Radio, Repeat, Rotate3d, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
   Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -58,6 +58,7 @@ export const PAGES: Item[] = [
   { href: "/decisions", label: "Decisions", icon: Scale, hint: "calibration", group: "SELF" },
   { href: "/review", label: "Review", icon: BookMarked, hint: "flashcards due", group: "SELF" },
 
+  { href: "/space", label: "Space", icon: Rotate3d, hint: "panels in the air · hands · AR", group: "WORLD" },
   { href: "/atlas", label: "Maps", icon: MapIcon, hint: "the whole planet, live", group: "WORLD" },
 
   { href: "/pulse", label: "Pulse", icon: HeartPulse, hint: "what's running", group: "SYSTEM" },
@@ -89,6 +90,7 @@ export const ALIASES: Record<string, string> = {
   sleep: "/health", steps: "/fitness", workout: "/fitness", gym: "/fitness", muscle: "/fitness", lift: "/fitness", exercise: "/fitness", training: "/fitness", anatomy: "/fitness", stretch: "/fitness", stretching: "/fitness", food: "/fitness", diet: "/fitness", protein: "/fitness", calorie: "/fitness", meal: "/fitness", nutrition: "/fitness", body: "/fitness", heart: "/health", weight: "/health", water: "/fitness", step: "/fitness", routine: "/fitness", widget: "/fitness",
   headline: "/news", paper: "/news", story: "/news", wire: "/news", article: "/news",
   home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
+  ar: "/space", vr: "/space", xr: "/space", "augmented reality": "/space", "virtual reality": "/space", "hand tracking": "/space", "hand tracker": "/space", hologram: "/space",
   music: "/sound", song: "/sound", playlist: "/sound", radio: "/sound", noise: "/sound", "brown noise": "/sound", "white noise": "/sound", ambient: "/sound", ambience: "/sound", rain: "/sound", spotify: "/sound", player: "/sound", equaliser: "/sound", equalizer: "/sound",
   person: "/people", friend: "/people", family: "/people", contact: "/people", birthday: "/people", chore: "/house", housework: "/house", cleaning: "/house", status: "/sitrep", situation: "/sitrep",
   decision: "/decisions", call: "/decisions", bet: "/decisions", calibration: "/decisions",

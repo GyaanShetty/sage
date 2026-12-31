@@ -112,8 +112,8 @@ export function Preferences() {
         }>
           <span className="set-ok">{MOODS[s.mood as keyof typeof MOODS] ?? "Balanced"}</span>
         </Row>
-        <Row short icon={Hand} name="Gestures" note="Pinch and drag to scroll, make a fist and slide to change page. The camera runs only while this is on.">
-          <Toggle name="Gestures" on={s.gestureNav} onClick={() => s.setGestureNav(!s.gestureNav)} />
+        <Row short icon={Hand} name="Hand control" note="Move your hand to move the cursor, pinch to press, pinch and drag to scroll. The picture stays in your browser.">
+          <Toggle name="Hand control" on={s.gestureNav} onClick={() => s.setGestureNav(!s.gestureNav)} />
         </Row>
         <Row icon={Volume2} name="Interface sound" note="Starts after your first click, because browsers insist." wide={<SoundDial />} />
         {pushSupported() && (

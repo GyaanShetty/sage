@@ -1,5 +1,6 @@
 "use client";
 
+import { tzDay } from "@/lib/config";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Camera, Plus, X } from "lucide-react";
 import { ACTIVE, allowed, closers, DAYS, DIETS, FOODS, many, readFood, sayFood, total, type Eats, type Food, type Goal, type Read } from "@/core/fitness/food";
@@ -48,7 +49,8 @@ function Meter({ name, v, of, unit, floor }: { name: string; v: number; of: numb
 
 /** Fourteen days against the target, one bar to a day. */
 function Fortnight({ fit, k, name, unit, target }: { fit: FitState; k: "kcal" | "protein"; name: string; unit: string; target: number | null }) {
-  const days = Array.from({ length: 14 }, (_, i) => ago(fit.today, 13 - i)).map((day) => { const items = day === fit.today ? fit.items : fit.days.find((d) => d.day === day)?.items; return { day, v: items?.length ? total(items)[k] : null }; });
+  // The log can land after the figures around it, and until then it has no day of its own.
+  const now = fit.today || tzDay(), days = Array.from({ length: 14 }, (_, i) => ago(now, 13 - i)).map((day) => { const items = day === fit.today ? fit.items : fit.days.find((d) => d.day === day)?.items; return { day, v: items?.length ? total(items)[k] : null }; });
   const had = days.filter((d) => d.v !== null), top = Math.max(target ? target * 1.15 : 1, ...had.map((d) => d.v!)), mean = had.length ? had.reduce((a, d) => a + d.v!, 0) / had.length : null;
   const [over, setOver] = useState<number | null>(null), at = over === null ? null : days[over];
   return (
@@ -56,7 +58,7 @@ function Fortnight({ fit, k, name, unit, target }: { fit: FitState; k: "kcal" | 
       <header className="k-h"><h3>{name}, 14 days</h3><span>{at ? `${new Date(`${at.day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}: ${at.v === null ? "nothing logged" : `${n0(at.v)} ${unit}`}` : mean === null ? "nothing logged yet" : `${n0(mean)} ${unit} on the days you logged`}</span></header>
       <div role="img" aria-label={`${name}, oldest first: ${days.map((d) => (d.v === null ? "none" : n0(d.v))).join(", ")}`} onPointerLeave={() => setOver(null)}>
         {target && <hr style={{ bottom: `${(target / top) * 100}%` }} />}
-        {days.map((d, i) => <span key={d.day} onPointerEnter={() => setOver(i)}><i className={d.day === fit.today ? "now" : ""} style={{ height: `${d.v === null ? 0 : Math.max(2, (d.v / top) * 100)}%` }} /></span>)}
+        {days.map((d, i) => <span key={d.day} onPointerEnter={() => setOver(i)}><i className={d.day === now ? "now" : ""} style={{ height: `${d.v === null ? 0 : Math.max(2, (d.v / top) * 100)}%` }} /></span>)}
       </div>
     </section>
   );

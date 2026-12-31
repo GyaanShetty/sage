@@ -7,3 +7,5 @@
 @media (min-width: 1100px) { .lk.k-card ol { columns: 2; column-gap: 56px; display: block; max-width: none; } .lk.k-card ol li { break-inside: avoid; margin-bottom: 8px; } }
 @media (max-width: 900px) { .lk-two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { html .lk-two .lk-foot { padding-inline: 18px; } }
+.lk-pair { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin-top: 12px; } .lk-qr { flex: 0 0 auto; width: min(280px, 100%); border-radius: 12px; }
+.lk-more summary { width: max-content; max-width: 100%; padding: 6px 0; color: var(--ink); cursor: pointer; } .lk-more p { margin: 6px 0 12px; } .lk-more b { font-weight: 500; color: var(--ink); }

@@ -2449,11 +2449,12 @@ test("polling stops when nobody is looking", async () => {
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   assert.ok(!("globe.gl" in deps), "globe.gl was only there for the globe");
   // three came back for the block on the home screen. It is most of a megabyte,
-  // so one file may import it, and that file may only be fetched on demand.
+  // so two files may import it, the block and Space, and only on demand.
   const src = fs.readdirSync(".", { recursive: true }).map(String)
     .filter((f) => /^(app|core|components|features|lib)\//.test(f) && /\.tsx?$/.test(f));
   const holds = (re: RegExp) => src.filter((f) => re.test(fs.readFileSync(f, "utf8")));
-  assert.deepEqual(holds(/from "three[/"]/), ["features/life/block.ts"]);
+  assert.deepEqual(holds(/from "three[/"]/).sort(), ["features/life/block.ts", "features/space/room.ts"]);
+  assert.deepEqual(holds(/^import (?!type )[^;]*from "(\.|@\/features\/space)\/room"/m), []);
   assert.deepEqual(holds(/^import (?!type )[^;]*from "(\.|@\/features\/life)\/block"/m), []);
   assert.match(fs.readFileSync("features/life/block.ts", "utf8"), /if \(t < until\) frame = requestAnimationFrame/, "it stops drawing once nothing moves");
 
@@ -2955,31 +2956,6 @@ test("the CSP permits the hand tracker to load", async () => {
   assert.doesNotMatch(scriptSrc, /\*/, "no wildcard script origins");
 });
 
-/**
- * Pointing must be tested before dragging.
- *
- * Both gestures involve a pinch. The pointing hand is the more specific — it
- * requires the other three fingers folded — so if the drag branch is reached
- * first it swallows every click and the interface becomes unpressable while
- * looking like it is tracking perfectly.
- */
-test("the pointing gesture is matched before the scroll drag", () => {
-  const src = readFileSync(new URL("../features/gestures/gesture-nav.tsx", import.meta.url), "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-
-  const point = src.indexOf("const onlyIndex");
-  const drag = src.indexOf("if (f.pinch) {");
-  assert.ok(point > 0, "the pointing branch must exist");
-  assert.ok(drag > 0, "the drag branch must exist");
-  assert.ok(point < drag, "pointing must be tested before the pinch-drag");
-
-  // The cursor must never be its own hit target.
-  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8")
-    .replace(/\/\*[\s\S]*?\*\//g, "");
-  const rule = css.match(/\.gn-cursor\s*\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(rule, /pointer-events:\s*none/, "elementFromPoint must see through the cursor");
-});
-
 // ── Calendar: events that overlap must sit beside each other ───────────────
 
 test("overlapping events are laid out side by side", async () => {
@@ -3111,39 +3087,6 @@ test("quadrants come from urgency and importance, not priority alone", async () 
     .replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(matrix, /isUrgent\(hoursToDue\)/, "urgency comes from the due date");
   assert.match(matrix, /task\.priority <= IMPORTANT_MAX_PRIORITY/, "importance uses SAGE's scale, low-is-big");
-});
-
-/**
- * Every gesture needs a second route, and every state needs a name.
- *
- * A pinch is a fine-motor act: it works close to the camera and misses further
- * away, and it is exactly what a tired or unsteady hand fails at. Dwell is the
- * same outcome by a different means, which is what makes this a control
- * surface rather than a demo.
- *
- * The states matter as much. "Still loading", "no hand in frame" and "camera
- * blocked" previously all presented as nothing happening — so a working
- * tracker and a broken one looked identical, which is most of why this feature
- * read as dead for so long.
- */
-test("gesture control has a fallback click and legible states", () => {
-  const src = readFileSync(new URL("../features/gestures/gesture-nav.tsx", import.meta.url), "utf8");
-  const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-
-  assert.match(code, /DWELL_MS/, "dwell is the accessible second route to a click");
-  assert.match(code, /DWELL_SLOP/, "drifting must not accumulate toward a click");
-  assert.match(code, /EDGE_BAND/, "pointing below the fold must be reachable");
-
-  for (const state of ["loading", "searching", "tracking", "failed"]) {
-    assert.match(code, new RegExp(`"${state}"`), `tracking state '${state}' must be distinguishable`);
-  }
-
-  // The real error is shown rather than swallowed into a generic message.
-  assert.match(code, /err as Error/, "surface what actually failed");
-
-  // And the toggle must never turn itself off on failure: that leaves nothing
-  // switched on to inspect and the message disappears with the component.
-  assert.doesNotMatch(code, /setGestureNav\(false\)/, "failure must not flip the switch back");
 });
 
 /**

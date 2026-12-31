@@ -1,0 +1,24 @@
+/* SAGE by hand: the little picture, and the cursor. */
+.gn-wrap { position: fixed; right: calc(16px + var(--sar)); bottom: calc(92px + var(--sab)); z-index: 45; display: grid; justify-items: end; gap: 8px; pointer-events: none; font-size: 13px; line-height: 1.4; }
+.gn-box, .gn-legend, .gn-err { background: #171717; color: #ededed; border-radius: 16px; box-shadow: 0 12px 32px rgb(0 0 0 / .45); pointer-events: auto; }
+.gn-box { width: 216px; overflow: hidden; }
+.gn-cam { position: relative; aspect-ratio: 16 / 9; background: #0a0a0a; } .gn-cam :is(video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .gn-cam video { transform: scaleX(-1); filter: grayscale(1) brightness(.75); }
+.gn-box.failed .gn-cam { display: none; }
+.gn-chip { display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 12px; } .gn-chip > svg { width: 15px; height: 15px; margin-right: 6px; color: #a3a3a3; } .gn-chip span { margin-right: auto; }
+.gn-box.tracking .gn-chip > svg { color: #4cc38a; } .gn-box.failed .gn-chip > svg { color: #e5484d; }
+.gn-chip button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 99px; background: none; color: #b5b5b5; cursor: pointer; } .gn-chip button:hover { background: #2a2a2a; color: #ffffff; } .gn-chip button svg { width: 16px; height: 16px; }
+.gn-err { max-width: 260px; margin: 0; padding: 12px 14px; }
+.gn-legend { width: 320px; max-width: calc(100vw - 32px); margin: 0; padding: 8px 16px; } .gn-legend div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 7px 0; } .gn-legend div + div { border-top: 1px solid #2a2a2a; } .gn-legend dd { margin: 0; color: #a3a3a3; }
+@media (max-width: 768px) { .gn-wrap { bottom: calc(88px + var(--sab)); } .gn-box { width: 172px; } }
+
+/* `pointer-events: none` matters here: what is underneath has to be found through it. The ring closes as the fingers do. */
+.gn-cursor {
+  position: fixed; left: 0; top: 0; z-index: 9000; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  pointer-events: none; opacity: 0; will-change: transform; transition: opacity .16s;
+}
+.gn-cursor.on { opacity: 1; }
+.gn-cursor::after { content: ""; position: absolute; inset: 0; border: 2px solid #ffffff; border-radius: 50%; transform: scale(calc(1 - var(--close, 0) * .62)); box-shadow: 0 0 0 1px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(0 0 0 / .35); }
+.gn-cursor[data-armed="1"]::after { background: #ffffff; }
+.gn-cursor::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; background: conic-gradient(#ffffff calc(var(--dwell, 0) * 360deg), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 84%, #000 86%); mask: radial-gradient(closest-side, transparent 84%, #000 86%); }
+/* An outline moves nothing. A target that shifts as you aim at it can't be hit. */
+.gn-hover { outline: 2px solid rgb(255 255 255 / .8) !important; outline-offset: 2px; }

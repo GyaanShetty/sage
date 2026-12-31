@@ -82,7 +82,7 @@ test("letters and keys are never left lying on the device", () => {
 });
 
 test("got an amount from somebody is money in, not a job to do", () => {
-  const [f] = fillByRule("Got 1,234 from the cafe");
-  assert.equal(f.form, "income");
-  assert.equal(f.values.amount, 1234);
+  const f = rule("Got 1,234 from the cafe");
+  assert.equal(f?.form, "income");
+  assert.equal(f?.values.amount, 1234);
 });

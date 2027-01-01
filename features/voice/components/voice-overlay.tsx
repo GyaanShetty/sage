@@ -164,7 +164,7 @@ export function VoiceOverlay() {
       return "";
     }
 
-    // Asked for a page: turn the ring to it. Only when it names one, or "show
+    // Asked for a page: open the panel it is on. Only when it names one, or "show
     // me what I spent" would open whatever page came closest.
     const page = wantsToGo(text) ? findPage(text, PAGES, ALIASES) : null;
     if (page) window.dispatchEvent(new CustomEvent("sage:navigate", { detail: page.href }));

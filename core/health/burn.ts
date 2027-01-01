@@ -19,7 +19,7 @@ export interface Burn { rest: number | null; /** Of a whole day's rest. */ restD
 /** Times the cost of sitting still, for easy, middling and hard. Round figures from the 2024 Compendium of Physical Activities. */
 const COST: [RegExp, [number, number, number]][] = [
   [/run|jog|sprint|treadmill/i, [7, 9, 11]], [/walk/i, [3, 3.8, 4.8]], [/hike|trek/i, [5, 6, 7.5]], [/cycl|bike|spin|ride/i, [5, 7, 10]], [/swim/i, [5, 7, 9.5]],
-  [/yoga|pilates|stretch/i, [2.3, 3, 4]], [/sport|football|cricket|badminton|tennis|basketball/i, [5, 7, 9]], [/row/i, [5, 7, 10]],
+  [/yoga|pilates|stretch|joints/i, [2.3, 3, 4]], [/sport|football|cricket|badminton|tennis|basketball/i, [5, 7, 9]], [/row/i, [5, 7, 10]],
 ];
 const LIFTING: [number, number, number] = [3.5, 5, 6];
 const at = { easy: 0, moderate: 1, hard: 2 } as const;

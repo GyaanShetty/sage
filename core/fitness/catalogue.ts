@@ -1,4 +1,5 @@
 import { musclesOf, MUSCLE_NAMES, type Muscle } from "@/core/health/lift";
+import { DRILLS } from "./joints";
 import { MOVES, type Kit } from "./moves";
 
 /** Everything the picker can find. The ones in MOVES come with how to do them; these are names, a muscle and what you need. */
@@ -23,7 +24,9 @@ const EXTRA: Lifted[] = [
   ...of("obliques", "gym", "Cable woodchop, Landmine twist"), ...of("obliques", "bells", "Dumbbell side bend"), ...of("lower-back", "none", "Superman"),
   ...([["Plank", "abs"], ["Side plank", "obliques"], ["Hollow hold", "abs"], ["Wall sit", "quadriceps"], ["Dead hang", "forearm"], ["L-sit", "abs"]] as const).map(([name, muscle]): Lifted => ({ name, muscle, kit: "none", secs: true })),
 ];
-export const CATALOGUE: Lifted[] = [...MOVES.map((m): Lifted => ({ name: m.name, muscle: m.muscle, kit: m.kit, ...(m.secs ? { secs: true as const } : {}) })), ...EXTRA.filter((e) => !MOVES.some((m) => m.name.toLowerCase() === e.name.toLowerCase()))].sort((a, b) => a.name.localeCompare(b.name));
+/** The joint work that can go into a workout: what is held or lifted, not what only moves. */
+const JOINT: Lifted[] = DRILLS.filter((d) => d.sort !== "move").map((d) => ({ name: d.name, muscle: d.muscle, kit: d.kit?.includes("dumbbell") ? "bells" : "none", ...(d.secs ? { secs: true as const } : {}) }));
+export const CATALOGUE: Lifted[] = [...MOVES.map((m): Lifted => ({ name: m.name, muscle: m.muscle, kit: m.kit, ...(m.secs ? { secs: true as const } : {}) })), ...[...EXTRA, ...JOINT].filter((e, i, all) => !MOVES.some((m) => m.name.toLowerCase() === e.name.toLowerCase()) && all.findIndex((x) => x.name.toLowerCase() === e.name.toLowerCase()) === i)].sort((a, b) => a.name.localeCompare(b.name));
 const BY = new Map(CATALOGUE.map((l) => [l.name.toLowerCase(), l]));
 export const liftNamed = (name: string): Lifted | undefined => BY.get(name.trim().toLowerCase());
 

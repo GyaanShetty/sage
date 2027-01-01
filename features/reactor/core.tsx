@@ -6,7 +6,6 @@ import {
   ArrowUpRight, Timer, HeartPulse, Image as ImageIcon, Brain, Briefcase, CandlestickChart, CheckSquare, Clock3, Dumbbell, Equal, Feather, FileText,
   Eye, GraduationCap, Microscope, PackageCheck, Bug, Mic, Paperclip, Receipt, ScanSearch, Search, Sparkles, TriangleAlert, AudioLines, Wallet, X, type LucideIcon,
 } from "lucide-react";
-import { PLATES, plateSrc, type Plate } from "@/components/plates";
 import { ALIASES, PAGES, pageAt } from "@/features/shell/components/pages";
 import { total, type Ate } from "@/core/fitness/food";
 import { findHabit } from "@/core/habits";
@@ -22,7 +21,7 @@ import { sayMeasure } from "@/core/day/log";
 import { useFocus } from "@/features/focus/use-focus";
 import { sound } from "@/lib/sound";
 import { ACTS, READS, VERBS } from "./actions";
-import { Dial, slotAt, SLOTS, turnTo } from "./dial";
+import { Fold, step } from "./fold";
 import { DOING, workOut, type Readout } from "./readouts";
 import { recentPages } from "./recent";
 import { useTelemetry } from "./use-telemetry";
@@ -44,11 +43,6 @@ const post = async (url: string, body: unknown): Promise<{ ok: boolean; result?:
 
 const when = (iso: string) => fmt(new Date(iso), { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 const CLOSE_MS = 170;
-/** What stands in the middle of the ring: a page's own picture, or its group's. */
-const SIGHT: Record<string, Plate> = {
-  NOW: "coast", WORK: "office", MONEY: "curb", MIND: "rig", SELF: "sun", WORLD: "night", SYSTEM: "console",
-  "/morning": "dawn", "/news": "newsroom", "/crowler": "mumbai", "/health": "runner", "/fitness": "runner", "/console": "gauges",
-};
 const READING: Record<Reading, string> = { about: "Everything on ", if: "Play out: ", split: "Break down: ", teach: "Teach me ", worth: "What you are worth", dates: "What falls due", products: "How the products are", next: "What to do next", off: "What is unusual", week: "How the week went", night: "What it did overnight" };
 
 /**
@@ -56,9 +50,9 @@ const READING: Record<Reading, string> = { about: "Everything on ", if: "Play ou
  *
  * Everything the app can do, behind one key. It replaces a radial wheel, a
  * full-screen launcher and a command palette that did the same job three ways,
- * two of which used to open on top of each other. The ring is for the hand, the
- * line is for the keyboard, and they are the same thing: typing turns the ring,
- * turning the ring changes what Enter opens.
+ * two of which used to open on top of each other. The folding screen is for the
+ * eye and the hand, the line is for the keyboard, and they are the same thing:
+ * typing opens the panel the page is on, and the page picked is what Enter opens.
  */
 export default function Core({ steer, onClosed }: { steer: { slot: number; at: number } | null; onClosed: () => void }) {
   const router = useRouter();
@@ -68,9 +62,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
   const list = useRef<HTMLDivElement>(null);
   const start = useMemo(() => Math.max(0, PAGES.findIndex((p) => p.href === pageAt(path)?.href)), [path]);
 
-  const [turn, setTurn] = useState(() => -SLOTS[start].mid);
-  const [held, setHeld] = useState(false);
-  const [peek, setPeek] = useState<number | null>(null);
+  const [chosen, setChosen] = useState(start);
   const [q, setQ] = useState("");
   const [cursor, setCursor] = useState(-1);
   const [closing, setClosing] = useState(false);
@@ -83,7 +75,6 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
   const [answer, setAnswer] = useState<Readout | null>(null);
   const [doing, setDoing] = useState("");
   const tel = useTelemetry(true);
-  const chosen = slotAt(turn);
   const line = q.trim();
 
   /* ── opening and closing ─────────────────────────────────────────────── */
@@ -100,7 +91,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     // A real modal: the browser keeps focus in it and puts it back after.
     box.current?.showModal();
     sound.swoosh();
-    // On a phone, focusing the line would cover the ring with a keyboard.
+    // On a phone, focusing the line would cover the pages with a keyboard.
     if (window.matchMedia("(pointer: fine)").matches) input.current?.focus();
     else box.current?.focus();
     shareJson("/api/markets", 60_000).then((j) => setCoins(asArray(j?.data))).catch(() => {});
@@ -113,27 +104,25 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     close(() => { if (href !== path) router.push(href); });
   }, [close, path, router]);
 
-  const spin = useCallback((to: number) => {
-    setTurn((t) => turnTo(t, ((to % PAGES.length) + PAGES.length) % PAGES.length));
-  }, []);
+  const pick = useCallback((to: number) => { setChosen(((to % PAGES.length) + PAGES.length) % PAGES.length); setCursor(-1); }, []);
 
-  // A click for each page that goes past the mark.
+  // A click for each page moved on to.
   const was = useRef(chosen);
   useEffect(() => { if (was.current !== chosen) { was.current = chosen; sound.detent(); } }, [chosen]);
 
-  // Voice asked for a page: let the ring be seen to turn there, then go.
+  // Voice asked for a page: let its panel be seen to open, then go.
   useEffect(() => {
     if (!steer) return;
-    spin(steer.slot);
-    const id = window.setTimeout(() => go(PAGES[steer.slot].href), 620);
+    pick(steer.slot);
+    const id = window.setTimeout(() => go(PAGES[steer.slot].href), 480);
     return () => window.clearTimeout(id);
-  }, [steer, spin, go]);
+  }, [steer, pick, go]);
 
   // The hand-tracking bus.
   const at = useRef(chosen);
   at.current = chosen;
   useEffect(() => {
-    const rotate = (e: Event) => spin(at.current + ((e as CustomEvent<{ steps?: number }>).detail?.steps ?? 0));
+    const rotate = (e: Event) => pick(at.current + ((e as CustomEvent<{ steps?: number }>).detail?.steps ?? 0));
     const select = () => go(PAGES[at.current].href);
     const shut = () => close();
     window.addEventListener("sage:nav-rotate", rotate);
@@ -144,7 +133,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       window.removeEventListener("sage:nav-select", select);
       window.removeEventListener("sage:nav-close", shut);
     };
-  }, [spin, go, close]);
+  }, [pick, go, close]);
 
   /* ── searching ───────────────────────────────────────────────────────── */
 
@@ -172,7 +161,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
   }, [line]);
   const matches = useMemo(() => (ranked?.length ? new Set(ranked.map((r) => r.p.href)) : null), [ranked]);
   const best = ranked?.[0]?.i;
-  useEffect(() => { if (best !== undefined) spin(best); }, [best, spin]);
+  useEffect(() => { if (best !== undefined) setChosen(best); }, [best]);
 
   /* ── doing ───────────────────────────────────────────────────────────── */
 
@@ -270,6 +259,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     input.current?.focus();
   }, [go, tel.habits, tel.registers]);
 
+  const open = useCallback((i: number) => go(PAGES[i].href), [go]);
   const act = useCallback((a: (typeof ACTS)[number]) => {
     if (!a.stay) { sound.key(); close(() => { a.run(); }); return; }
     const text = a.run();
@@ -346,25 +336,16 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
     if (sel >= 0) rows[sel]?.run(); else go(PAGES[chosen].href);
   };
   const keys = (e: ReactKey) => {
-    const by = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-    if (by) { e.preventDefault(); setCursor(Math.max(line ? 0 : -1, Math.min(rows.length - 1, sel + by))); return; }
-    if (line) return;
-    const round = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (round) { e.preventDefault(); setCursor(-1); spin(chosen + round); }
+    const k = e.key;
+    if (k !== "ArrowDown" && k !== "ArrowUp" && k !== "ArrowLeft" && k !== "ArrowRight") return;
+    const along = (by: number) => { e.preventDefault(); setCursor(Math.max(0, Math.min(rows.length - 1, sel + by))); };
+    // With words in the line the side arrows are the caret's. Without, they cross the screen and go on into the list.
+    if (line || answer) { if (!answer && (k === "ArrowDown" || k === "ArrowUp")) along(k === "ArrowDown" ? 1 : -1); return; }
+    if (sel >= 0) { if (k === "ArrowLeft") { e.preventDefault(); setCursor(-1); } else if (k !== "ArrowRight") along(k === "ArrowDown" ? 1 : -1); return; }
+    const to = step(chosen, k);
+    e.preventDefault();
+    if (to === null) { input.current?.focus(); setCursor(0); } else pick(to);
   };
-
-  const wheel = useRef(0);
-  const onWheel = (e: React.WheelEvent) => {
-    // A trackpad sends a stream of small steps; a page for each would spin it
-    // through the whole ring in one flick.
-    wheel.current += e.deltaY;
-    const by = Math.trunc(wheel.current / 90);
-    if (by) { wheel.current -= by * 90; spin(chosen + by); }
-  };
-
-  const shown = PAGES[peek ?? chosen];
-  const read = tel.readings[shown.href];
-  const plate = SIGHT[shown.href] ?? SIGHT[shown.group];
 
   return (
     <dialog
@@ -372,7 +353,7 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       onCancel={(e) => { e.preventDefault(); if (answer || line) { setAnswer(null); setQ(""); setCursor(-1); } else close(); }}
       onKeyDown={keys}
     >
-      <div className="core-in">
+      <div className="core-in" data-typing={!!(line || answer || said) || undefined}>
         <form className="core-line" onSubmit={submit} role="search">
           <span className="core-caret" aria-hidden>{busy ? <i className="spin-b" /> : <Search size={18} strokeWidth={1.7} />}</span>
           <input
@@ -385,20 +366,8 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
           <button type="button" className="core-b" onClick={() => close()} aria-label="Close" title="Close (Esc)"><X size={17} aria-hidden /></button>
         </form>
 
-        <div className="core-ring" onWheel={onWheel}>
-          <div className="core-disc" data-held={held || undefined}>
-            <Dial
-              turn={turn} chosen={chosen} matches={matches} readings={tel.readings} here={pageAt(path)?.href ?? ""}
-              onPeek={setPeek} onOpen={(i) => go(PAGES[i].href)}
-              onTurn={(t, settle) => { setHeld(!settle); setTurn(settle ? turnTo(t, slotAt(t)) : t); }}
-            />
-            <button type="button" className="core-eye" aria-label={`Open ${shown.label}`} onClick={() => go(shown.href)}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- already the right size and format */}
-              <img key={plate} src={plateSrc(plate)} alt="" style={{ objectPosition: PLATES[plate].at }} />
-              <span className="core-val">{read?.value ?? shown.hint ?? shown.label}</span>
-            </button>
-          </div>
-        </div>
+        <Fold chosen={chosen} matches={matches} readings={tel.readings} here={pageAt(path)?.href ?? ""} onPick={pick} onOpen={open} />
+        <p className="sr-only" aria-live="polite">{sel < 0 ? PAGES[chosen].label : ""}</p>
 
         <div className="core-side">
           <div className="core-verbs">

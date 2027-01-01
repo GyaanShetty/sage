@@ -26,32 +26,25 @@
 .core-b:hover { color: #fff; background: #2a2a2b; }
 .core-b:active { transform: scale(.95); }
 
-/* ── the ring ────────────────────────────────────────────────────────────── */
+/* ── the folding screen ──────────────────────────────────────────────────── */
 
-.core-ring { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; }
-.core-disc { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; }
-
-.dial { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
-.dial-turn { transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
-[data-held] .dial-turn { transition: none; }
-.dial-page { cursor: pointer; }
-.dial-page > path { fill: transparent; }
-.dial-page text { fill: rgb(255 255 255 / var(--o)); font-size: 19px; font-weight: 300; letter-spacing: -.01em; transition: fill .2s, font-size .3s cubic-bezier(.22, 1, .36, 1); }
-.dial-page.here text { font-weight: 500; }
-.dial-page:hover text, .dial-page.on text { fill: #fff; }
-.dial-page.on text { font-size: 32px; letter-spacing: -.03em; }
-.dial-page.out { opacity: .2; transition: opacity .2s; }
-.dial-late { fill: var(--down); }
-
-.core-eye {
-  position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; translate: -50% -50%; padding: 0 9%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  border: 0; border-radius: 50%; overflow: hidden; background: #171718; color: #fff; cursor: pointer; font-family: var(--mono);
-}
-.core-eye img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.42) grayscale(.3); animation: core-in .5s both; transition: filter .3s; }
-.core-eye:hover img { filter: brightness(.52) grayscale(.15); }
-.core-eye:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-.core-eye span { position: relative; text-align: center; }
-.core-val { max-width: 12ch; font-size: clamp(19px, 4.6cqmin, 36px); font-weight: 200; line-height: 1.12; letter-spacing: -.035em; overflow-wrap: anywhere; text-wrap: balance; }
+.fold { display: flex; gap: 1px; min-width: 0; min-height: 0; border-radius: 18px; overflow: hidden; background: #0e0e0f; }
+.fold-p { position: relative; flex: 1 1 0; min-width: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; background: #171718; transition: flex-grow .5s cubic-bezier(.22, 1, .36, 1); animation: fold-in .6s cubic-bezier(.22, 1, .36, 1) calc(var(--c) * 38ms) both; }
+.fold-p.open { flex-grow: 1.75; }
+@keyframes fold-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.fold-p img { position: absolute; left: 0; top: 0; width: 100%; height: 66%; object-fit: cover; filter: grayscale(.4) brightness(.62); transition: filter .4s; }
+.fold-p.open img { filter: grayscale(.1) brightness(.95); animation: core-in .5s both; }
+.fold-p::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(14 14 15 / .56) 0, rgb(14 14 15 / .08) 20%, rgb(23 23 24 / .5) 40%, #171718 60%); pointer-events: none; }
+.fold-p > :is(h2, ul) { position: relative; z-index: 1; }
+html .fold-p h2 { margin: 0; } .fold-p h2 button { padding: 16px 14px; border: 0; background: none; color: #fff; font: 300 24px/1.1 var(--mono); letter-spacing: -.03em; cursor: pointer; text-align: left; }
+.fold-p ul { list-style: none; margin: 0; padding: 0 5px 8px; height: calc(var(--rows) * var(--row) + 8px); --row: clamp(32px, 5.4vh, 44px); }
+.fold-p li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: var(--row); padding: 0 9px; border: 0; border-radius: 10px; background: none; color: rgb(255 255 255 / .84); font: 400 14.5px/1.2 var(--mono); letter-spacing: -.01em; text-align: left; white-space: nowrap; cursor: pointer; transition: opacity .2s; }
+.fold-p li button > span { position: relative; } .fold-p li [aria-current] > span { font-weight: 600; color: #fff; }
+.fold-p li em { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: 12px; color: rgb(255 255 255 / .74); display: none; } .fold-p.open li em { display: block; animation: core-in .4s .12s both; }
+.fold-p li i { position: absolute; right: -11px; top: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--down); }
+.fold-p li .on { background: #f2f2f0; color: #101010; } .fold-p li .on :is(em, span) { color: #101010; }
+.fold-p li .out { opacity: .3; }
+.fold-p button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 
 /* ── the list ────────────────────────────────────────────────────────────── */
 
@@ -103,20 +96,23 @@
 
 /* ── a phone ─────────────────────────────────────────────────────────────── */
 
-/* The ring is too much to read whole at this width, so it is set half off the
-   left edge and turned with a thumb. */
-@media (max-width: 820px) {
-  .core-in { grid-template: auto minmax(0, 44dvh) minmax(0, 1fr) / minmax(0, 1fr); padding-inline: 14px; gap: 8px; }
-  .core-line { height: 46px; gap: 8px; }
+/* The panels lie down: one open at a time, the list under them, and the lot
+   scrolls. Typing puts them away so that what it finds is at the top. */
+@media (max-width: 1100px) {
+  .core-in { display: flex; flex-direction: column; padding-inline: 14px; gap: 10px; }
+  .core-line { flex: none; height: 46px; gap: 8px; }
   .core-line input { font-size: 16px; }
-  .core-ring { overflow: hidden; margin-inline: -14px; display: block; }
-  .core-disc { position: absolute; width: 820px; left: -462px; top: 50%; translate: 0 -50%; }
-  .core-eye { align-items: flex-end; justify-content: center; padding: 0 26px 0 0; }
-  .core-val { max-width: 9ch; font-size: 18px; text-align: right !important; }
+  .core { overflow: hidden; } .core-in { overflow-y: auto; overscroll-behavior: contain; } .core-line { position: sticky; top: 0; z-index: 3; background: #0e0e0f; }
+  .fold { flex: none; flex-direction: column; } [data-typing] .fold { display: none; }
+  .fold-p, .fold-p.open { flex: none; display: block; } .fold-p h2 button { width: 100%; height: 54px; padding: 0 16px; font-size: 21px; }
+  .fold-p img { height: 100%; } .fold-p::after { background: rgb(14 14 15 / .34); } .fold-p.open::after { background: linear-gradient(180deg, rgb(14 14 15 / .3) 0, rgb(14 14 15 / .84) 70px); }
+  .fold-p ul { display: none; height: auto; --row: 46px; } .fold-p.open ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 7px 8px; }
+  .fold-p.open li em { display: none; } .fold-p li button { font-size: 15px; } .fold-p li .on { background: none; color: #fff; } .fold-p li .on span { color: inherit; }
+  .core-side { flex: none; } .core-rows, .core-ans { overflow: visible; }
   .core-verbs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin-inline: -14px; padding-inline: 14px; }
   .core-verbs button { flex: none; height: 44px; }
   .core-row { min-height: 42px; }
 }
-@media (min-width: 821px) and (max-width: 1180px) { .core-in { column-gap: 14px; } }
+@media (min-width: 700px) and (max-width: 1100px) { .fold-p.open ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-@media (prefers-reduced-motion: reduce) { .dial-turn, .dial-page text { transition: none; } .core-row, .core-eye img, .core-ans li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fold-p, .fold-p img, .fold-p li em { transition: none; animation: none !important; } .core-row, .core-ans li { animation: none; } }

@@ -1276,29 +1276,18 @@ test("the launcher filter narrows without ever emptying the ring", async () => {
   assert.deepEqual(shown("  CAL ").map((p) => p.label), ["Calendar"], "trimmed and case-insensitive");
 });
 
-test("the ring grows so nodes never overlap", async () => {
-  // Each node needs roughly 46px of arc to stay separate. The radius floor is
-  // derived from the count rather than fixed, which is what broke when the
-  // wheel went from twelve pages to twenty-six.
-  const TAU = Math.PI * 2;
-  const radiusFor = (n: number, viewportMin: number) => {
-    const viewportMax = (viewportMin - 130) / 2;
-    const needed = (n * 46) / TAU;
-    return Math.max(110, Math.min(Math.max(190, needed), viewportMax));
-  };
+test("every page stands on the folding screen once, and the arrows reach all of them", async () => {
+  const { FOLD, step } = await import("@/features/reactor/fold");
+  const { PAGES } = await import("@/features/shell/components/pages");
+  assert.deepEqual(FOLD.flatMap((f) => f.pages.map((x) => x.i)).sort((a, b) => a - b), PAGES.map((_, i) => i));
 
-  const desktop = 900;
-  const r12 = radiusFor(12, desktop);
-  const r26 = radiusFor(26, desktop);
-  assert.ok(r26 > r12, "more pages must mean a wider ring");
-
-  // At 26 nodes the arc between neighbours must still clear the 40px node.
-  const gap = (TAU * r26) / 26;
-  assert.ok(gap >= 40, `nodes would overlap: ${gap.toFixed(1)}px of arc each`);
-
-  // And it must never outgrow a phone.
-  const phone = 700;
-  assert.ok(radiusFor(26, phone) <= (phone - 130) / 2, "the ring must fit the viewport");
+  const seen = new Set([0]), next = [0]; let out = 0;
+  while (next.length) {
+    const i = next.pop()!;
+    for (const k of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"] as const) { const to = step(i, k); if (to === null) out++; else if (!seen.has(to)) { seen.add(to); next.push(to); } }
+  }
+  assert.equal(seen.size, PAGES.length);
+  assert.equal(out, FOLD.at(-1)!.pages.length, "only the last panel's right edge leads into the list");
 });
 
 test("every page is reachable from the launcher, exactly once", async () => {

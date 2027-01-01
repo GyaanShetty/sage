@@ -10,6 +10,7 @@ import { sound } from "@/lib/sound";
 import { Eating } from "./food";
 import { Figure } from "./figure";
 import { Good } from "./good";
+import { Joints } from "./joints";
 import { Gym, type Part } from "./gym";
 import { HowTo, MuscleCard } from "./muscle";
 import { Stretching } from "./stretch";
@@ -23,7 +24,7 @@ import "@/components/page.css";
 import "@/features/health/gym.css";
 import "./fitness.css";
 
-const TABS = [["today", "Today"], ["gym", "Gym"], ["body", "Body"], ["food", "Food"], ["stretch", "Stretch"], ["good", "What works"]] as const;
+const TABS = [["today", "Today"], ["gym", "Gym"], ["body", "Body"], ["joints", "Joints"], ["food", "Food"], ["stretch", "Stretch"], ["good", "What works"]] as const;
 type Tab = (typeof TABS)[number][0];
 const asTab = (v: string | null): Tab => (v === "train" ? "gym" : TABS.find(([k]) => k === v)?.[0] ?? "today");
 
@@ -31,7 +32,7 @@ export function FitnessView() {
   const gym = useGym(), fit = useFit(), mine = useRoutines(), live = useLive(gym), [part, setPart] = useState<Part>("mine"), [tab, setTab] = useState<Tab>("today"), [m, setM] = useState<Muscle>("chest"), [kit, setKit] = useState<Kit | null>(null);
   // The address says which part is open, so a link, Back and a reload all come to the same place.
   useEffect(() => {
-    const read = () => { const q = new URLSearchParams(location.search), of = q.get("muscle"); setTab(of ? "body" : asTab(q.get("see"))); const hit = of ? (of in GUIDE ? (of as Muscle) : muscleFrom(of)) : null; if (hit) setM(hit); };
+    const read = () => { const q = new URLSearchParams(location.search), of = q.get("muscle"); setTab(of ? "body" : q.get("joint") ? "joints" : asTab(q.get("see"))); const hit = of ? (of in GUIDE ? (of as Muscle) : muscleFrom(of)) : null; if (hit) setM(hit); };
     read(); addEventListener("popstate", read); return () => removeEventListener("popstate", read);
   }, []);
   const see = (t: Tab) => { sound.tick(); setTab(t); history.pushState(null, "", t === "today" ? "/fitness" : `/fitness?see=${t}`); };
@@ -48,6 +49,7 @@ export function FitnessView() {
       {tab === "body" && <><div className="ft-anat"><Figure shade={shade} on={m} pick={pick} say={sets} /><MuscleCard m={m} done={now.find((x) => x.muscle === m)?.sets ?? 0} sessions={gym.sessions} today={gym.today} /></div><p className="sr-only" aria-live="polite">{MUSCLE_NAMES[m]}</p><HowTo key={m} m={m} kit={kit ?? fit.profile.setup.kit} setKit={setKit} log={log} /></>}
       {tab === "today" && <Today gym={gym} fit={fit} mine={mine} live={live} see={see} />}
       {tab === "gym" && <Gym gym={gym} fit={fit} mine={mine} state={live} part={part} setPart={setPart} />}
+      {tab === "joints" && <Joints gym={gym} log={log} />}
       {tab === "stretch" && <Stretching />}
       {tab === "food" && <Eating fit={fit} />}
       {tab === "good" && <Good />}

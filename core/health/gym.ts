@@ -13,7 +13,7 @@ export function sessionFrom(id: string, p: Bag, createdAt: string): Session {
   const exercises = (Array.isArray(p.exercises) ? p.exercises : [])
     .map((e: Bag): Exercise => ({ name: String(e?.name ?? ""), sets: Math.max(1, Number(e?.sets) || 1), topSetKg: Number(e?.topSetKg) || null, ...(muscle(e?.on) ? { on: muscle(e.on) } : {}) })).filter((e) => e.name);
   const said = (k: string) => (typeof p[k] === "string" && p[k] ? { [k]: p[k] as string } : {});
-  return { id, day: w.day, title: w.type, minutes: w.minutes, source: w.source, exercises, ...(p.by === "sage" && Array.isArray(p.log) ? { log: p.log as SetLog[], ...said("name"), ...said("note"), ...said("start") } : {}) };
+  return { id, day: w.day, title: w.type, minutes: w.minutes, source: w.source, exercises, ...(p.by === "sage" && Array.isArray(p.log) ? { log: p.log as SetLog[], ...said("name"), ...said("note"), ...said("start") } : w.type === "Joints" ? said("note") : {}) };
 }
 
 async function rows() {

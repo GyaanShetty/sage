@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Muscle } from "@/core/health/lift";
 import { GUIDE } from "@/core/fitness/muscles";
+import { JOINTS, type JointId } from "@/core/fitness/joints";
 
 type Paths = Record<string, string>;
 /** Where each name's line ends on the body, in the drawing's own units. */
@@ -55,4 +56,31 @@ export function Lit({ of, back }: { of: Muscle[]; back?: boolean }) {
   useEffect(() => { let live = true; void import("@/features/health/figure-data").then((m) => live && setArt(m)); return () => { live = false; }; }, []);
   const p = art && (back ? art.BACK : art.FRONT);
   return <svg className="ft-lit" viewBox={`${back ? 762 : 43} 60 643 1330`} aria-hidden>{p && Object.entries(p).map(([slug, d]) => <path key={slug} d={d} className={of.includes(slug as Muscle) ? "on" : "still"} />)}</svg>;
+}
+
+/** Each joint on the front of the body. Those with two are drawn twice, either side of the middle line. */
+const MID = 364;
+const AT: Record<JointId, [number, number, number]> = { neck: [MID, 296, 26], shoulder: [256, 352, 30], elbow: [194, 524, 24], back: [MID, 590, 38], wrist: [141, 690, 20], hip: [290, 712, 34], knee: [289, 980, 32], ankle: [286, 1218, 24] };
+const LEFTS: JointId[] = ["neck", "elbow", "hip", "ankle"];
+const spots = (id: JointId) => { const [x, y, r] = AT[id]; return x === MID ? [[x, y, r]] : [[x, y, r], [2 * MID - x, y, r]]; };
+
+/** The body with its joints marked. With `pick` the names beside it are buttons; without, it is only a picture. */
+export function Jointed({ on, pick, say }: { on: JointId[]; pick?: (id: JointId) => void; say?: (id: JointId) => string }) {
+  const [art, setArt] = useState<Paths | null>(null), [over, setOver] = useState<JointId | null>(null);
+  useEffect(() => { let live = true; void import("@/features/health/figure-data").then((m) => live && setArt(m.FRONT)); return () => { live = false; }; }, []);
+  const lit = (id: JointId) => on.includes(id) || over === id;
+  const svg = (
+    <svg className={pick ? "" : "ft-lit"} viewBox={`43 ${TOP} 643 ${TALL}`} aria-hidden>
+      {art && Object.entries(art).map(([slug, d]) => <path key={slug} d={d} className="still" />)}
+      {JOINTS.map(({ id }) => <g key={id} className={`ft-joint${lit(id) ? " on" : ""}`} onClick={pick && (() => pick(id))} onPointerEnter={(e) => e.pointerType === "mouse" && pick && setOver(id)} onPointerLeave={() => setOver(null)}>
+        {pick && (() => { const l = LEFTS.includes(id), [x, y, r] = spots(id).at(l ? 0 : -1)!; return <line x1={l ? 43 : 686} x2={l ? x - r : x + r} y1={y} y2={y} />; })()}
+        {spots(id).map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g>)}
+    </svg>
+  );
+  if (!pick) return svg;
+  return (
+    <div className="ft-body"><div className="ft-fig ft-joints">{svg}
+      {JOINTS.map((j) => <button key={j.id} type="button" className={`ft-name${LEFTS.includes(j.id) ? "" : " r"}`} style={{ top: `${((AT[j.id][1] - TOP) / TALL) * 100}%` }} aria-pressed={on.includes(j.id)} onClick={() => pick(j.id)} onPointerEnter={(e) => e.pointerType === "mouse" && setOver(j.id)} onPointerLeave={() => setOver(null)}><b>{j.name}</b><small>{say?.(j.id)}</small></button>)}
+    </div></div>
+  );
 }

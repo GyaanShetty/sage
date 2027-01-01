@@ -6,6 +6,7 @@ import { GUIDE, muscleFrom } from "@/core/fitness/muscles";
 import { nextDay, nextSet, planOf, sayWeek, week } from "@/core/fitness/plan";
 import { CATALOGUE, findLifts, liftNamed } from "@/core/fitness/catalogue";
 import { DAY_NAMES, itemOf, sayRoutine, type Item } from "@/core/fitness/routines";
+import { drillAt, jointAt, jointFrom, lastOf, LEVELS, minutesOf, noteOf, readyOf, sayDrill, sayTempo } from "@/core/fitness/joints";
 import { stretchesFor } from "@/core/fitness/stretch";
 import { lifts, MUSCLE_NAMES } from "@/core/health/lift";
 
@@ -69,6 +70,15 @@ export const fitnessTools = {
       const m = muscleFrom(muscle); if (!m) return { ok: false, error: `No muscle called ${muscle}` };
       const g = GUIDE[m];
       return { ok: true, muscle: g.name, does: g.does, howToBuild: g.build, mistake: g.miss, setsAWeek: g.week.join(" to "), exercises: movesFor(m, kit).slice(0, 5).map((x) => `${x.name}, ${x.sets} sets of ${sayReps(x)}. ${x.how}`), stretches: stretchesFor(m).slice(0, 3).map((s) => `${s.name}, ${s.secs} seconds. ${s.how}`), page: `/fitness?muscle=${m}` };
+    },
+  }),
+  joint_guide: tool({
+    description: "How to train one joint and its tendons: ankle and Achilles, knee, hip, lower back, neck, shoulder, elbow, or wrist and fingers. Gives the Start, Load and Spring sets, a check to try, and whether it is rested enough to load today. Use for 'strengthen my ankles', 'my Achilles', 'tendon training', 'stiff wrists', 'bulletproof my knees'. It is training advice, not a diagnosis: for an injury say to see a physiotherapist.",
+    inputSchema: z.object({ joint: z.string().max(40) }),
+    execute: async ({ joint }) => {
+      const id = jointFrom(joint), j = id && jointAt(id); if (!j) return { ok: false, error: `No joint called ${joint}` };
+      const gym = await import("@/core/health/gym").then((m) => m.readGym()).catch(() => null), last = gym && lastOf(gym.sessions, j.id);
+      return { ok: true, joint: j.name, tendons: j.cords, does: j.does, check: `${j.test} ${j.good}`, now: gym ? readyOf(last, gym.today).say : "Could not read what was done before", sets: LEVELS.filter(([l]) => j.sets[l]).map(([l, name]) => ({ name, logsAs: noteOf(j, l), minutes: minutesOf(j.sets[l]!), exercises: j.sets[l]!.map(drillAt).map((d) => `${d.name}, ${sayDrill(d)}${d.tempo ? ` (${sayTempo(d)})` : ""}. ${d.how} Harder: ${d.next}`) })), page: `/fitness?joint=${j.id}` };
     },
   }),
 };

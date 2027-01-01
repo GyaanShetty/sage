@@ -65,8 +65,8 @@ export const PAGES: Item[] = [
   { href: "/settings", label: "Settings", icon: Settings, hint: "keys · accounts", group: "SYSTEM" },
 ];
 
-/** The order they go round the dial. Pages above are listed in the same order,
- *  so a group is one unbroken arc. */
+/** The order the groups stand in. Pages above are listed in the same order, so
+ *  a group is one unbroken run. */
 export const GROUP_ORDER = ["NOW", "WORK", "MONEY", "MIND", "SELF", "WORLD", "SYSTEM"] as const;
 
 /** The page an address belongs to, `/board/abc` included. */
@@ -87,7 +87,7 @@ export const ALIASES: Record<string, string> = {
   map: "/atlas", planet: "/atlas", globe: "/atlas", world: "/atlas", satellite: "/atlas", "god's eye": "/atlas", "gods eye": "/atlas", earthquake: "/atlas", place: "/atlas",
   key: "/settings", preferences: "/settings", account: "/settings", profile: "/settings",
   doc: "/knowledge", source: "/knowledge", skill: "/education",
-  sleep: "/health", steps: "/fitness", workout: "/fitness", gym: "/fitness", muscle: "/fitness", lift: "/fitness", exercise: "/fitness", training: "/fitness", anatomy: "/fitness", stretch: "/fitness", stretching: "/fitness", food: "/fitness", diet: "/fitness", protein: "/fitness", calorie: "/fitness", meal: "/fitness", nutrition: "/fitness", body: "/fitness", heart: "/health", weight: "/health", water: "/fitness", step: "/fitness", routine: "/fitness", widget: "/fitness",
+  sleep: "/health", steps: "/fitness", workout: "/fitness", gym: "/fitness", muscle: "/fitness", lift: "/fitness", exercise: "/fitness", training: "/fitness", anatomy: "/fitness", joint: "/fitness", tendon: "/fitness", ankle: "/fitness", achilles: "/fitness", knee: "/fitness", wrist: "/fitness", elbow: "/fitness", mobility: "/fitness", stretch: "/fitness", stretching: "/fitness", food: "/fitness", diet: "/fitness", protein: "/fitness", calorie: "/fitness", meal: "/fitness", nutrition: "/fitness", body: "/fitness", heart: "/health", weight: "/health", water: "/fitness", step: "/fitness", routine: "/fitness", widget: "/fitness",
   headline: "/news", paper: "/news", story: "/news", wire: "/news", article: "/news",
   home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
   ar: "/space", vr: "/space", xr: "/space", "augmented reality": "/space", "virtual reality": "/space", "hand tracking": "/space", "hand tracker": "/space", hologram: "/space",

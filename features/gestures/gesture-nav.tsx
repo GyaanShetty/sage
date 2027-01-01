@@ -19,7 +19,7 @@ const SLOP = 24, DRAG_GAIN = 1.6, CLICK_COOLDOWN = 300;
 const DWELL_MS = 900, DWELL_SLOP = 26;
 /** Pointing near the top or bottom moves the page. */
 const EDGE_BAND = 0.12, EDGE_SPEED = 14;
-/** The wheel turns one page for this much of the picture. */
+/** With every page up, the pick moves along by one for this much of the picture. */
 const SLIDE_PER_STEP = 0.075;
 /** A fist slid this far sideways changes page. */
 const FIST_SLIDE = 0.16, NAV_COOLDOWN = 1000;
@@ -28,7 +28,7 @@ const PRESS = "button, a, input, select, textarea, summary, label, [role='button
 const CLICKS = `${PRESS}, .cell, .pane, .expandable`;
 const HOW: [string, string][] = [
   ["Move your hand", "moves the cursor"], ["Pinch", "presses what it is on"], ["Pinch and move", "drags the page or a slider"], ["Point and hold still", "presses after a moment"], ["Point at the top or bottom", "scrolls"],
-  ["Fist, slid sideways", "next or previous page"], ["Thumb and little finger out", "raises the page wheel"], ["Slide, then make an OK", "turns the wheel, then opens"], ["Fist", "puts the wheel away"],
+  ["Fist, slid sideways", "next or previous page"], ["Thumb and little finger out", "opens every page"], ["Slide, then make an OK", "moves along them, then opens one"], ["Fist", "puts them away"],
 ];
 
 type Track = "loading" | "searching" | "tracking" | "failed";
@@ -55,7 +55,7 @@ export function GestureNav() {
   const video = useRef<HTMLVideoElement>(null), bones = useRef<HTMLCanvasElement>(null), cursor = useRef<HTMLDivElement>(null);
   const [track, setTrack] = useState<Track>("loading"), [status, setStatus] = useState(""), [legend, setLegend] = useState(false), [turn, setTurn] = useState(0), trackRef = useRef<Track>("loading");
   // All of this changes with every picture, and none of it may draw the page again.
-  const s = useRef({ side: "", press: new Press(SLOP), hover: null as Element | null, on: null as HTMLElement | null, range: null as HTMLInputElement | null, speed: 0, glide: 0, click: 0, dwell: null as { x: number; y: number; since: number } | null, wheel: false, slide: null as number | null, fist: null as number | null, nav: 0, pose: null as { is: string; at: number } | null, posed: 0 });
+  const s = useRef({ side: "", press: new Press(SLOP), hover: null as Element | null, on: null as HTMLElement | null, range: null as HTMLInputElement | null, speed: 0, glide: 0, click: 0, dwell: null as { x: number; y: number; since: number } | null, pages: false, slide: null as number | null, fist: null as number | null, nav: 0, pose: null as { is: string; at: number } | null, posed: 0 });
 
   const say = useCallback((t: Track) => { if (trackRef.current !== t) { trackRef.current = t; setTrack(t); } }, []);
   const hide = useCallback(() => { const m = s.current; m.hover?.classList.remove("gn-hover"); m.hover = null; m.dwell = null; cursor.current?.classList.remove("on"); }, []);
@@ -77,8 +77,8 @@ export function GestureNav() {
     if (!f) { m.press.step(null, false, now); m.fist = m.slide = null; m.pose = null; m.range = m.on = null; hide(); return; }
     if (m.side !== f.side) { m.side = f.side; m.press.step(null, false, now); }
 
-    if (m.wheel) {
-      const put = (name: string) => { m.wheel = false; m.slide = null; window.dispatchEvent(new CustomEvent(name)); };
+    if (m.pages) {
+      const put = (name: string) => { m.pages = false; m.slide = null; window.dispatchEvent(new CustomEvent(name)); };
       hide();
       if (held("fist", f.fist, now)) return put("sage:nav-close");
       if (held("ok", f.ok, now)) return put("sage:nav-select");
@@ -88,7 +88,7 @@ export function GestureNav() {
       if (steps) { m.slide += steps * SLIDE_PER_STEP; window.dispatchEvent(new CustomEvent("sage:nav-rotate", { detail: { steps } })); }
       return;
     }
-    if (held("shaka", f.shaka, now)) { m.wheel = true; m.slide = null; hide(); window.dispatchEvent(new CustomEvent("sage:nav-open")); return; }
+    if (held("shaka", f.shaka, now)) { m.pages = true; m.slide = null; hide(); window.dispatchEvent(new CustomEvent("sage:nav-open")); return; }
 
     if (f.fist && !m.press.down) {
       hide(); m.fist ??= f.aim.x;

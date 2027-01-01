@@ -283,7 +283,7 @@ export function useLiveVoice() {
                 const responses = await Promise.all(
                   m.toolCall!.functionCalls!.map(async (fc) => {
                     // Two tools are answered in the browser, because their
-                    // answer only exists there: where the wheel goes, and what
+                    // answer only exists there: which page to open, and what
                     // is currently rendered on the screen.
                     if (fc.name === "read_screen") {
                       const ctx = capturePage();
@@ -295,7 +295,7 @@ export function useLiveVoice() {
                           : { ok: true, result: "The screen has nothing readable on it right now." },
                       };
                     }
-                    // `navigate` is handled client-side — spin the wheel / route.
+                    // `navigate` is handled client-side — show the page and go.
                     if (fc.name === "navigate") {
                       const page = String((fc.args as { page?: string })?.page ?? "");
                       window.dispatchEvent(new CustomEvent("sage:navigate", { detail: page }));

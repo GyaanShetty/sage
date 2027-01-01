@@ -132,7 +132,7 @@ export async function readOntology(now = new Date()): Promise<Ontology> {
   const rows = (r: { data: unknown }) => (r.data ?? []) as Row[];
   const points: Point[] = [
     ...rows(memories).map((m): Point => ({ id: `m:${m.id}`, kind: "memory", label: String(m.content).slice(0, 90), at: utc(m.createdAt), href: "/memory" })),
-    ...rows(notes).map((n): Point => ({ id: `n:${n.id}`, kind: "note", label: String(n.title).slice(0, 90), at: utc(n.createdAt), href: "/workspace" })),
+    ...rows(notes).map((n): Point => ({ id: `n:${n.id}`, kind: "note", label: String(n.title).slice(0, 90), at: utc(n.createdAt), href: `/board?n=${n.id}` })),
     ...rows(sources).map((s): Point => ({ id: `s:${s.id}`, kind: "source", label: String(s.title).slice(0, 90), at: utc(s.createdAt), href: "/knowledge" })),
     ...rows(tasks).map((t): Point => ({ id: `t:${t.id}`, kind: "task", label: String(t.title).slice(0, 90), at: utc(t.createdAt), href: "/workspace" })),
     ...rows(facts).map((e): Point => {

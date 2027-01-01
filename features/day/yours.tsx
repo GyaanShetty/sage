@@ -141,7 +141,7 @@ function Notes() {
     <>
       <form onSubmit={add} className="yr-add"><input className="fld" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write one down" aria-label="Write a note" maxLength={2000} /><button className="act icon" disabled={!text.trim()} aria-label="Save the note"><Plus aria-hidden /></button></form>
       {err && <p className="k-err" role="alert">{err}</p>}
-      {f.data?.length ? <ul>{f.data.slice(0, 4).map((n) => <li key={n.id}><Link href={`/workspace?tab=${n.kind === "journal" ? "journal" : "notes"}`}>{n.title}</Link><small>{agoSaid(/Z|[+-]\d\d:/.test(n.updatedAt) ? n.updatedAt : `${n.updatedAt}Z`)}</small></li>)}</ul> : <Wait f={f} none="Nothing written yet." />}
+      {f.data?.length ? <ul>{f.data.slice(0, 4).map((n) => <li key={n.id}><Link href={`/board?n=${n.id}`}>{n.title}</Link><small>{agoSaid(/Z|[+-]\d\d:/.test(n.updatedAt) ? n.updatedAt : `${n.updatedAt}Z`)}</small></li>)}</ul> : <Wait f={f} none="Nothing written yet." />}
     </>
   );
 }

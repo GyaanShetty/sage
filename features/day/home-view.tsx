@@ -22,6 +22,7 @@ import { useGym } from "@/features/health/use-gym";
 import { useHabits } from "@/features/habits/use-habits";
 import { Planner } from "./planner";
 import { Yours } from "./yours";
+import { BrainHome } from "@/features/brain/home";
 import "@/components/page.css";
 import "./home.css";
 
@@ -89,7 +90,7 @@ function Papers() {
       {lead ? (
         <>
           <a className="lead" href={lead.link} target="_blank" rel="noreferrer"><Shot src={lead.image} from={lead.source} /><b>{lead.title}</b><small>{lead.source}{lead.published ? `, ${agoSaid(lead.published)}` : ""}</small></a>
-          {rest.slice(0, 2).map((s) => <a key={s.link} href={s.link} target="_blank" rel="noreferrer"><Shot src={s.image} from={s.source} /><span>{s.title}</span></a>)}
+          {rest.slice(0, 4).map((s) => <a key={s.link} href={s.link} target="_blank" rel="noreferrer"><Shot src={s.image} from={s.source} /><span>{s.title}</span></a>)}
         </>
       ) : <p className="k-note">{f.loading ? <Lines n={4} label="Fetching the papers" /> : "No stories came back. The papers are asked again every quarter of an hour."}</p>}
     </section>
@@ -125,7 +126,8 @@ export function HomeView() {
     <div className="k-page hd">
       <Hero life={life} failed={feed.failed} now={now} sets={gym.log.length}><Planner gym={gym} habits={habits.list} /></Hero>
       <div className="hd-row two"><Today life={life} failed={feed.failed} now={now} /><FitnessCard gym={gym} /></div>
-      <div className="hd-row"><Papers /><Market /></div>
+      <BrainHome />
+      <div className="hd-row news"><Papers /><Market /></div>
       <Yours habits={habits} />
       <LifeView />
     </div>

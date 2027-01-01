@@ -1,93 +1,53 @@
 "use client";
 
 import { Lines } from "@/components/skeleton";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Mail, Newspaper, Coins, Cpu, TrendingUp, Code2, Check,
-  ExternalLink, Loader2, RotateCcw, Sparkles, Plus, FileText, CandlestickChart, Volume2, Square, Video, Play, Zap,
+  Check, ExternalLink, Loader2, RotateCcw, Plus, FileText, CandlestickChart, Volume2, Square, Play, Pause, Zap, SlidersHorizontal, Code2,
 } from "lucide-react";
 import Link from "next/link";
-import { Scenery, Shot, Timeline, type Node } from "@/components/kit";
+import { Scenery } from "@/components/kit";
 import { readJson } from "@/lib/share";
 import "@/components/page.css";
 import { Standby } from "@/components/standby";
+import type { Life } from "@/core/life";
+import { leftOf, stepOf, type Put, type StepId } from "@/core/morning";
+import { useFeed } from "@/lib/feed";
+import { notifyDataChanged } from "@/lib/live";
 import { cn } from "@/lib/utils";
 import { sound } from "@/lib/sound";
 import { speakLowLatency, forgetRest } from "@/lib/speak";
 import { ResearchPanel } from "./research-panel";
+import { Arrange, BodyStep, Papers, PlanStep, Top, useTop, WriteStep, type Health } from "./steps";
+import { useMorning } from "./use-morning";
 import "@/features/dashboard/command.css";
 import "./morning.css";
 import { TZ } from "@/lib/config";
 
-type StepKind = "gmail" | "feed" | "leetcode" | "synthesis" | "watch";
-interface Step { id: string; label: string; kind: StepKind; source?: string; icon: typeof Mail; tint: string }
-
-/*
- * The morning, in order.
- *
- * The tints are all the same now. They were seven hues — coral, red, green,
- * white, amber, violet, red again — used to give each step an identity, which
- * is exactly the job colour cannot do on this palette: a five-step grey ramp
- * measures 12.5 ΔE between neighbours against a floor of 15, and these seven
- * were carrying no information the label beside them did not already carry.
- *
- * The step you are on is marked by position and brightness instead, which is
- * what the rest of the interface does.
- */
-const STEPS: Step[] = [
-  { id: "gmail", label: "Gmail", kind: "gmail", icon: Mail, tint: "var(--ink)" },
-  { id: "ft", label: "Financial Times", kind: "feed", source: "ft", icon: Newspaper, tint: "var(--ink)" },
-  { id: "mint", label: "Mint", kind: "feed", source: "mint", icon: TrendingUp, tint: "var(--ink)" },
-  { id: "finexpress", label: "Financial Express", kind: "feed", source: "finexpress", icon: Newspaper, tint: "var(--ink)" },
-  { id: "coindesk", label: "CoinDesk", kind: "feed", source: "coindesk", icon: Coins, tint: "var(--ink)" },
-  { id: "mittr", label: "MIT Tech Review", kind: "feed", source: "mittr", icon: Cpu, tint: "var(--ink)" },
-  { id: "watch", label: "Watch", kind: "watch", icon: Video, tint: "var(--ink)" },
-  { id: "leetcode", label: "LeetCode", kind: "leetcode", icon: Code2, tint: "var(--ink)" },
-  { id: "synthesis", label: "Synthesis", kind: "synthesis", icon: Sparkles, tint: "var(--ink)" },
-];
-
 interface Synthesis { summary: string; connections: string[]; watch: string[]; actions: string[]; spoken?: string }
 interface Video { id: string; title: string; channel: string; thumb: string }
 
-const SAY: Record<StepKind, string> = { gmail: "What came in", feed: "Front page", leetcode: "One problem", watch: "New videos", synthesis: "All of it, joined up" };
-
-interface Headline { source: string; title: string; link: string; published: number; image?: string }
-interface Digest {
-  gist: string; themes: string[]; mustRead: string; mustReadLink: string; skip: string; source: string; count: number;
-}
 interface Email { from: string; subject: string; snippet: string; id?: string; important?: boolean }
 interface Daily { link: string; title: string; difficulty: string }
 interface Stats { streak: number; solved: { all: number }; todaySolved: number; calendar?: Record<string, number> }
 
-const dayKey = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
-const LS = "sage-morning";
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TZ });
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+/** What is waiting in the day, for the line under the clock. */
+const first = (life: Life | null, hm: string) => life?.slots.find((s) => s.at !== "any time" && s.at > hm && !s.done);
 
-function useDone(): [Set<string>, (id: string) => void, () => void] {
-  const [done, setDone] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(LS) ?? "null");
-      if (raw?.day === dayKey()) setDone(new Set(raw.ids));
-    } catch { /* ignore */ }
-  }, []);
-  const mark = useCallback((id: string) => {
-    setDone((prev) => {
-      const next = new Set(prev); next.add(id);
-      localStorage.setItem(LS, JSON.stringify({ day: dayKey(), ids: [...next] }));
-      return next;
-    });
-  }, []);
-  const reset = useCallback(() => {
-    setDone(new Set());
-    localStorage.setItem(LS, JSON.stringify({ day: dayKey(), ids: [] }));
-  }, []);
-  return [done, mark, reset];
-}
-
+/**
+ * The morning, one step at a time.
+ *
+ * The steps, their order and their minutes are his. Each one runs on a clock
+ * that says when the whole thing will be over, and what is written and chosen
+ * here goes into the day's own note when it is.
+ */
 export function MorningBlock() {
-  const [active, setActive] = useState(0);
-  const [done, mark, reset] = useDone();
-  const [feed, setFeed] = useState<Headline[] | null>(null);
+  const m = useMorning(), { run, setup } = m;
+  const [active, setActive] = useState<StepId | null>(null), [arranging, setArranging] = useState(false);
+  const life = useFeed<Life>("/api/life", { everyMs: 2 * 60_000 }).data, sky = useFeed<{ temp: number }>("/api/weather", { everyMs: 15 * 60_000 }).data, health = useFeed<Health>("/api/health?days=30", { everyMs: 10 * 60_000, scopes: ["health"] }).data;
+  const top = useTop(run, m.change);
   const [emails, setEmails] = useState<Email[] | null | undefined>(undefined);
   const [lc, setLc] = useState<{ daily: Daily | null; stats: Stats | null; hasUser: boolean } | null>(null);
   const [syn, setSyn] = useState<Synthesis | null>(null);
@@ -96,62 +56,34 @@ export function MorningBlock() {
   const [synNonce, setSynNonce] = useState(0);
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
-  // article summaries: link → {loading, summary}
-  const [summaries, setSummaries] = useState<Record<string, { loading: boolean; summary?: string }>>({});
-  const [openArticle, setOpenArticle] = useState<string | null>(null);
   const [savedTasks, setSavedTasks] = useState<Set<string>>(new Set());
   // suggestion → automation state: "designing" while the AI builds it, name once deployed
   const [autos, setAutos] = useState<Record<string, { state: "designing" | "done" | "error"; name?: string }>>({});
   const [savedNote, setSavedNote] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [loading, setLoading] = useState(false);
-  const cache = useRef<Record<string, Headline[]>>({});
-  const [digest, setDigest] = useState<Digest | null>(null);
-  const [digestLoading, setDigestLoading] = useState(false);
-  const digestCache = useRef<Record<string, Digest>>({});
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const step = STEPS[active];
+  // The steps of this morning, and where it has got to.
+  const steps = (setup ?? []).filter((p) => p.on), upNext = steps.find((p) => !run.done.includes(p.id))?.id ?? null;
+  useEffect(() => { if (setup && (!active || !setup.some((p) => p.on && p.id === active))) setActive(upNext ?? steps[0].id); }, [setup, active]); // eslint-disable-line react-hooks/exhaustive-deps -- where it opens, not where it goes
+  const put: Put | undefined = steps.find((p) => p.id === active);
 
   // load content for the active step
   useEffect(() => {
     let cancel = false;
     setLoading(true);
     (async () => {
-      if (step.kind === "gmail") {
+      if (active === "mail") {
         const j = await readJson("/api/gmail/unread").catch(() => null);
         if (!cancel) setEmails(j?.data?.emails ?? null);
-      } else if (step.kind === "feed" && step.source) {
-        const src = step.source;
-        if (cache.current[src]) { setFeed(cache.current[src]); }
-        else {
-          const j = await readJson(`/api/feeds?source=${src}`).catch(() => null);
-          const items: Headline[] = j?.data?.items ?? [];
-          cache.current[src] = items;
-          if (!cancel) setFeed(items);
-        }
-
-        // The per-source read, fetched separately so the headlines appear
-        // immediately and the summary catches up — it needs a model call, and
-        // blocking the list on it would make every source feel slow.
-        setDigest(digestCache.current[src] ?? null);
-        if (!digestCache.current[src]) {
-          setDigestLoading(true);
-          const d = await readJson(`/api/feeds/digest?source=${src}`).catch(() => null);
-          if (!cancel) {
-            const got = (d?.data as Digest | null) ?? null;
-            if (got) digestCache.current[src] = got;
-            setDigest(got);
-            setDigestLoading(false);
-          }
-        }
-      } else if (step.kind === "leetcode") {
+      } else if (active === "code") {
         const j = await readJson("/api/leetcode").catch(() => null);
         if (!cancel) setLc(j?.data ?? null);
-      } else if (step.kind === "watch") {
+      } else if (active === "watch") {
         const j = await readJson("/api/youtube").catch(() => null);
         if (!cancel) setVideos(j?.data?.videos ?? []);
-      } else if (step.kind === "synthesis") {
+      } else if (active === "brief") {
         const j = await readJson(`/api/morning/synthesis${synNonce ? "?refresh=1" : ""}`).catch(() => null);
         const data: Synthesis | null = j?.data ?? null;
         // Do NOT auto-play — SAGE only speaks when you press Listen.
@@ -169,28 +101,32 @@ export function MorningBlock() {
     //
     // Speech now ends only when he stops it or the block actually goes away.
     return () => { cancel = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [active, synNonce]);
 
 
-  const next = () => {
+  const next = async () => {
+    if (!put) return;
     sound.blip();
-    mark(step.id);
-    if (active < STEPS.length - 1) setActive((a) => a + 1);
+    if (active === "plan" || active === "write") await top.make();
+    const after = steps.slice(steps.indexOf(put) + 1).find((p) => !run.done.includes(p.id)) ?? steps.find((p) => p.id !== put.id && !run.done.includes(p.id));
+    m.finish(put.id, !after);
+    if (after) { setActive(after.id); document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" }); } else sound.success();
   };
-
-  const summarize = async (h: Headline) => {
-    if (openArticle === h.link) { setOpenArticle(null); return; }
-    setOpenArticle(h.link);
-    if (summaries[h.link]?.summary) return; // cached
-    setSummaries((s) => ({ ...s, [h.link]: { loading: true } }));
-    const j = await fetch("/api/article/summary", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: h.title, link: h.link }) }).then((r) => r.json()).catch(() => null);
-    setSummaries((s) => ({ ...s, [h.link]: { loading: false, summary: j?.data?.summary ?? "Couldn't summarize this one." } }));
-  };
+  const nextRef = useRef(next);
+  nextRef.current = next;
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.defaultPrevented) { e.preventDefault(); void nextRef.current(); } };
+    window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f);
+  }, []);
+  // The clock runs against the step that is open.
+  const { at } = m;
+  useEffect(() => { if (active) at(active); }, [active, at]);
 
   const addTask = async (title: string) => {
     setSavedTasks((s) => new Set(s).add(title));
-    await fetch("/api/task", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title }) }).catch(() => {});
+    const r = await fetch("/api/task", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: title.slice(0, 200) }) }).catch(() => null);
+    if (r?.ok) notifyDataChanged("tasks"); else setSavedTasks((s) => { const n = new Set(s); n.delete(title); return n; });
   };
 
   // Turn a suggested action into a deployed, recurring automation (SAGE designs it).
@@ -255,47 +191,60 @@ export function MorningBlock() {
     await fetch("/api/note", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: `Morning brief — ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date())}`, content: body }),
-    }).catch(() => {});
-    window.dispatchEvent(new CustomEvent("sage:memory-updated"));
+      body: JSON.stringify({ title: `Morning brief, ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date())}`, content: body }),
+    }).then((r) => { if (!r.ok) setSavedNote(false); else notifyDataChanged("notes"); }, () => setSavedNote(false));
   };
 
-  const allDone = STEPS.every((s) => done.has(s.id));
-  const progress = Math.round((done.size / STEPS.length) * 100);
-
-  const upNext = STEPS.findIndex((s) => !done.has(s.id));
-  const nodes = useMemo<Node[]>(() => STEPS.map((s, i) => {
-    const Icon = done.has(s.id) ? Check : s.icon;
-    return { id: s.id, x: 0.08 + (i / (STEPS.length - 1)) * 0.84, icon: <Icon />, title: s.label, sub: i === active ? "Open now" : done.has(s.id) ? "Read" : SAY[s.kind], on: i === active, onOpen: () => setActive(i) };
-  }), [done, active]);
+  const over = !!run.ended || (!!setup && !upNext), now = m.now, left = setup ? leftOf(setup, { ...run, spent: m.spent }) : 0, hm = now ? clock.format(now) : "", ahead = first(life, hm);
+  const spent = active ? m.spent[active] ?? 0 : 0, given = (put?.min ?? 1) * 60, total = Object.values(m.spent).reduce((a, b) => a + (b ?? 0), 0);
+  const facts = [
+    sky && { k: "Outside", v: `${Math.round(sky.temp)}°` },
+    health?.today?.sleepHours != null && { k: "Slept", v: `${Math.round(health.today.sleepHours * 10) / 10} h` },
+    ahead && { k: `First, ${ahead.at}`, v: ahead.text },
+    m.streak > 0 && { k: "In a row", v: `${m.streak} morning${m.streak === 1 ? "" : "s"}` },
+  ].filter((x): x is { k: string; v: string } => !!x);
 
   return (
     <div className="k-page mbp">
       <Scenery plate="dawn">
         <div className="mbp-top">
           <div>
-            <h1 className="k-h1">{allDone ? "Morning done" : done.size ? `${STEPS.length - done.size} left this morning` : "Start with the mail"}</h1>
-            <p className="k-sub">{new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(new Date())}. {done.size} of {STEPS.length} read.</p>
+            <h1 className="k-h1">{over ? "Morning done" : !run.began ? "Good morning" : now ? `Done by ${clock.format(new Date(now.getTime() + left * 1000))}` : "This morning"}</h1>
+            <p className="k-sub">{new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(now ?? new Date())}. {over ? (total >= 60 ? `It took ${Math.round(total / 60)} minutes.` : "All of it is behind you.") : setup ? `${Math.round(left / 60)} minutes over ${steps.filter((p) => !run.done.includes(p.id)).length} steps${run.began ? " to go" : ""}.` : ""}</p>
           </div>
           <div className="mbp-do">
-            {done.size > 0 && <button onClick={reset} className="act"><RotateCcw aria-hidden /> Start over</button>}
-            {upNext >= 0 && upNext !== active && <button onClick={() => setActive(upNext)} className="act">Go to {STEPS[upNext].label}</button>}
+            {!over && setup && <button onClick={() => { sound.tick(); m.toggle(); }} className="act go">{m.running ? <><Pause aria-hidden /> Pause</> : <><Play aria-hidden /> {run.began ? "Carry on" : "Begin"}</>}</button>}
+            {run.done.length > 0 && <button onClick={() => { m.reset(); setActive(steps[0]?.id ?? null); }} className="act"><RotateCcw aria-hidden /> Start over</button>}
+            <button onClick={() => setArranging(!arranging)} aria-expanded={arranging} className="act"><SlidersHorizontal aria-hidden /> Arrange</button>
           </div>
         </div>
-        <Timeline nodes={nodes} ticks={[]} label="The morning, in order" wide={186} least={1160} follow={nodes[active].x} />
-        <div className="mbp-run" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Morning read"><i style={{ width: `${progress}%` }} /></div>
+        {facts.length > 0 && <dl className="mbp-facts">{facts.map((f) => <div key={f.k}><dt>{f.k}</dt><dd>{f.v}</dd></div>)}</dl>}
+        <nav className="mbp-rail" aria-label="The steps, in order">
+          {steps.map((p) => {
+            const s = stepOf(p.id), done = run.done.includes(p.id), sec = m.spent[p.id] ?? 0;
+            return <button key={p.id} style={{ flexGrow: Math.max(4, p.min) }} className={done ? "done" : ""} aria-current={p.id === active ? "step" : undefined} onClick={() => setActive(p.id)}><i><u style={{ width: `${done ? 100 : Math.min(100, (sec / (p.min * 60)) * 100)}%` }} /></i><b>{done && <Check aria-hidden />}{s.name}</b><small>{p.min} min</small></button>;
+          })}
+        </nav>
       </Scenery>
+      {m.wrong && <p className="k-err" role="alert">{m.wrong}</p>}
+      {arranging && setup && <Arrange setup={setup} onSave={m.arrange} onClose={() => setArranging(false)} />}
 
-      <section className="k-card mbp-main" key={step.id}>
+      <div className="mbp-two">
+      <section className="k-card mbp-main" key={active}>
         <header className="mbp-h">
-          <h2>{step.label}</h2>
-          {done.has(step.id) && <span className="k-note">read</span>}
-          {!allDone && <button onClick={next} className="act go"><Check aria-hidden /> {done.has(step.id) ? "Next" : active < STEPS.length - 1 ? "Done, next" : "Finish"}</button>}
+          <h2>{active ? stepOf(active).name : ""}</h2>
+          {active && (run.done.includes(active) ? <button className="k-note mbp-undo" onClick={() => m.undo(active)}>Done. Take it back</button> : run.began && <span className={`mbp-clock${spent > given ? " over" : ""}`}>{mmss(spent)}<small> of {put?.min} min</small></span>)}
+          {!over && put && <button onClick={() => void next()} className="act go" title="Ctrl or ⌘ and Enter"><Check aria-hidden /> {run.done.includes(put.id) ? "Next" : steps.filter((p) => !run.done.includes(p.id)).length > 1 ? "Done, next" : "Finish"}</button>}
         </header>
         <div className="mb-body">
-          {loading && <div className="mb-load"><i className="spin-b" /></div>}
+          {!setup && <Lines n={5} label="Opening your morning" />}
+          {active === "plan" && <PlanStep life={life} top={top} />}
+          {active === "body" && <BodyStep health={health} />}
+          {active === "papers" && <Papers />}
+          {active === "write" && <WriteStep run={run} change={m.change} />}
+          {loading && ["mail", "code", "watch", "brief"].includes(active ?? "") && <div className="mb-load"><i className="spin-b" /></div>}
 
-          {!loading && step.kind === "gmail" && (
+          {!loading && active === "mail" && (
             emails === null ? (
               <Standby title="Your mail is not connected" actions={<a className="act go" href="/api/integrations/google">Connect Gmail</a>}>The morning starts with what came in overnight. Everything after this step works without it.</Standby>
             ) : emails && emails.length ? (
@@ -322,54 +271,7 @@ export function MorningBlock() {
             ) : <div className="mb-empty">Nothing unread.</div>
           )}
 
-          {!loading && step.kind === "feed" && (digest || digestLoading) && (
-            <div className="mb-digest">
-              <span className="mb-lab">What {step.label} is leading with</span>
-              {digestLoading && !digest && <p className="mb-digestwait">Reading the front page…</p>}
-              {digest && (
-                <>
-                  <p className="mb-digestgist">{digest.gist}</p>
-                  {digest.themes.length > 0 && (
-                    <div className="mb-digestthemes">
-                      {digest.themes.map((t) => <span className="mb-theme" key={t}>{t}</span>)}
-                    </div>
-                  )}
-                  <div className="mb-digestfoot">
-                    <a href={digest.mustReadLink} target="_blank" rel="noreferrer" className="mb-digestpick">
-                      <ExternalLink className="size-3" /> {digest.mustRead}
-                    </a>
-                    {digest.skip && <span className="mb-digestskip">Skip: {digest.skip}</span>}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {!loading && step.kind === "feed" && (
-            feed && feed.length ? (
-              <div className="mbp-news">
-                {feed.map((h, i) => {
-                  const open = openArticle === h.link, sum = summaries[h.link];
-                  return (
-                    <article key={h.link} className={[i === 0 && h.image ? "first" : "", open ? "open" : "", h.image ? "" : "bare"].filter(Boolean).join(" ")}>
-                      <button onClick={() => void summarize(h)} aria-expanded={open}>
-                        {h.image && <Shot src={h.image} from={step.label} />}
-                        <span><b>{h.title}</b><small>{h.published > 0 ? new Date(h.published).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ }) : step.label}</small></span>
-                      </button>
-                      {open && (
-                        <div className="sum">
-                          {sum?.loading ? <p className="k-note"><Lines label="Reading it for you" /></p> : <p>{sum?.summary}</p>}
-                          <a href={h.link} target="_blank" rel="noreferrer" className="act">Read all of it <ExternalLink aria-hidden /></a>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            ) : <div className="mb-empty">Couldn&apos;t reach {step.label} right now. <a href={`https://www.google.com/search?q=${encodeURIComponent(step.label)}`} target="_blank" rel="noreferrer" className="live">Search for it</a></div>
-          )}
-
-          {!loading && step.kind === "leetcode" && (
+          {!loading && active === "code" && (
             <div className="mb-lc">
               {lc?.daily ? (
                 <a href={lc.daily.link} target="_blank" rel="noreferrer" className="mb-lccard">
@@ -381,7 +283,7 @@ export function MorningBlock() {
               ) : <div className="mb-empty">Couldn&apos;t load today&apos;s challenge.</div>}
 
               {lc?.daily && (
-                <Link href="/code" className="mb-lcsolve">
+                <Link href={`/code?slug=${lc.daily.link.match(/problems\/([\w-]+)/)?.[1] ?? ""}`} className="mb-lcsolve">
                   <Code2 className="size-3.5" /> Solve it here
                 </Link>
               )}
@@ -398,7 +300,7 @@ export function MorningBlock() {
             </div>
           )}
 
-          {!loading && step.kind === "watch" && (
+          {!loading && active === "watch" && (
             videos && videos.length ? (
               <div className="mb-vids">
                 {videos.map((v) => (
@@ -413,7 +315,7 @@ export function MorningBlock() {
                         />
                       </div>
                     ) : (
-                      <button className="mb-vidthumb" onClick={() => setPlaying(v.id)}>
+                      <button className="mb-vidthumb" aria-label={`Play ${v.title}`} onClick={() => setPlaying(v.id)}>
                         <img src={v.thumb} alt="" loading="lazy" />
                         <span className="mb-vidplay"><Play className="size-5" /></span>
                       </button>
@@ -428,7 +330,7 @@ export function MorningBlock() {
             ) : <div className="mb-empty">No videos right now. Set <code>MORNING_YT_CHANNELS</code> to your favourite channels.</div>
           )}
 
-          {!loading && step.kind === "synthesis" && (
+          {!loading && active === "brief" && (
             syn ? (
               <div className="mb-syn">
                 <div className="mb-synhead">
@@ -509,15 +411,20 @@ export function MorningBlock() {
                 <ResearchPanel seed={[...syn.watch, ...syn.connections].slice(0, 4)} />
 
                 <button onClick={saveBrief} disabled={savedNote} className="mb-synsave">
-                  <FileText className="size-3.5" /> {savedNote ? "Saved to workspace" : "Save brief as note"}
+                  <FileText className="size-3.5" /> {savedNote ? "Saved in the brain" : "Save brief as note"}
                 </button>
               </div>
             ) : <div className="mb-empty">Synthesizing your morning…</div>
           )}
         </div>
 
-        {allDone && <p className="k-note">That is all of it. Have a sharp day.</p>}
+        {over && <p className="k-note mbp-over">{run.top.length || run.words.some((w) => w.trim()) ? <>What you chose and wrote is in <Link href="/board?today=1">today&rsquo;s page</Link>.</> : "That is all of it."}</p>}
       </section>
+      <aside className="k-card mbp-side">
+        <Top top={top} />
+        <section><h2>Mornings</h2><div className="mbp-past" role="img" aria-label={`${m.past.filter((p) => p.ended).length} mornings finished in the last five weeks`}>{m.past.map((p) => <i key={p.day} className={p.ended ? "full" : p.minutes ? "half" : ""} title={`${p.day}: ${p.ended ? "finished" : p.minutes ? "begun" : "nothing"}${p.minutes ? `, ${p.minutes} min` : ""}`} />)}</div><p className="k-note">{m.streak ? `${m.streak} in a row. ` : ""}{m.usual ? `It usually takes ${m.usual} minutes.` : m.past.some((p) => p.ended) ? "" : "Finish one and it is marked here."}</p></section>
+      </aside>
+      </div>
     </div>
   );
 }

@@ -82,6 +82,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, data: object });
   } catch {
     if (cp?.data) return NextResponse.json({ ok: true, data: cp.data, stale: true });
-    return NextResponse.json({ ok: true, data: { summary: "Couldn't synthesize just now (model busy). Your headlines are above.", connections: [], watch: [], actions: [], spoken: "I couldn't pull the full read together just now, sir — the headlines are on screen." } });
+    return NextResponse.json({ ok: true, data: { summary: "Couldn't synthesize just now (model busy). The front pages are under Papers.", connections: [], watch: [], actions: [], spoken: "I couldn't pull the full read together just now, sir — the headlines are on screen." } });
   }
 }

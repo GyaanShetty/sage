@@ -240,19 +240,19 @@ html[data-look="field"] :is(.pane, .wall-cell)::after { display: none; }
 /* ── controls ─────────────────────────────────────────────────────────────────
    Pills. White for the one that is chosen, or the one thing to press. */
 
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act { border: 0; border-radius: 99px; background: var(--f-raise); color: var(--f-ink-2); height: 36px; padding: 0 16px; font-size: 13px; }
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act.icon { width: 36px; padding: 0; }
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act:hover:not(:disabled) { color: var(--f-ink); background: #303030; }
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act:is(.go, .on):not(.x-y) { color: #101010; background: var(--f-ink); }
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) .pick { border: 0; border-radius: 99px; background: var(--f-sunk); padding: 3px; gap: 2px; }
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) .pick button { border: 0; border-radius: 99px; font-size: 13px; color: var(--f-ink-2); }
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) .pick button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--f-ink); background: #303030; }
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) .fld { border: 1px solid transparent; border-radius: 12px; background: var(--f-sunk); height: 38px; }
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) textarea.fld { height: auto; }
-html[data-look="field"] :is(.pg, .life, .k-page, .ad) .fld:focus { border-color: var(--f-line-2); }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .act { border: 0; border-radius: 99px; background: var(--f-raise); color: var(--f-ink-2); height: 36px; padding: 0 16px; font-size: 13px; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .act.icon { width: 36px; padding: 0; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .act:hover:not(:disabled) { color: var(--f-ink); background: #303030; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .act:is(.go, .on):not(.x-y) { color: #101010; background: var(--f-ink); }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .pick { border: 0; border-radius: 99px; background: var(--f-sunk); padding: 3px; gap: 2px; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .pick button { border: 0; border-radius: 99px; font-size: 13px; color: var(--f-ink-2); }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .pick button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--f-ink); background: #303030; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .fld { border: 1px solid transparent; border-radius: 12px; background: var(--f-sunk); height: 38px; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) textarea.fld { height: auto; }
+html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .fld:focus { border-color: var(--f-line-2); }
 html[data-look="field"] .pg-box { border-color: transparent; border-radius: var(--r); padding: 18px 20px 20px; }
 html[data-look="field"] .pg-box-h h2 { font-size: 15px; font-weight: 500; }
-@media (max-width: 640px) { html[data-look="field"] :is(.pg, .life, .k-page, .ad) :is(.act, .fld) { height: 42px; } html[data-look="field"] :is(.pg, .life, .k-page, .ad) .act.icon { width: 42px; } }
+@media (max-width: 640px) { html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) :is(.act, .fld) { height: 42px; } html[data-look="field"] :is(.pg, .life, .k-page, .ad, .bn, .bd) .act.icon { width: 42px; } }
 
 /* Nothing here yet: words on the card, no instrument behind them. */
 html[data-look="field"] .stby canvas { display: none; }

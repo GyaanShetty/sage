@@ -15,7 +15,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity, Dumbbell, Brain, CalendarDays, CandlestickChart, Code2, GraduationCap, HeartPulse,
-  House, LayoutGrid, ListTodo, Mail, Map, Newspaper, PanelLeft, PenLine, Repeat, Settings, Sunrise, Wallet, type LucideIcon,
+  House, LayoutGrid, ListTodo, Mail, Map, Newspaper, PanelLeft, Repeat, Settings, Sunrise, Wallet, Waypoints, type LucideIcon,
 } from "lucide-react";
 import { useShellStore } from "@/features/shell/store";
 import { usePulse } from "@/features/pulse/use-pulse";
@@ -43,7 +43,7 @@ const GROUPS: Stop[][] = [
   [
     { href: "/code", label: "Code", icon: Code2 },
     { href: "/study", label: "Study", icon: GraduationCap },
-    { href: "/board", label: "Boards", icon: PenLine },
+    { href: "/board", label: "Brain", icon: Waypoints },
     { href: "/memory", label: "Memory", icon: Brain },
     { href: "/atlas", label: "Maps", icon: Map },
   ],

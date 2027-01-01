@@ -20,4 +20,4 @@ export async function findNotes(hit: (text: string) => boolean, limit = 6): Prom
     .slice(0, limit);
 }
 
-export const noteHref = (id: string) => `/workspace?note=${id}`;
+export const noteHref = (id: string) => `/board?n=${id}`;

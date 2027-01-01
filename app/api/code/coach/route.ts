@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     level?: HelpLevel;
     slug?: string; title?: string; statement?: string;
     language?: string; code?: string; runOutput?: string;
-    ran?: boolean; helpUsed?: HelpLevel[];
+    passed?: boolean; seconds?: number; ran?: boolean; helpUsed?: HelpLevel[];
   };
 
   if (body.action === "save") {
@@ -26,6 +26,8 @@ export async function POST(req: Request) {
       language: body.language ?? "python3",
       code: body.code,
       ran: !!body.ran,
+      ...(typeof body.passed === "boolean" ? { passed: body.passed } : {}),
+      ...(Number(body.seconds) > 0 ? { seconds: Math.min(86_400, Math.round(Number(body.seconds))) } : {}),
       helpUsed: (body.helpUsed ?? []).filter((h) => HELP_LEVELS.includes(h)),
     });
     return NextResponse.json({ ok: true, data: { id } });

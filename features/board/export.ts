@@ -137,7 +137,7 @@ export async function exportPng(doc: BoardDoc, scale = 2): Promise<Blob | null> 
     ctx.fillStyle = TEXT;
     ctx.font = "13px ui-monospace, Menlo, monospace";
     ctx.textBaseline = "top";
-    const label = n.kind === "file" || n.kind === "image" ? (n.file?.name ?? n.kind) : (n.text ?? "");
+    const label = n.kind === "file" || n.kind === "image" ? (n.file?.name ?? n.kind) : n.kind === "link" ? (n.url ?? "") : (n.text ?? "");
     if (!label) continue;
 
     const centred = n.kind === "rect" || n.kind === "ellipse";

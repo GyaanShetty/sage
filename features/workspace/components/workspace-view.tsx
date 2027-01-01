@@ -4,18 +4,14 @@ import { Box, PageHead } from "@/components/page";
 import "../workspace.css";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { JSONContent } from "@tiptap/react";
 import {
-  BookOpen,
   Circle,
   CheckCircle2,
-  FileText,
-  ListTodo,
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DATA_CHANGED, notifyDataChanged } from "@/lib/live";
-import { Notes } from "./notes";
+import Link from "next/link";
 import { EisenhowerMatrix } from "./matrix";
 
 export interface TaskRow {
@@ -25,44 +21,15 @@ export interface TaskRow {
   priority: number;
   dueAt: string | null;
 }
-export interface NoteRow {
-  id: string;
-  kind: string;
-  title: string;
-  content: JSONContent;
-  updatedAt: string;
-}
-
-export type Tab = "tasks" | "notes" | "journal";
-
-export function WorkspaceView({ tasks, notes: arrived, tab: first, note }: { tasks: TaskRow[]; notes: NoteRow[]; tab: Tab; note: string | null }) {
-  const [tab, setTab] = useState<Tab>(first);
-  const [notes, setNotes] = useState(arrived);
-  const [openId, setOpenId] = useState<string | null>(note);
-  // Arriving from a link while already here, or after something was added.
-  useEffect(() => { setTab(first); setOpenId(note); }, [first, note]);
-  useEffect(() => setNotes((had) => arrived.map((n) => had.find((h) => h.id === n.id && h.id === openId) ?? n)), [arrived]); // eslint-disable-line react-hooks/exhaustive-deps -- the note being edited keeps its own text
-
+export function WorkspaceView({ tasks }: { tasks: TaskRow[] }) {
   const pending = tasks.filter((t) => t.status !== "done" && t.status !== "cancelled");
   const late = pending.filter((t) => t.dueAt && new Date(t.dueAt).getTime() < Date.now()).length;
-  const docs = notes.filter((n) => n.kind === "doc").length;
-  const days = notes.length - docs;
-
   return (
     <div className="pg">
-      <PageHead title={pending.length ? `${pending.length} open task${pending.length === 1 ? "" : "s"}` : "Nothing open"} facts={[late > 0 && `${late} late`, `${docs} note${docs === 1 ? "" : "s"}`, days > 0 && `${days} journal day${days === 1 ? "" : "s"}`]}>
-        <div className="pick" role="group" aria-label="Show">
-          {([
-            { id: "tasks", label: "Tasks", icon: ListTodo },
-            { id: "notes", label: "Notes", icon: FileText },
-            { id: "journal", label: "Journal", icon: BookOpen },
-          ] as const).map(({ id, label, icon: Icon }) => (
-            <button key={id} aria-pressed={tab === id} onClick={() => { setTab(id); setOpenId(null); }}><Icon size={14} aria-hidden /> {label}</button>
-          ))}
-        </div>
+      <PageHead title={pending.length ? `${pending.length} open task${pending.length === 1 ? "" : "s"}` : "Nothing open"} facts={[late > 0 && `${late} late`]}>
+        <Link className="act" href="/board">Notes are in the brain</Link>
       </PageHead>
-      {tab === "tasks" && <div className="pg-split"><EisenhowerMatrix /><TasksPanel tasks={tasks} /></div>}
-      {tab !== "tasks" && <Notes key={tab} kind={tab === "notes" ? "doc" : "journal"} notes={notes} setNotes={setNotes} openId={openId} setOpenId={setOpenId} />}
+      <div className="pg-split"><EisenhowerMatrix /><TasksPanel tasks={tasks} /></div>
     </div>
   );
 }

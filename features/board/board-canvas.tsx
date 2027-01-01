@@ -6,7 +6,7 @@ import { Sparkles,
   ArrowRight, Search, Undo2, Redo2, Maximize2, Download, Grid3x3, Trash2, Copy,
   BringToFront, SendToBack, X, ImagePlus, FileText, Minus, Plus,
   AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
-  AlignHorizontalSpaceAround, AlignVerticalSpaceAround,
+  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, Link2, NotebookText, Play, ChevronLeft, ChevronRight, Waypoints,
 } from "lucide-react";
 import {
   type BoardDoc, type BoardNode, type Edge, type Tone, type Align, type Rect,
@@ -18,6 +18,16 @@ import {
 import { type History, emptyHistory, record, undo as undoStep, redo as redoStep } from "./history";
 import { exportPng } from "./export";
 import { Minimap } from "./minimap";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { JSONContent } from "@tiptap/react";
+import { key, LINK, titles, type Entry } from "@/core/brain";
+import { grow, readPaste } from "@/core/board/grow";
+import { Words } from "@/features/brain/doc-view";
+import { tell } from "@/features/brain/use-brain";
+import { useFeed } from "@/lib/feed";
+import { notifyDataChanged } from "@/lib/live";
+import { LinkCard, NoteCard, NotePane, NotePicker } from "./cards";
 import "./board.css";
 
 /**
@@ -63,6 +73,9 @@ const MAX_K = 4;
 const SAVE_DEBOUNCE = 800;
 /** Simplification tolerance, in board units at zoom 1. */
 const INK_EPSILON = 0.8;
+
+/** What a copy is called on the clipboard, so it can be pasted on another board. */
+const CLIP = "application/x-sage-board";
 
 const uid = () => crypto.randomUUID();
 
@@ -132,18 +145,29 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
   const hist = useRef<History>(emptyHistory());
   /** Clipboard lives in the page, not the OS: an internal copy keeps ids,
    *  sizes, tones and edges, which a text clipboard cannot carry. */
-  const clip = useRef<{ nodes: BoardNode[]; edges: Edge[] } | null>(null);
+  const clip = useRef<{ nodes: BoardNode[]; edges: Edge[]; said?: string } | null>(null);
   /** The stroke currently under the pen, kept out of `doc` so a live drawing
    *  does not trigger the autosave on every pointer move. */
   const [ink, setInk] = useState<number[] | null>(null);
   /** An arrow being dragged: its origin node and current free end. */
   const [wire, setWire] = useState<{ from: string; x: number; y: number } | null>(null);
 
+  /* ── notes on the board ─────────────────────────────────────────────── */
+  const router = useRouter();
+  const brain = useFeed<Entry[]>(embedded ? null : "/api/brain?brief=1", { scopes: ["notes", "boards"] }).data;
+  const [picking, setPicking] = useState<{ x: number; y: number } | null>(null), [pane, setPane] = useState<string | null>(null);
+  const [typed, setTyped] = useState<{ id: string; content: JSONContent } | null>(null);
+  /** Where a talk through the frames has got to. */
+  const [stop, setStop] = useState<number | null>(null);
+
   /* ── saving ───────────────────────────────────────────────────────────
      The document is the unit of saving, so every mutation goes through
      `mutate`, which stamps the change and lets the debounce below carry it. */
 
   const dirty = useRef(false);
+  /** The lists of boards are told once, on the way out, not on every stroke. */
+  const saved = useRef(false);
+  useEffect(() => () => { if (saved.current) notifyDataChanged("boards"); }, []);
   const docRef = useRef(doc);
   docRef.current = doc;
   const selRef = useRef(sel);
@@ -199,6 +223,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
           // the one we just made.
           setDoc((d) => ({ ...d, version: j.data.version, updatedAt: j.data.updatedAt }));
           setStatus("saved");
+          saved.current = true;
           setNote(null);
         } else {
           setStatus("error");
@@ -229,6 +254,24 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
     return screenToBoard(e.clientX - (r?.left ?? 0), e.clientY - (r?.top ?? 0), view);
   }, [view]);
 
+  const viewRef = useRef(view), trip = useRef(0);
+  viewRef.current = view;
+  /** Goes there rather than being there, so it is clear which way it went. A hand on the board stops it. */
+  const fly = useCallback((to: { x: number; y: number; k: number }, ms = 420) => {
+    cancelAnimationFrame(trip.current);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setView(to); return; }
+    const from = viewRef.current, t0 = performance.now();
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / ms), e = 1 - (1 - p) ** 3, k = from.k * (to.k / from.k) ** e;
+      // The middle of the move follows the zoom, or the far end swings past.
+      const f = Math.abs(to.k - from.k) < 1e-4 ? e : (1 / from.k - 1 / k) / (1 / from.k - 1 / to.k);
+      setView({ k, x: (from.x / from.k + (to.x / to.k - from.x / from.k) * f) * k, y: (from.y / from.k + (to.y / to.k - from.y / from.k) * f) * k });
+      if (p < 1) trip.current = requestAnimationFrame(step);
+    };
+    trip.current = requestAnimationFrame(step);
+  }, []);
+  useEffect(() => () => cancelAnimationFrame(trip.current), []);
+
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -254,7 +297,10 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
        * space-drag, and the scrollbars of the browser doing what he meant.
        */
       if (embedded && !e.ctrlKey && !e.metaKey) return;
+      // A note scrolled under the pointer, and the one being written, scroll themselves.
+      if ((e.target as HTMLElement).closest(".bd-pane, .bd-pick")) return;
       e.preventDefault();
+      cancelAnimationFrame(trip.current);
       const r = host.getBoundingClientRect();
       const px = e.clientX - r.left, py = e.clientY - r.top;
       setView((v) => {
@@ -309,6 +355,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
    */
   const onDownCapture = (e: React.PointerEvent) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!(e.target as HTMLElement).closest("button, a")) cancelAnimationFrame(trip.current);
 
     // Two fingers down: a pinch, whatever tool is selected and whatever they
     // landed on. Anything in progress is abandoned — a stroke begun with one
@@ -610,6 +657,75 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
     clip.current = { nodes, edges };
   }, [selectedNodes]);
 
+  /** Puts cards down in a tidy block about a point, and picks them up. */
+  const lay = useCallback((cards: Partial<BoardNode>[], at: { x: number; y: number }, kind: string) => {
+    const across = Math.ceil(Math.sqrt(cards.length)), gap = 24, rows: number[] = [];
+    let nodes = cards.map((c, i): BoardNode => {
+      const w = c.w ?? 240, h = c.h ?? 130, r = Math.floor(i / across);
+      rows[r] = Math.max(rows[r] ?? 0, h);
+      return { id: uid(), kind: "sticky", tone: "plain", text: "", ...c, w, h, x: Math.round(at.x + (i % across) * (w + gap)), y: Math.round(at.y + rows.slice(0, r).reduce((a, b) => a + b + gap, 0)) };
+    });
+    // Put down by hand it stays where it was put. Anything else finds the nearest room.
+    const there = docRef.current.nodes.filter((n) => n.kind !== "frame"), room = (dx: number, dy: number) => !nodes.some((n) => there.some((o) => intersects({ x: n.x + dx - 12, y: n.y + dy - 12, w: n.w + 24, h: n.h + 24 }, o)));
+    if (kind !== "drop") search: for (let far = 0; far <= 1600; far += 40) for (let i = 0; i < (far ? 16 : 1); i++) {
+      const dx = Math.round(Math.cos((i * Math.PI) / 8) * far), dy = Math.round(Math.sin((i * Math.PI) / 8) * far);
+      if (room(dx, dy)) { nodes = nodes.map((n) => ({ ...n, x: n.x + dx, y: n.y + dy })); break search; }
+    }
+    mutate((d) => ({ ...d, nodes: [...d.nodes, ...nodes] }), kind);
+    setSel(nodes.map((n) => n.id));
+    return nodes;
+  }, [mutate]);
+
+  /** The next thought: one under this, or one beside it, joined up and ready to be written in. */
+  const branch = useCallback((id: string, how: "child" | "next") => {
+    const g = grow(docRef.current, id, how), host = hostRef.current;
+    if (!g) return;
+    mutate((d) => ({ ...d, nodes: [...d.nodes, g.node], edges: [...d.edges, ...g.edges] }), "grow");
+    setSel([g.node.id]); setEditing(g.node.id);
+    const v = viewRef.current, n = g.node, x = n.x * v.k + v.x, y = n.y * v.k + v.y;
+    if (host && (x < 60 || y < 20 || x + n.w * v.k > host.clientWidth - 20 || y + n.h * v.k > host.clientHeight - 70)) fly({ ...v, x: host.clientWidth / 2 - (n.x + n.w / 2) * v.k, y: host.clientHeight / 2 - (n.y + n.h / 2) * v.k }, 300);
+  }, [mutate, fly]);
+
+  const middle = () => { const h = hostRef.current, v = viewRef.current; return { x: ((h?.clientWidth ?? 800) / 2 - v.x) / v.k, y: ((h?.clientHeight ?? 600) / 2 - v.y) / v.k }; };
+
+  /** A [[link]] on a card goes to what it names, and starts it if nothing has that name yet. */
+  const follow = useCallback(async (title: string) => {
+    const e = brain ? titles(brain).get(key(title)) : undefined;
+    if (e?.what === "board") { router.push(`/board/${e.id}`); return; }
+    if (e) { setPane(e.id); return; }
+    const r = await tell<{ id: string }>({ op: "add", title });
+    if (r.ok) { notifyDataChanged("notes"); setPane(r.data!.id); } else setNote(r.error ?? "That note was not made. Try it again.");
+  }, [brain, router]);
+
+  /** What is written on a card, as a note of its own that stands where the card stood. */
+  const promote = async (id: string) => {
+    const n = docRef.current.nodes.find((m) => m.id === id), text = n?.text?.trim();
+    if (!n || !text) return;
+    const [first, ...rest] = text.split("\n"), title = first.replace(LINK, (_, t) => t).slice(0, 80);
+    const r = await tell<{ id: string; title: string }>({ op: "add", title, md: rest.join("\n").trim() || (first.length > 80 || first !== title ? first : "") });
+    if (!r.ok) { setNote(r.error ?? "It was not made into a note. Try it again."); return; }
+    mutate((d) => ({ ...d, nodes: d.nodes.map((m) => (m.id === id ? { ...m, kind: "note", note: r.data!.id, text: r.data!.title, w: Math.max(m.w, 260), h: Math.max(m.h, 180) } : m)) }), "promote");
+    notifyDataChanged("notes");
+  };
+
+  // The frames, read like a page: across, then down.
+  const stops = useMemo(() => doc.nodes.filter((n) => n.kind === "frame").sort((a, b) => (Math.abs(a.y - b.y) > Math.min(a.h, b.h) / 2 ? a.y - b.y : a.x - b.x)), [doc.nodes]);
+  const show = (i: number) => {
+    const host = hostRef.current, f = stops[i];
+    if (!host || !f) return;
+    setStop(i); setSel([]); setEditing(null); setPane(null);
+    // Measured after the tools have gone and the screen has settled.
+    setTimeout(() => { const v = fitView({ x: f.x, y: f.y - 24, w: f.w, h: f.h + 24 }, host.clientWidth - 60, host.clientHeight - 120, 2.4); fly({ ...v, x: v.x + 30, y: v.y + 30 }, 700); }, stop === null ? 260 : 0);
+  };
+  const present = () => {
+    if (!stops.length) { setNote("Put a frame (F) around each part first. The talk goes from frame to frame."); return; }
+    void hostRef.current?.requestFullscreen?.().catch(() => {});
+    show(0);
+  };
+  const leave = () => { setStop(null); if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); setTimeout(zoomToFit, 260); };
+  const talk = useRef({ show, leave, stop });
+  talk.current = { show, leave, stop };
+
   const paste = useCallback((dx = 24, dy = 24) => {
     const c = clip.current;
     if (!c?.nodes.length) return;
@@ -670,13 +786,10 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
     const host = hostRef.current;
     const n = docRef.current.nodes.find((m) => m.id === id);
     if (!host || !n) return;
-    setView((v) => ({
-      ...v,
-      x: host.clientWidth / 2 - (n.x + n.w / 2) * v.k,
-      y: host.clientHeight / 2 - (n.y + n.h / 2) * v.k,
-    }));
+    const v = viewRef.current;
+    fly({ ...v, x: host.clientWidth / 2 - (n.x + n.w / 2) * v.k, y: host.clientHeight / 2 - (n.y + n.h / 2) * v.k });
     setSel([id]);
-  }, []);
+  }, [fly]);
 
   const hits = useMemo(() => searchNodes(doc.nodes, find), [doc.nodes, find]);
 
@@ -738,15 +851,29 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
        * n, which silently switches to the sticky tool and drops a new node on
        * the next click.
        */
-      if (editing) return;
+      // The card takes the key instead: focused now, the letter lands in it.
+      if (editing) { hostRef.current?.querySelector<HTMLTextAreaElement>(".bd-n textarea")?.focus(); return; }
 
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
 
+      // Talking: the keys a clicker sends.
+      if (talk.current.stop !== null) {
+        if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); talk.current.show(Math.min(talk.current.stop + 1, stops.length - 1)); }
+        else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); talk.current.show(Math.max(0, talk.current.stop - 1)); }
+        else if (e.key === "Escape") talk.current.leave();
+        return;
+      }
+      // Only when the board has the keyboard: Tab on a button still goes to the next button.
+      const mine = document.activeElement === document.body || document.activeElement === hostRef.current;
+      if (mine && selRef.current.length === 1) {
+        const id = selRef.current[0], n = docRef.current.nodes.find((m) => m.id === id);
+        if (e.key === "Tab" && !e.shiftKey && !mod) { e.preventDefault(); branch(id, "child"); return; }
+        if (e.key === "Enter") { e.preventDefault(); if (mod) branch(id, "next"); else if (n?.kind === "note") setPane(n.note!); else if (n && !["image", "file", "link"].includes(n.kind)) setEditing(id); return; }
+      }
+
       if (mod && k === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if (mod && k === "y") { e.preventDefault(); redo(); return; }
-      if (mod && k === "c") { copy(); return; }
-      if (mod && k === "v") { e.preventDefault(); paste(); return; }
       if (mod && k === "d") { e.preventDefault(); copy(); paste(); return; }
       if (mod && k === "a") { e.preventDefault(); setSel(docRef.current.nodes.map((n) => n.id)); return; }
       if (mod && k === "0") { e.preventDefault(); setView({ x: 0, y: 0, k: 1 }); return; }
@@ -782,12 +909,45 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
         v: "select", h: "pan", n: "sticky", t: "text", r: "rect", o: "ellipse",
         f: "frame", p: "pen", e: "eraser", a: "arrow",
       };
+      if (k === "b" && !embedded) { e.preventDefault(); setPicking(middle()); return; }
       if (keys[k]) setTool(keys[k]);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sel, selEdge, editing, undo, redo, copy, paste, zoomToFit, restack, mutate, embedded]);
+  }, [sel, selEdge, editing, undo, redo, copy, paste, zoomToFit, restack, mutate, embedded, branch, stops.length]);
+
+  /*
+   * Copy and paste through the clipboard itself, so a piece of one board can
+   * be put on another, and anything copied elsewhere can be put on this one.
+   */
+  useEffect(() => {
+    const busy = () => { const a = document.activeElement as HTMLElement | null; return !!editing || stop !== null || !!a?.closest("input, textarea, [contenteditable=true]") || (embedded && !hostRef.current?.contains(a)); };
+    const onCopy = (e: ClipboardEvent) => {
+      if (busy() || !selRef.current.length || !e.clipboardData || String(getSelection() ?? "")) return;
+      copy();
+      if (!clip.current) return;
+      const said = (clip.current.said = clip.current.nodes.map((n) => n.url ?? n.text ?? n.file?.name ?? "").filter(Boolean).join("\n\n"));
+      e.clipboardData.setData("text/plain", said || " "); e.clipboardData.setData(CLIP, JSON.stringify(clip.current));
+      e.preventDefault();
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const c = e.clipboardData;
+      if (busy() || !c) return;
+      e.preventDefault();
+      const own = c.getData(CLIP), text = c.getData("text/plain");
+      if (own) { try { const got = JSON.parse(own) as { nodes: BoardNode[]; edges: Edge[] }; if (Array.isArray(got.nodes) && Array.isArray(got.edges)) { clip.current = got; paste(); return; } } catch { /* not one of ours after all */ } }
+      if (clip.current?.said !== undefined && (clip.current.said || " ") === text) { paste(); return; }
+      const at = middle();
+      if (c.files.length) { void attach(Array.from(c.files), { x: at.x - 130, y: at.y - 100 }); return; }
+      if (!text.trim()) return;
+      const cards = readPaste(text).map((p) => ("url" in p ? { kind: "link" as const, url: p.url, text: p.url, w: 260, h: 104 } : { text: p.text, w: 240, h: Math.min(360, 60 + Math.ceil(p.text.length / 30) * 19) }));
+      lay(cards, { x: at.x - 120, y: at.y - 60 }, "paste");
+    };
+    window.addEventListener("copy", onCopy); window.addEventListener("paste", onPaste);
+    return () => { window.removeEventListener("copy", onCopy); window.removeEventListener("paste", onPaste); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- attach and middle read only refs
+  }, [editing, stop, embedded, copy, paste, lay]);
 
   /* ── files ────────────────────────────────────────────────────────────── */
 
@@ -832,6 +992,8 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
   const onDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setDropping(false);
+    const url = e.dataTransfer.files.length ? "" : e.dataTransfer.getData("text/uri-list").split("\n")[0].trim();
+    if (/^https?:/.test(url)) { const p = toBoard(e); lay([{ kind: "link", url, text: url, w: 260, h: 104 }], p, "drop"); return; }
     await attach(Array.from(e.dataTransfer.files), toBoard(e));
   };
 
@@ -921,6 +1083,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
       className={[
         "bd",
         embedded ? "bd-embed" : "",
+        stop !== null ? "bd-show" : "",
         gesture.current?.kind === "move" ? "is-dragging" : "",
         tool === "pan" ? "is-pan" : "",
         tool === "pen" ? "is-ink" : "",
@@ -1046,7 +1209,10 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
                   ? cur.includes(n.id) ? cur.filter((i) => i !== n.id) : [...cur, n.id]
                   : cur.includes(n.id) ? cur : [n.id]);
             }}
-            onEdit={() => setEditing(n.id)}
+            onEdit={() => { if (n.kind === "note") setPane(n.note ?? null); else if (n.kind !== "link") setEditing(n.id); }}
+            onLink={follow}
+            typed={typed && typed.id === n.note ? typed.content : undefined}
+            onBranch={(how) => branch(n.id, how)}
             onBlur={() => { if (editing === n.id) setEditing(null); }}
             onText={(text) => mutate((d) => ({ ...d, nodes: d.nodes.map((m) => (m.id === n.id ? { ...m, text } : m)) }), `text-${n.id}`)}
             onRemove={() => removeSelection([n.id])}
@@ -1112,6 +1278,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
             <Icon className="size-[15px]" strokeWidth={1.6} />
           </button>
         ))}
+        {!embedded && <button title="Put a note from the brain here (B)" aria-label="Put a note from the brain here" aria-pressed={!!picking} className={picking ? "on" : ""} onClick={() => setPicking(picking ? null : middle())}><NotebookText className="size-[15px]" strokeWidth={1.6} /></button>}
         <button data-group="start" className={saying !== null ? "on" : ""} title="Draw it from words" aria-label="Draw it from words" aria-pressed={saying !== null} onClick={() => setSaying(saying === null ? "" : null)}><Sparkles className="size-[15px]" strokeWidth={1.6} /></button>
         <button title="Add a picture or a file" aria-label="Add a picture or a file" onClick={() => pickRef.current?.click()}><ImagePlus className="size-[15px]" strokeWidth={1.6} /></button>
         <input ref={pickRef} type="file" multiple hidden onChange={(e) => {
@@ -1199,7 +1366,11 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
         <div className="bd-menu" style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()}>
           {menu.node && (
             <>
-              <button onClick={() => { setEditing(menu.node!); setMenu(null); }}>Edit text</button>
+              {byId.get(menu.node)?.kind === "note" ? <button onClick={() => { setPane(byId.get(menu.node!)?.note ?? null); setMenu(null); }}>Write in it</button>
+                : byId.get(menu.node)?.kind === "link" ? <a href={byId.get(menu.node)?.url} target="_blank" rel="noreferrer noopener" onClick={() => setMenu(null)}>Open the page</a>
+                : <button onClick={() => { setEditing(menu.node!); setMenu(null); }}>Edit text</button>}
+              {!embedded && ["sticky", "text"].includes(byId.get(menu.node)?.kind ?? "") && byId.get(menu.node)?.text?.trim() && <button onClick={() => { void promote(menu.node!); setMenu(null); }}>Make it a note</button>}
+              <button onClick={() => { branch(menu.node!, "child"); setMenu(null); }}>Branch from it</button>
               <button onClick={() => { copy(); paste(); setMenu(null); }}>Duplicate</button>
               <button onClick={() => { restack("front"); setMenu(null); }}>Bring to front</button>
               <button onClick={() => { restack("back"); setMenu(null); }}>Send to back</button>
@@ -1233,6 +1404,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
           )}
           {!menu.node && !menu.edge && (
             <>
+              {!embedded && <button onClick={() => { setPicking({ x: (menu.x - view.x) / view.k, y: (menu.y - view.y) / view.k }); setMenu(null); }}>Put a note here</button>}
               <button onClick={() => { paste(); setMenu(null); }}>Paste</button>
               <button onClick={() => { setSel(docRef.current.nodes.map((n) => n.id)); setMenu(null); }}>Select all</button>
               <button onClick={() => { zoomToFit(); setMenu(null); }}>Zoom to fit</button>
@@ -1248,7 +1420,20 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
         </form>
       )}
 
+      {picking && <NotePicker all={brain} onClose={() => setPicking(null)} onPick={(id, title) => { lay([{ kind: "note", note: id, text: title, w: 320, h: 260 }], { x: picking.x - 160, y: picking.y - 130 }, "add-note"); setPicking(null); }} />}
+      {pane && <NotePane key={pane} id={pane} all={brain} onLink={(t) => void follow(t)} onType={(content) => setTyped({ id: pane, content })} onClose={() => setPane(null)} />}
+      {stop !== null && (
+        <div className="bd-talk" onPointerDown={(e) => e.stopPropagation()}>
+          <button onClick={() => show(Math.max(0, stop - 1))} disabled={!stop} aria-label="Back"><ChevronLeft aria-hidden /></button>
+          <span>{stops[stop]?.text || `Part ${stop + 1}`}<small>{stop + 1} of {stops.length}</small></span>
+          <button onClick={() => show(Math.min(stops.length - 1, stop + 1))} disabled={stop >= stops.length - 1} aria-label="Next"><ChevronRight aria-hidden /></button>
+          <button onClick={leave} aria-label="Stop"><X aria-hidden /></button>
+        </div>
+      )}
+
       <div className="bd-hud" onPointerDown={(e) => e.stopPropagation()}>
+        {!embedded && <Link href="/board" title="Back to the brain" aria-label="Back to the brain"><Waypoints className="size-3.5" /></Link>}
+        {!embedded && <h1 className="sr-only">{doc.title}</h1>}
         <button onClick={rename} title="Rename this board" className="bd-title">{doc.title}</button>
         <span className="cnt">{doc.nodes.length} thing{doc.nodes.length === 1 ? "" : "s"}{doc.strokes.length ? `, ${doc.strokes.length} drawn` : ""}</span>
         <button onClick={() => zoomBy(1 / 1.25)} title="Smaller" aria-label="Zoom out"><Minus className="size-3" /></button>
@@ -1260,6 +1445,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
         <button onClick={() => redo()} title="Redo (⇧⌘Z)" aria-label="Redo"><Redo2 className="size-3" /></button>
         <button onClick={() => setSnapping((v) => !v)} title="Snap to grid — hold alt to override"
           className={snapping ? "on" : ""} aria-label="Toggle snapping"><Grid3x3 className="size-3" /></button>
+        {!embedded && <button onClick={present} title="Show it frame by frame" aria-label="Show it frame by frame"><Play className="size-3" /></button>}
         <button onClick={() => void download()} title="Export the whole board as a PNG" aria-label="Export PNG"><Download className="size-3" /></button>
         <span className={status === "error" ? "sv" : ""}>
           {status === "saving" ? "Saving" : status === "error" ? "Not saved" : "Saved"}
@@ -1280,7 +1466,8 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
         <div className="bd-hint">
           <h2>{doc.title}</h2>
           <p>
-            <kbd>N</kbd> puts down a note, <kbd>P</kbd> draws, <kbd>F</kbd> frames a region.<br />
+            <kbd>N</kbd> puts down a note, <kbd>P</kbd> draws, <kbd>F</kbd> frames a region, <kbd>B</kbd> brings in one of your notes.<br />
+            <kbd>Tab</kbd> branches from a card and <kbd>⌘ Enter</kbd> adds one beside it. Paste words, links or pictures.<br />
             Drop a picture or a file anywhere. Drag from the edge of a note to join it to another.<br />
             Two fingers move the sheet, and so does <kbd>alt</kbd> with a drag.
           </p>
@@ -1304,7 +1491,7 @@ export function BoardCanvas({ initial, embedded = false }: { initial: BoardDoc; 
 }
 
 function NodeView({
-  n, selected, editing, onSelect, onEdit, onBlur, onText, onRemove, onDragStart, onResizeStart, onWireStart,
+  n, selected, editing, onSelect, onEdit, onBlur, onText, onRemove, onDragStart, onResizeStart, onWireStart, onLink, typed, onBranch,
 }: {
   n: BoardNode;
   selected: boolean;
@@ -1317,6 +1504,10 @@ function NodeView({
   onDragStart: (e: React.PointerEvent) => void;
   onResizeStart: (e: React.PointerEvent) => void;
   onWireStart: (e: React.PointerEvent) => void;
+  onLink: (title: string) => void;
+  /** A note being written in the pane beside the board, as it stands now. */
+  typed?: JSONContent;
+  onBranch: (how: "child" | "next") => void;
 }) {
   const taRef = useRef<HTMLTextAreaElement>(null);
   /*
@@ -1334,7 +1525,7 @@ function NodeView({
     return () => cancelAnimationFrame(id);
   }, [editing]);
 
-  const label = n.kind === "sticky" ? "Note" : n.kind === "text" ? "Text"
+  const label = n.kind === "note" ? "From the brain" : n.kind === "link" ? "Link" : n.kind === "sticky" ? "Note" : n.kind === "text" ? "Text"
     : n.kind === "rect" ? "Box" : n.kind === "ellipse" ? "Oval" : n.kind === "frame" ? "Frame"
     : n.kind === "image" ? "Image" : "File";
 
@@ -1348,7 +1539,7 @@ function NodeView({
    * feel like one tool with a bug.
    */
   const bareText = n.kind === "text";
-  const Icon = ({ sticky: StickyNote, text: Type, rect: Square, ellipse: Circle, frame: Frame, image: ImagePlus, file: FileText, live: FileText } as const)[n.kind];
+  const Icon = ({ sticky: StickyNote, text: Type, rect: Square, ellipse: Circle, frame: Frame, image: ImagePlus, file: FileText, live: FileText, note: NotebookText, link: Link2 } as const)[n.kind];
 
   return (
     <div
@@ -1387,10 +1578,15 @@ function NodeView({
               onChange={(e) => onText(e.target.value)}
               onBlur={onBlur}
               onPointerDown={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); onBranch("child"); }
+                else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onBranch("next"); }
+                else if (e.key === "Escape") { e.stopPropagation(); onBlur(); }
+              }}
             />
           ) : (
             <div style={{ whiteSpace: "pre-wrap" }}>
-              {n.text || (
+              {(n.text && <Words text={n.text} onLink={onLink} />) || (
                 <span style={{ color: "var(--subtle)" }}>
                   {n.kind === "rect" || n.kind === "ellipse"
                     ? "Double-click to label"
@@ -1411,6 +1607,9 @@ function NodeView({
             onPointerDown={(e) => e.stopPropagation()}
           />
         )}
+
+        {n.kind === "note" && n.note && <NoteCard id={n.note} typed={typed} onLink={onLink} />}
+        {n.kind === "link" && n.url && <LinkCard url={n.url} />}
 
         {n.kind === "image" && n.file && (
           // eslint-disable-next-line @next/next/no-img-element

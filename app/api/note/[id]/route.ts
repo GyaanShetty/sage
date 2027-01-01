@@ -2,6 +2,13 @@ import { NextResponse } from "next/server";
 import { trashRow } from "@/core/ops/trash";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { data, error } = await db.from("Note").select("id, kind, title, content, updatedAt, journalDate").eq("id", id).eq("userId", DEFAULT_USER_ID).maybeSingle();
+  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 503 });
+  return data ? NextResponse.json({ ok: true, data }, { headers: { "cache-control": "no-store" } }) : NextResponse.json({ ok: false, error: "That note is gone." }, { status: 404 });
+}
+
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const body = await req.json().catch(() => ({}));

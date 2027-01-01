@@ -1,7 +1,7 @@
 import {
   Activity, AudioLines, Dumbbell, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
   FolderKanban, GitBranch, GraduationCap, HeartPulse, House, LayoutDashboard, Mail, Map as MapIcon,
-  MessageSquare, Mic, Newspaper, PenLine, PiggyBank, Radio, Repeat, Rotate3d, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
+  BrainCircuit, MessageSquare, Mic, Newspaper, PiggyBank, Radio, Repeat, Rotate3d, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
   Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -25,7 +25,7 @@ export const PAGES: Item[] = [
   { href: "/sitrep", label: "Sitrep", icon: Radio, hint: "live status", group: "NOW" },
   { href: "/agents", label: "Agent", icon: Bot, hint: "runs", group: "NOW" },
 
-  { href: "/workspace", label: "Workspace", icon: FolderKanban, hint: "tasks · notes", group: "WORK" },
+  { href: "/workspace", label: "Workspace", icon: FolderKanban, hint: "tasks", group: "WORK" },
   { href: "/career", label: "Career", icon: Briefcase, hint: "applications", group: "WORK" },
   { href: "/mail", label: "Mail", icon: Mail, hint: "both inboxes", group: "WORK" },
   { href: "/code", label: "Code", icon: Code2, hint: "lab", group: "WORK" },
@@ -47,7 +47,7 @@ export const PAGES: Item[] = [
   { href: "/exam", label: "Exams", icon: Timer, hint: "countdown · practice", group: "MIND" },
   { href: "/explain", label: "Explain", icon: Speech, hint: "say it back, get marked", group: "MIND" },
   { href: "/memory", label: "Memory", icon: Brain, hint: "what it knows of you", group: "MIND" },
-  { href: "/board", label: "Boards", icon: PenLine, hint: "draw · note · attach", group: "MIND" },
+  { href: "/board", label: "Brain", icon: BrainCircuit, hint: "notes · links · boards", group: "MIND" },
 
   { href: "/habits", label: "Habits", icon: Repeat, hint: "streaks", group: "SELF" },
   { href: "/fitness", label: "Fitness", icon: Dumbbell, hint: "steps · water · gym · food", group: "SELF" },
@@ -83,7 +83,7 @@ export const ALIASES: Record<string, string> = {
   product: "/products", stock: "/crowler", inventory: "/products", uptime: "/products", release: "/products", roadmap: "/products", customer: "/products",
   expense: "/budget", spend: "/budget", spending: "/budget",
   job: "/career", intern: "/career", application: "/career",
-  whiteboard: "/board", canvas: "/board", draw: "/board", agent: "/agents", ask: "/chat", talk: "/chat",
+  brain: "/board", "second brain": "/board", note: "/board", notes: "/board", journal: "/board", zettel: "/board", graph: "/board", whiteboard: "/board", board: "/board", canvas: "/board", draw: "/board", agent: "/agents", ask: "/chat", talk: "/chat",
   map: "/atlas", planet: "/atlas", globe: "/atlas", world: "/atlas", satellite: "/atlas", "god's eye": "/atlas", "gods eye": "/atlas", earthquake: "/atlas", place: "/atlas",
   key: "/settings", preferences: "/settings", account: "/settings", profile: "/settings",
   doc: "/knowledge", source: "/knowledge", skill: "/education",

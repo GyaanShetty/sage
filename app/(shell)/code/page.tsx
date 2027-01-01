@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-export default async function CodePage({ searchParams }: { searchParams: Promise<{ slug?: string }> }) {
-  const { slug } = await searchParams;
-  return <CodeLab {...(slug ? { slug } : {})} />;
+export default async function CodePage({ searchParams }: { searchParams: Promise<{ slug?: string; v?: string }> }) {
+  const { slug, v } = await searchParams;
+  return <CodeLab view={v === "path" || v === "scratch" ? v : "solve"} {...(slug ? { slug } : {})} />;
 }

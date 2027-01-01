@@ -11,6 +11,13 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "any",
     background_color: "#070708",
     theme_color: "#070708",
+    // Held down on the phone's home screen, the icon offers these.
+    shortcuts: [
+      { name: "Write in today", short_name: "Today", url: "/board?today=1", icons: [{ src: "/icon-192-v5.png", sizes: "192x192" }] },
+      { name: "New note", short_name: "Note", url: "/board?new=1", icons: [{ src: "/icon-192-v5.png", sizes: "192x192" }] },
+      { name: "Second brain", short_name: "Brain", url: "/board", icons: [{ src: "/icon-192-v5.png", sizes: "192x192" }] },
+      { name: "Morning", url: "/morning", icons: [{ src: "/icon-192-v5.png", sizes: "192x192" }] },
+    ],
     share_target: {
       action: "/read",
       method: "GET",

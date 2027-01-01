@@ -176,6 +176,10 @@ export interface Attempt {
   /** Whether the last run exited cleanly. Not a LeetCode verdict. */
   ran: boolean;
   helpUsed: HelpLevel[];
+  /** It got the problem's own examples right. Missing where they were never tried. */
+  passed?: boolean;
+  /** Seconds from opening it to saving it. */
+  seconds?: number;
 }
 
 /** Keep the work. A solve you cannot look back at teaches you once. */

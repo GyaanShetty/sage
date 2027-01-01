@@ -244,12 +244,12 @@ export default function Core({ steer, onClosed }: { steer: { slot: number; at: n
       if (r?.ok) notifyDataChanged("people");
     } else if (c.kind === "journal") {
       const r = await post("/api/journal", { text: c.text });
-      out = r.ok ? { ok: true, text: "In today's journal", href: "/workspace?tab=journal" } : { ok: false, text: r.error ?? "Not saved" };
+      out = r.ok ? { ok: true, text: "In today's journal", href: "/board?today=1" } : { ok: false, text: r.error ?? "Not saved" };
       if (r.ok) notifyDataChanged("notes");
     } else {
       const [name, args, href] = c.kind === "task" ? ["create_task", { title: c.title, dueAt: c.at }, "/workspace"] as const
         : c.kind === "remind" ? ["create_reminder", { text: c.text, remindAt: c.at }, "/calendar"] as const
-          : ["create_note", { text: c.text }, "/workspace?tab=notes"] as const;
+          : ["create_note", { text: c.text }, "/board"] as const;
       const r = await post("/api/voice/tool", { name, args });
       out = r.ok ? { ok: true, text: r.result ?? "Done", href } : { ok: false, text: r.error ?? "Not saved" };
       if (r.ok) notifyDataChanged(c.kind === "note" ? "notes" : "tasks");

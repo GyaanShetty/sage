@@ -76,7 +76,7 @@ export const planningTools = {
       if (error) return { ok: false, error: error.message };
       // The id matters: without it a scheduled run can report that it wrote a
       // note but nothing can link to the note it wrote.
-      return { ok: true, id, title, href: `/workspace?note=${id}` };
+      return { ok: true, id, title, href: `/board?n=${id}` };
     },
   }),
 };

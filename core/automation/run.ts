@@ -113,7 +113,7 @@ async function take(step: Step, h: Happening, answer: string, name: string, outs
       const [first, ...rest] = text.split("\n"), id = crypto.randomUUID(), title = (first || name).slice(0, 120), body = rest.length ? rest : [first];
       const { error } = await db.from("Note").insert({ id, userId: DEFAULT_USER_ID, kind: "doc", title, aiGenerated: true, updatedAt: now.toISOString(), content: { type: "doc", content: body.filter((l) => l.trim()).map((l) => ({ type: "paragraph", content: [{ type: "text", text: l }] })) } });
       if (error) throw new Error(error.message);
-      return { said: "Saved a note", artifacts: [{ kind: "note", id, label: title, href: `/workspace?note=${id}` }] };
+      return { said: "Saved a note", artifacts: [{ kind: "note", id, label: title, href: `/board?n=${id}` }] };
     }
   }
 }

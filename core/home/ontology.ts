@@ -42,7 +42,7 @@ export const FACTS: Record<string, { kind: Kind; href: string }> = {
   "career.application": { kind: "choice", href: "/career" },
   "research.brief": { kind: "source", href: "/read" },
   "link.saved": { kind: "source", href: "/knowledge" },
-  "journal.entry": { kind: "note", href: "/workspace" },
+  "journal.entry": { kind: "note", href: "/board" },
   "place.saved": { kind: "place", href: "/atlas" },
 };
 

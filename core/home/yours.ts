@@ -15,7 +15,7 @@ export const YOURS = [
   { id: "house", name: "House", href: "/house" },
   { id: "study", name: "Study", href: "/study" },
   { id: "recall", name: "To recall", href: "/review" },
-  { id: "notes", name: "Notes", href: "/workspace" },
+  { id: "notes", name: "Notes", href: "/board" },
   { id: "mail", name: "Mail", href: "/mail" },
   { id: "products", name: "Products", href: "/products" },
   { id: "boards", name: "Boards", href: "/board" },
@@ -30,7 +30,7 @@ const MOST_CHARTS = 8;
 export const isChart = (id: string): id is ChartId => id.startsWith("chart:");
 export const nameOf = (id: TileId): string => { const s = isChart(id) ? readSpecId(id) : null; return s ? titleOf(s) : YOURS.find((y) => y.id === id)?.name ?? id; };
 
-const START: Tile[] = YOURS.map((y) => ({ id: y.id, wide: false, hidden: y.id === "products" }));
+const START: Tile[] = YOURS.map((y) => ({ id: y.id, wide: false, /* Notes and boards have a block of their own on Home. */ hidden: ["products", "notes", "boards"].includes(y.id) }));
 
 /** Whatever was stored, made safe. A tile gained since waits off the board. */
 export function tidyYours(raw: unknown): Tile[] {

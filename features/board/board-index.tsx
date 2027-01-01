@@ -4,16 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Sparkles, Trash2 } from "lucide-react";
-import { Scenery } from "@/components/kit";
 import { STARTS, startBoard, sketchOf, type Sketch } from "@/core/board/starts";
 import type { BoardSummary } from "@/core/board/types";
 import { Drawing } from "./drawing";
 import { agoSaid } from "@/lib/ago";
+import { notifyDataChanged } from "@/lib/live";
 import "@/components/page.css";
 import "./board.css";
 
 /** Every board, the last one worked on first, and five ways to begin another. */
-export function BoardIndex({ initial }: { initial: (BoardSummary & { sketch: Sketch | null })[] }) {
+export function Boards({ initial }: { initial: (BoardSummary & { sketch: Sketch | null })[] }) {
   const [boards, setBoards] = useState(initial);
   const [busy, setBusy] = useState(""), [note, setNote] = useState("");
   const [shapes] = useState(() => STARTS.map((s) => ({ ...s, sketch: sketchOf(startBoard("", s.id)) })));
@@ -39,24 +39,21 @@ export function BoardIndex({ initial }: { initial: (BoardSummary & { sketch: Ske
     const before = boards;
     setNote(""); setBoards((b) => b.filter((x) => x.id !== id));
     const r = await fetch(`/api/board?id=${encodeURIComponent(id)}`, { method: "DELETE" }).then((x) => x.json()).catch(() => null);
-    if (!r?.ok) { setBoards(before); setNote(`"${title}" was not deleted. Try it again.`); }
+    if (!r?.ok) { setBoards(before); setNote(`"${title}" was not deleted. Try it again.`); } else notifyDataChanged("boards");
   };
 
   return (
-    <div className="k-page bdx">
-      <Scenery plate="rig">
-        <div>
-          <h1 className="k-h1">{boards.length ? `${boards.length} board${boards.length === 1 ? "" : "s"}` : "Put it on the wall"}</h1>
-          <p className="k-sub">Draw, write, drop pictures in, and join them up. The sheet never runs out.</p>
-        </div>
+    <div className="bdx">
+      <div className="bdx-top">
+        <h1>{boards.length ? `${boards.length} board${boards.length === 1 ? "" : "s"}` : "Put it on the wall"}</h1>
         <form className="bd-say" onSubmit={(e) => { e.preventDefault(); void draw(); }}>
-          <input value={ask} onChange={(e) => setAsk(e.target.value)} disabled={!!busy} aria-label="Say what to draw" placeholder="Say what to draw: how a page loads, my week, the plan for a trip" />
+          <input value={ask} onChange={(e) => setAsk(e.target.value)} disabled={!!busy} aria-label="Say what to draw" placeholder="Say what to draw: how a page loads, my week, a trip" />
           <button className="act go" disabled={!!busy || ask.trim().length < 3}>{busy === "ask" ? <i className="spin-b" /> : <Sparkles aria-hidden />} {busy === "ask" ? "Drawing" : "Draw it"}</button>
         </form>
         <div className="bd-starts" role="group" aria-label="Start a board">
           {shapes.map((s) => <button key={s.id} onClick={() => void create(s.id, s.name)} disabled={!!busy}><Drawing of={s.sketch} /><b>{s.name}{busy === s.id && <i className="spin-b" />}</b><small>{s.say}</small></button>)}
         </div>
-      </Scenery>
+      </div>
       {note && <p className="k-err" role="alert">{note}</p>}
       {boards.length > 0 && (
         <div className="bd-ix">

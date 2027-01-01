@@ -11,7 +11,7 @@
  * the kind of bug that survives a demo.
  */
 
-export type NodeKind = "sticky" | "text" | "rect" | "ellipse" | "file" | "image" | "frame" | "live";
+export type NodeKind = "sticky" | "text" | "rect" | "ellipse" | "file" | "image" | "frame" | "live" | "note" | "link";
 
 export interface BoardNode {
   id: string;
@@ -38,6 +38,10 @@ export interface BoardNode {
    * that was true the day you wrote it.
    */
   live?: { source: string; arg?: string };
+  /** For note nodes: the note this card is. Its title is kept in `text`, for when the note cannot be read. */
+  note?: string;
+  /** For link nodes: where it goes. */
+  url?: string;
 }
 
 export type Tone = "signal" | "amber" | "cyan" | "green" | "plain";

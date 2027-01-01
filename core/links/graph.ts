@@ -144,7 +144,7 @@ export function hrefFor(end: LinkEnd): string {
   switch (end.kind) {
     case "url": return end.id;
     case "task": return "/workspace";
-    case "note": return "/workspace";
+    case "note": return "/board";
     case "memory": return "/memory";
     case "application": return "/career";
     case "holding": return "/portfolio";

@@ -2,7 +2,7 @@ import {
   Activity, AudioLines, Dumbbell, Boxes, BookMarked, BookOpen, BookOpenText, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
   FolderKanban, GitBranch, GraduationCap, HeartPulse, House, LayoutDashboard, Mail, Map as MapIcon,
   BrainCircuit, MessageSquare, Mic, Newspaper, PiggyBank, Radio, Repeat, Rotate3d, Scale, ScanSearch, ScanText, Settings, Sparkles, Speech, SquareTerminal, Sunrise, Table2, Captions,
-  Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon,
+  Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon, Lightbulb,
 } from "lucide-react";
 
 /**
@@ -47,6 +47,7 @@ export const PAGES: Item[] = [
   { href: "/read", label: "Read", icon: FileText, hint: "research", group: "MIND" },
   { href: "/study", label: "Study", icon: GraduationCap, hint: "subjects · units · hours", group: "MIND" },
   { href: "/lecture", label: "Lectures", icon: Captions, hint: "record · notes · cards", group: "MIND" },
+  { href: "/ideas", label: "Learning", icon: Lightbulb, hint: "mental models · concepts", group: "MIND" },
   { href: "/education", label: "Skills", icon: Sparkles, hint: "the 0-5 ledger", group: "MIND" },
   { href: "/exam", label: "Exams", icon: Timer, hint: "countdown · practice", group: "MIND" },
   { href: "/explain", label: "Explain", icon: Speech, hint: "say it back, get marked", group: "MIND" },
@@ -96,6 +97,7 @@ export const ALIASES: Record<string, string> = {
   home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
   ar: "/space", vr: "/space", xr: "/space", "augmented reality": "/space", "virtual reality": "/space", "hand tracking": "/space", "hand tracker": "/space", hologram: "/space",
   music: "/sound", song: "/sound", playlist: "/sound", radio: "/sound", noise: "/sound", "brown noise": "/sound", "white noise": "/sound", ambient: "/sound", ambience: "/sound", rain: "/sound", spotify: "/sound", player: "/sound", equaliser: "/sound", equalizer: "/sound",
+  idea: "/ideas", "mental model": "/ideas", model: "/ideas", concept: "/ideas", psychology: "/ideas", bias: "/ideas", principle: "/ideas", learning: "/ideas",
   pdf: "/reader", book: "/reader", textbook: "/reader", ebook: "/reader", highlight: "/reader", library: "/reader",
   scan: "/scan", ocr: "/scan", handout: "/scan", "document scanner": "/scan", camera: "/scan",
   person: "/people", friend: "/people", family: "/people", contact: "/people", birthday: "/people", chore: "/house", housework: "/house", cleaning: "/house", status: "/sitrep", situation: "/sitrep",
@@ -107,6 +109,6 @@ export const ALIASES: Record<string, string> = {
   ramble: "/capture", jot: "/capture",
   backup: "/pulse", heartbeat: "/pulse", clock: "/pulse", jobs: "/pulse", diagnostics: "/pulse", broken: "/pulse",
   spreadsheet: "/data", csv: "/data", excel: "/data", python: "/data", "bank statement": "/data", table: "/data", lecture: "/lecture", transcribe: "/lecture", transcript: "/lecture", recording: "/lecture",
-  feynman: "/explain", concept: "/explain", understand: "/explain", flashcard: "/review",
+  feynman: "/explain", understand: "/explain", flashcard: "/review",
   test: "/exam", revision: "/exam", syllabus: "/exam", countdown: "/exam",
 };

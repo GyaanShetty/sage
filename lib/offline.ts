@@ -25,7 +25,7 @@ export function setLine(by: Partial<Line>): void {
 }
 const recall = () => { try { const [w, s] = (localStorage.getItem(COUNT) ?? "").split(".").map(Number); setLine({ waiting: w || 0, stuck: s || 0 }); } catch { /* private window */ } };
 
-const READ = /^\/api\/(?:brain|task|task\/matrix|review|health\/gym|fitness|fitness\/routines|habits|life|home\/yours|reader|health\?days=30|note\/[\w-]{8,60}|reader\?id=[\w-]{8,60})$/;
+const READ = /^\/api\/(?:brain|ideas|task|task\/matrix|review|health\/gym|fitness|fitness\/routines|habits|life|home\/yours|reader|health\?days=30|note\/[\w-]{8,60}|reader\?id=[\w-]{8,60})$/;
 const WRITE = /^(?:POST \/api\/(?:task|review|brain)|PUT \/api\/health\/gym|(?:PATCH|DELETE) \/api\/task\/(?!matrix$|sync$)[\w-]{8,60}|DELETE \/api\/note\/[\w-]{8,60})$/;
 /** Given an id before it is sent, so that sent twice it is still one thing. */
 function sign(path: string, b: Record<string, unknown>): Record<string, unknown> {

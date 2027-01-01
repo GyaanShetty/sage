@@ -9,6 +9,7 @@ import { useGym } from "@/features/health/use-gym";
 import { sound } from "@/lib/sound";
 import { Eating } from "./food";
 import { Figure } from "./figure";
+import { FormCheck } from "./form";
 import { Good } from "./good";
 import { Joints } from "./joints";
 import { Gym, type Part } from "./gym";
@@ -24,7 +25,7 @@ import "@/components/page.css";
 import "@/features/health/gym.css";
 import "./fitness.css";
 
-const TABS = [["today", "Today"], ["gym", "Gym"], ["body", "Body"], ["joints", "Joints"], ["food", "Food"], ["stretch", "Stretch"], ["good", "What works"]] as const;
+const TABS = [["today", "Today"], ["gym", "Gym"], ["form", "Form"], ["body", "Body"], ["joints", "Joints"], ["food", "Food"], ["stretch", "Stretch"], ["good", "What works"]] as const;
 type Tab = (typeof TABS)[number][0];
 const asTab = (v: string | null): Tab => (v === "train" ? "gym" : TABS.find(([k]) => k === v)?.[0] ?? "today");
 
@@ -36,6 +37,7 @@ export function FitnessView() {
     read(); addEventListener("popstate", read); return () => removeEventListener("popstate", read);
   }, []);
   const see = (t: Tab) => { sound.tick(); setTab(t); history.pushState(null, "", t === "today" ? "/fitness" : `/fitness?see=${t}`); };
+  const check = (lift: string) => { sound.tick(); history.pushState(null, "", `/fitness?see=form&lift=${encodeURIComponent(lift)}`); setTab("form"); };
   const pick = (x: Muscle) => { sound.tick(); setM(x); history.replaceState(null, "", `/fitness?muscle=${x}`); };
   const now = useMemo(() => (gym.today ? week(gym.sessions, gym.today) : []), [gym.sessions, gym.today]);
   const shade = useMemo(() => Object.fromEntries(now.map((x) => [x.muscle, x.sets / x.want[0]])) as Partial<Record<Muscle, number>>, [now]);
@@ -48,7 +50,8 @@ export function FitnessView() {
         <nav aria-label="Parts of this page">{TABS.map(([k, n]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => see(k)}>{n}{k === "gym" && live.live && <i>under way</i>}</button>)}</nav></header>
       {tab === "body" && <><div className="ft-anat"><Figure shade={shade} on={m} pick={pick} say={sets} /><MuscleCard m={m} done={now.find((x) => x.muscle === m)?.sets ?? 0} sessions={gym.sessions} today={gym.today} /></div><p className="sr-only" aria-live="polite">{MUSCLE_NAMES[m]}</p><HowTo key={m} m={m} kit={kit ?? fit.profile.setup.kit} setKit={setKit} log={log} /></>}
       {tab === "today" && <Today gym={gym} fit={fit} mine={mine} live={live} see={see} />}
-      {tab === "gym" && <Gym gym={gym} fit={fit} mine={mine} state={live} part={part} setPart={setPart} />}
+      {tab === "gym" && <Gym gym={gym} fit={fit} mine={mine} state={live} part={part} setPart={setPart} check={check} />}
+      {tab === "form" && <FormCheck gym={gym} live={live} />}
       {tab === "joints" && <Joints gym={gym} log={log} />}
       {tab === "stretch" && <Stretching />}
       {tab === "food" && <Eating fit={fit} />}

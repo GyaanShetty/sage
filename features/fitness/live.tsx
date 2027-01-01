@@ -14,7 +14,7 @@ const span = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), h =
 export interface Done { name: string; minutes: number; sets: number; volume: number; bests: string[]; items: Item[]; from?: string }
 
 /** A workout under way: tick a set and it is saved, the rest clock starts, and a best says so. */
-export function Workout({ live: l, state, gym, past, yours, done }: { live: Live; state: LiveState; gym: GymState; past: (lift: string) => Past | null; yours: string[]; done: (d: Done) => void }) {
+export function Workout({ live: l, state, gym, past, yours, done, check }: { live: Live; state: LiveState; gym: GymState; past: (lift: string) => Past | null; yours: string[]; done: (d: Done) => void; check: (lift: string) => void }) {
   const rest = useRest(), [now, setNow] = useState(() => Date.now()), [ending, setEnding] = useState<"" | "finish" | "drop">(""), [note, setNote] = useState(l.note ?? ""), [best, setBest] = useState("");
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const s = sumOf(l, now), all = s.sets + s.left;
@@ -46,7 +46,7 @@ export function Workout({ live: l, state, gym, past, yours, done }: { live: Live
       <i className="gx-bar" aria-hidden><b style={{ width: `${all ? (s.sets / all) * 100 : 0}%` }} /></i>
       <div className="gx-stick">{rest.bar}<p role="status">{best}</p></div>
       {gym.state === "failed" && <p className="k-err">Not saved. The sets are only on this page. <button type="button" className="ft-link" onClick={gym.retry}>Try again</button></p>}
-      <Items items={l.items} set={(items) => state.change({ ...l, items })} past={past} yours={yours} tick={tick} />
+      <Items items={l.items} set={(items) => state.change({ ...l, items })} past={past} yours={yours} tick={tick} check={check} />
       {ending === "finish" ? <div className="gx-end"><label>A note for next time<textarea className="fld" rows={2} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} /></label><p className="k-note">{s.left ? `${s.left} set${s.left === 1 ? "" : "s"} not ticked. They are left out.` : "Every set is ticked."}</p><div><button type="button" className="act go" onClick={finish}>Finish</button><button type="button" className="act" onClick={() => setEnding("")}>Keep going</button></div></div>
         : ending === "drop" ? <div className="gx-end"><p>Throw this workout away{s.sets ? `, with its ${s.sets} ticked set${s.sets === 1 ? "" : "s"}` : ""}?</p><div><button type="button" className="act" onClick={() => { sound.tick(); state.drop(); }}>Throw it away</button><button type="button" className="act go" onClick={() => setEnding("")}>Keep it</button></div></div>
           : <div className="gx-end"><div><button type="button" className="act go" disabled={!s.sets} onClick={() => setEnding("finish")}>Finish the workout</button><button type="button" className="act" onClick={() => setEnding("drop")}>Discard</button></div>{!s.sets && <p className="k-note">Tick a set to finish.</p>}</div>}

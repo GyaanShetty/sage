@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Check, Link2, MoreHorizontal, Plus, Repeat2, StickyNote, Timer, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Link2, MoreHorizontal, Plus, Repeat2, StickyNote, Timer, Video, Trash2, X } from "lucide-react";
 import { MUSCLE_NAMES, musclesOf, platesFor, type Past, type SetKind } from "@/core/health/lift";
 import { itemOf, lastSet, undone, type Item, type PlanSet } from "@/core/fitness/routines";
+import { formFor } from "@/core/fitness/form";
 import { liftNamed } from "@/core/fitness/catalogue";
 import { Picker } from "./picker";
 
@@ -26,7 +27,7 @@ export function Num({ v, set, label, max, whole, hint }: { v: number | null; set
  * day right. `tick` is what makes it a workout: with it each set has a button
  * for when it's done.
  */
-export function Items({ items, set, past, yours, tick }: { items: Item[]; set: (next: Item[]) => void; past: (lift: string) => Past | null; yours: string[]; tick?: (item: number, at: number) => void }) {
+export function Items({ items, set, past, yours, tick, check }: { items: Item[]; set: (next: Item[]) => void; past: (lift: string) => Past | null; yours: string[]; tick?: (item: number, at: number) => void; /** Opens the form check on a lift. */ check?: (lift: string) => void }) {
   const [adding, setAdding] = useState<"" | "new" | number>(""), [menu, setMenu] = useState(""), [noting, setNoting] = useState("");
   const change = (i: number, by: Partial<Item>) => set(items.map((x, j) => (j === i ? { ...x, ...by } : x)));
   const row = (i: number, n: number, by: Partial<PlanSet>) => change(i, { sets: items[i].sets.map((s, j) => (j === n ? { ...s, ...by } : s)) });
@@ -44,6 +45,7 @@ export function Items({ items, set, past, yours, tick }: { items: Item[]; set: (
               <button type="button" disabled={!i} onClick={() => move(i, -1)}><ArrowUp aria-hidden /> Up</button><button type="button" disabled={i === items.length - 1} onClick={() => move(i, 1)}><ArrowDown aria-hidden /> Down</button>
               <button type="button" disabled={i === items.length - 1} aria-pressed={!!it.pair} onClick={() => { change(i, { pair: it.pair ? undefined : true }); setMenu(""); }}><Link2 aria-hidden /> {it.pair ? "Unpair" : "Superset with the next"}</button>
               <button type="button" onClick={() => { setNoting(it.key); setMenu(""); }}><StickyNote aria-hidden /> Note</button>
+              {check && formFor(it.lift) && <button type="button" onClick={() => check(it.lift)}><Video aria-hidden /> Check my form</button>}
               {!did && <button type="button" onClick={() => { setAdding(i); setMenu(""); }}><Repeat2 aria-hidden /> Swap</button>}
               <button type="button" onClick={() => { set(items.filter((_, j) => j !== i)); setMenu(""); }}><Trash2 aria-hidden /> Remove{did ? " with its sets" : ""}</button>
             </div>}

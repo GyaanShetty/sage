@@ -1,13 +1,14 @@
 "use client";
 
 import { tzDay } from "@/lib/config";
-import { useMemo, useRef, useState, type FormEvent } from "react";
-import { Camera, Plus, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Camera, Plus, ScanBarcode, X } from "lucide-react";
 import { ACTIVE, allowed, closers, DAYS, DIETS, FOODS, many, readFood, sayFood, total, type Eats, type Food, type Goal, type Read } from "@/core/fitness/food";
 import { shrink } from "@/features/ask/shrink";
 import { askSage } from "@/features/ask/store";
 import { sound } from "@/lib/sound";
 import { notifyDataChanged } from "@/lib/live";
+import { Packet } from "./packet";
 import type { FitState } from "./use-fit";
 
 const EATS: [Eats, string][] = [["veg", "Vegetarian"], ["egg", "With eggs"], ["all", "Everything"]], GOALS: [Goal, string][] = [["gain", "Gain"], ["keep", "Stay"], ["lose", "Lose"]];
@@ -68,7 +69,8 @@ const sumLine = (s: { kcal: number; protein: number }) => `${n0(s.kcal)} kcal, $
 
 export function Eating({ fit }: { fit: FitState }) {
   const { target: t, sum, items } = fit, [edit, setEdit] = useState(false), [text, setText] = useState(""), [busy, setBusy] = useState(false), [said, setSaid] = useState<{ bad?: boolean; text: string } | null>(null), [maybe, setMaybe] = useState<Read[] | null>(null);
-  const [find, setFind] = useState(""), [day, setDay] = useState<Eats | null>(null), pic = useRef<HTMLInputElement>(null);
+  const [find, setFind] = useState(""), [day, setDay] = useState<Eats | null>(null), pic = useRef<HTMLInputElement>(null), [scan, setScan] = useState(false);
+  useEffect(() => { if (new URLSearchParams(location.search).has("scan")) { setScan(true); history.replaceState(null, "", "/fitness?see=food"); } }, []);
   const eats = fit.profile.eats, live = useMemo(() => (text.trim() ? readFood(text) : null), [text]);
   const put = (got: Read[], what?: string) => { fit.add(got); sound.success(); setSaid({ text: `${what ?? got.map(sayFood).join(", ")}, in.` }); };
   const add = async (e: FormEvent) => {
@@ -91,6 +93,7 @@ export function Eating({ fit }: { fit: FitState }) {
   const setup = fit.ready && (!t || edit);
   return (
     <div className="ft-food">
+      {scan && <Packet put={put} close={() => setScan(false)} />}
       {setup && <section className="ft-set"><header><h2>{edit ? "About you" : "How much should you eat?"}</h2><p>Five answers, kept in your own database. The figure they give is an estimate to start from.</p></header><About key={String(fit.kg)} fit={fit} close={() => setEdit(false)} /></section>}
       <div className="ft-cols">
         <section className="ft-day">
@@ -100,6 +103,7 @@ export function Eating({ fit }: { fit: FitState }) {
           <form className="ft-eat" onSubmit={(e) => void add(e)}>
             <input value={text} onChange={(e) => { setText(e.target.value); setSaid(null); }} placeholder="2 roti, dal and 100 g paneer" aria-label="What did you eat?" autoComplete="off" maxLength={400} />
             <input ref={pic} type="file" accept="image/*" hidden onChange={(e) => void photo(e.target.files?.[0])} />
+            <button type="button" className="act icon" onClick={() => { sound.tick(); setScan(true); }} disabled={!fit.ready} aria-label="Scan a barcode" title="Scan a barcode"><ScanBarcode aria-hidden /></button>
             <button type="button" className="act icon" onClick={() => pic.current?.click()} disabled={busy} aria-label="Work it out from a photo" title="From a photo"><Camera aria-hidden /></button>
             <button className="act go" disabled={!live || busy || !fit.ready}>{busy ? <i className="spin-b" aria-hidden /> : <Plus aria-hidden />} Add</button>
           </form>

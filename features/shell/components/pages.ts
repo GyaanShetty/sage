@@ -55,7 +55,7 @@ export const PAGES: Item[] = [
   { href: "/board", label: "Brain", icon: BrainCircuit, hint: "notes · links · boards", group: "MIND" },
 
   { href: "/habits", label: "Habits", icon: Repeat, hint: "streaks", group: "SELF" },
-  { href: "/fitness", label: "Fitness", icon: Dumbbell, hint: "steps · water · gym · food", group: "SELF" },
+  { href: "/fitness", label: "Fitness", icon: Dumbbell, hint: "steps · gym · form check · food", group: "SELF" },
   { href: "/health", label: "Health", icon: Activity, hint: "sleep · steps · heart", group: "SELF" },
   { href: "/sound", label: "Sound", icon: AudioLines, hint: "noise · rain · music", group: "SELF" },
   { href: "/people", label: "People", icon: UsersRound, hint: "who to keep up with", group: "SELF" },
@@ -92,7 +92,7 @@ export const ALIASES: Record<string, string> = {
   map: "/atlas", planet: "/atlas", globe: "/atlas", world: "/atlas", satellite: "/atlas", "god's eye": "/atlas", "gods eye": "/atlas", earthquake: "/atlas", place: "/atlas",
   key: "/settings", preferences: "/settings", account: "/settings", profile: "/settings",
   doc: "/knowledge", source: "/knowledge", skill: "/education",
-  sleep: "/health", steps: "/fitness", workout: "/fitness", gym: "/fitness", muscle: "/fitness", lift: "/fitness", exercise: "/fitness", training: "/fitness", anatomy: "/fitness", joint: "/fitness", tendon: "/fitness", ankle: "/fitness", achilles: "/fitness", knee: "/fitness", wrist: "/fitness", elbow: "/fitness", mobility: "/fitness", stretch: "/fitness", stretching: "/fitness", food: "/fitness", diet: "/fitness", protein: "/fitness", calorie: "/fitness", meal: "/fitness", nutrition: "/fitness", body: "/fitness", heart: "/health", weight: "/health", water: "/fitness", step: "/fitness", routine: "/fitness", widget: "/fitness",
+  sleep: "/health", squat: "/fitness", pushup: "/fitness", barcode: "/fitness", packet: "/fitness", steps: "/fitness", workout: "/fitness", gym: "/fitness", muscle: "/fitness", lift: "/fitness", exercise: "/fitness", training: "/fitness", anatomy: "/fitness", joint: "/fitness", tendon: "/fitness", ankle: "/fitness", achilles: "/fitness", knee: "/fitness", wrist: "/fitness", elbow: "/fitness", mobility: "/fitness", stretch: "/fitness", stretching: "/fitness", food: "/fitness", diet: "/fitness", protein: "/fitness", calorie: "/fitness", meal: "/fitness", nutrition: "/fitness", body: "/fitness", heart: "/health", weight: "/health", water: "/fitness", step: "/fitness", routine: "/fitness", widget: "/fitness",
   headline: "/news", paper: "/news", story: "/news", wire: "/news", article: "/news",
   home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
   ar: "/space", vr: "/space", xr: "/space", "augmented reality": "/space", "virtual reality": "/space", "hand tracking": "/space", "hand tracker": "/space", hologram: "/space",

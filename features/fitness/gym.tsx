@@ -74,14 +74,14 @@ function Lifted({ gym }: { gym: GymState }) {
   );
 }
 
-export function Gym({ gym, fit, mine, state, part, setPart }: { gym: GymState; fit: FitState; mine: RoutineState; state: LiveState; part: Part; setPart: (p: Part) => void }) {
+export function Gym({ gym, fit, mine, state, part, setPart, check }: { gym: GymState; fit: FitState; mine: RoutineState; state: LiveState; part: Part; setPart: (p: Part) => void; check: (lift: string) => void }) {
   const [edit, setEdit] = useState<Routine | null>(null), [done, setDone] = useState<Done | null>(null), [gone, setGone] = useState<{ r: Routine; list: Routine[]; week: (string | null)[] } | null>(null), [ask, setAsk] = useState("");
   const past = useCallback((lift: string) => pastOf(gym.sessions, lift).find((p) => p.day < (state.live?.day ?? gym.today)) ?? null, [gym.sessions, gym.today, state.live?.day]);
   const yours = useMemo(() => [...new Set([...lifts(gym.sessions).map((l) => l.name), ...mine.list.flatMap((r) => r.items.map((i) => i.lift))])], [gym.sessions, mine.list]);
   const start = (r: { id?: string; name: string; items: Item[] }) => { sound.blip(); setDone(null); state.start(begin(r, gym.today, past)); scrollTo({ top: 0 }); };
   const put = (r: Routine) => mine.save({ week: mine.week, list: mine.list.some((x) => x.id === r.id) ? mine.list.map((x) => (x.id === r.id ? r : x)) : [...mine.list, r] });
   const itemsFrom = (s: Session) => { const got = repeatOf([s], "9999-12-31"); return got ? asItems({ items: itemsOf(got.log) }) : []; };
-  if (state.live) return <Workout live={state.live} state={state} gym={gym} past={past} yours={yours} done={setDone} />;
+  if (state.live) return <Workout check={check} live={state.live} state={state} gym={gym} past={past} yours={yours} done={setDone} />;
   if (edit) return <Edit key={edit.id} r={edit} save={put} close={() => setEdit(null)} past={past} yours={yours} wrong={mine.wrong} />;
   const day = gym.today ? weekday(gym.today) : 0, days = planOf(fit.profile.setup), due = gym.today ? days[nextDay(days, gym.sessions, gym.today)] : days[0], todays = mine.list.find((r) => r.id === mine.week[day]);
   const drop = (r: Routine) => { setGone({ r, list: mine.list, week: mine.week }); void mine.save({ list: mine.list.filter((x) => x.id !== r.id), week: mine.week.map((x) => (x === r.id ? null : x)) }); };

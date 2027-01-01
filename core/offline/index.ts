@@ -22,7 +22,7 @@ export interface Op {
 export interface NoteRow { id: string; kind: string; title: string; content: Doc; updatedAt: string; journalDate: string | null }
 
 /** Read ahead, so the pages open with something in them. */
-export const READS = ["/api/ideas", "/api/brain", "/api/task", "/api/task/matrix", "/api/review", "/api/health/gym", "/api/fitness", "/api/fitness/routines", "/api/health?days=30", "/api/habits", "/api/life", "/api/home/yours", "/api/reader"] as const;
+export const READS = ["/api/ideas", "/api/brain", "/api/task", "/api/task/matrix", "/api/review", "/api/health/gym", "/api/fitness", "/api/fitness/routines", "/api/fitness/pack", "/api/health?days=30", "/api/habits", "/api/life", "/api/home/yours", "/api/reader"] as const;
 export const PAGES_KEPT = ["/dashboard", "/board", "/workspace", "/review", "/fitness", "/reader", "/scan", "/lecture", "/ideas"] as const;
 export const keeps = (url: string): boolean => (READS as readonly string[]).includes(url) || /^\/api\/note\/[\w-]{8,60}$/.test(url) || /^\/api\/reader\?id=[\w-]{8,60}$/.test(url);
 

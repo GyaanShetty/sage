@@ -27,12 +27,12 @@ function tracker(): Promise<Tracker> {
   })().catch((e) => { ready = null; throw e; }));
 }
 
-export const whyNot = (e: unknown): string => {
+export const whyNot = (e: unknown, what = "Hand tracking"): string => {
   const s = `${(e as Error)?.name ?? ""} ${(e as Error)?.message ?? e}`;
   if (/NotAllowed|denied|Permission/i.test(s)) return "The camera is blocked. Allow it for this site in your browser, then try again.";
   if (/NotFound|no camera|Overconstrained/i.test(s)) return "No camera was found.";
   if (/NotReadable|in use|Could not start/i.test(s)) return "Another app is using the camera.";
-  return `Hand tracking didn't start: ${s.trim().slice(0, 90)}`;
+  return `${what} didn't start: ${s.trim().slice(0, 90)}`;
 };
 
 export class HandCamera {

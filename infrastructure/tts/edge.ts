@@ -1,5 +1,6 @@
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { Readable } from "node:stream";
+import { steady } from "./stream";
 
 // Microsoft Edge neural voices — free, no key, high quality. Deep British males:
 // en-GB-RyanNeural, en-GB-ThomasNeural. Override with SAGE_EDGE_VOICE.
@@ -50,7 +51,7 @@ export async function edgeSpeak(text: string, opts?: { rate?: string }): Promise
       volume: "+0%",
     })), HANDSHAKE_MS, "stream");
     // Node Readable → Web ReadableStream for the Response body.
-    return Readable.toWeb(audioStream as Readable) as ReadableStream<Uint8Array>;
+    return steady(Readable.toWeb(audioStream as Readable) as ReadableStream<Uint8Array>);
   } catch {
     // Drop the socket rather than leaving it dangling for the rest of the
     // function's life.

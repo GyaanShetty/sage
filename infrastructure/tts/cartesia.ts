@@ -1,4 +1,4 @@
-import { proxyFetch } from "@/infrastructure/http/fetch";
+import { askForAudio, steady } from "./stream";
 
 /**
  * Cartesia TTS (api.cartesia.ai) — Sonic.
@@ -63,7 +63,7 @@ export async function cartesiaSpeak(text: string, opts: CartesiaOpts = {}): Prom
   for (const key of keys) {
     if ((keyCooldown.get(key) ?? 0) > now) continue; // spent — try the next
     try {
-      const res = await proxyFetch(ENDPOINT, {
+      const res = await askForAudio(ENDPOINT, {
         method: "POST",
         headers: {
           "X-API-Key": key,
@@ -71,9 +71,8 @@ export async function cartesiaSpeak(text: string, opts: CartesiaOpts = {}): Prom
           "content-type": "application/json",
         },
         body,
-        signal: AbortSignal.timeout(4_000),
-      });
-      if (res.ok && res.body) return res.body as ReadableStream<Uint8Array>;
+      }, 4_000);
+      if (res.ok && res.body) return steady(res.body);
       if (res.status === 401 || res.status === 402 || res.status === 403 || res.status === 429) {
         keyCooldown.set(key, Date.now() + 6 * 3600_000);
       }

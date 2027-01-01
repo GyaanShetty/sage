@@ -1,4 +1,5 @@
 import { proxyFetch } from "@/infrastructure/http/fetch";
+import { askForAudio, steady } from "@/infrastructure/tts/stream";
 import { edgeSpeak } from "@/infrastructure/tts/edge";
 import { fishSpeak, fishKeys } from "@/infrastructure/tts/fish";
 import { cartesiaSpeak, cartesiaKeys } from "@/infrastructure/tts/cartesia";
@@ -164,7 +165,7 @@ export async function POST(req: Request) {
   const now = Date.now();
 
   const call = (key: string, voice: string) =>
-    proxyFetch(
+    askForAudio(
       `https://api.elevenlabs.io/v1/text-to-speech/${voice}/stream?output_format=${fmt}&optimize_streaming_latency=4`,
       {
         method: "POST",
@@ -174,8 +175,8 @@ export async function POST(req: Request) {
           model_id: model,
           voice_settings: { stability: 0.3, similarity_boost: 0.85, style: 0.55, use_speaker_boost: true },
         }),
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       },
+      PROVIDER_TIMEOUT_MS,
     );
 
   for (const key of elevenKeys()) {
@@ -190,7 +191,7 @@ export async function POST(req: Request) {
         res = await call(key, ELEVEN_FALLBACK_VOICE);
       }
 
-      if (res.ok && res.body) return res.body as ReadableStream<Uint8Array>;
+      if (res.ok && res.body) return steady(res.body);
       reasons.push(`eleven ${maskKey(key)} — HTTP ${res.status}`);
       // Out of credits / rate-limited → cool this key down; try the next one.
       if (res.status === 401 || res.status === 402 || res.status === 429) {
@@ -258,10 +259,11 @@ export async function POST(req: Request) {
             if (!next) break;
             await pump(next);
           }
-        } catch {
+        } catch (e) {
           // Client went away, or a provider dropped — close cleanly either way.
+          console.warn(`[tts] stopped early: ${e instanceof Error ? e.message : "client left"}`);
         } finally {
-          controller.close();
+          try { controller.close(); } catch { /* already gone */ }
         }
       },
     });

@@ -48,6 +48,9 @@ function pickVoice(): SpeechSynthesisVoice | null {
   );
 }
 
+/** How long it stays with you in silence before it goes back to sleep. */
+const PATIENCE_MS = 120_000;
+
 /**
  * JARVIS-style voice assistant loop:
  * off → (enable) → sleeping: passive wake-word listening ("Sage, wake up")
@@ -62,7 +65,8 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
   const [lastReply, setLastReply] = useState("");
   const stateRef = useRef<AssistantState>("off");
   const recognitionRef = useRef<RecognitionLike | null>(null);
-  const emptyRoundsRef = useRef(0);
+  /** The last listen ended on something that trying again will not fix. */
+  const deadRef = useRef(false);
 
   const setBoth = (s: AssistantState) => {
     stateRef.current = s;
@@ -156,11 +160,12 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
     });
   }, []);
 
-  /** One recognition session; resolves with the final transcript ("" on nothing). */
+  /** One recognition session; resolves with the final transcript ("" on nothing).
+   *  The time limit is on silence: every word heard starts it again. */
   const listenOnce = useCallback((timeoutMs: number) => {
     return new Promise<string>((resolve) => {
       const recognition = createRecognition();
-      if (!recognition) return resolve("");
+      if (!recognition) { deadRef.current = true; setError("This browser cannot listen. Type instead, or use Chrome or Safari."); return resolve(""); }
       recognitionRef.current = recognition;
       let transcript = "";
       let done = false;
@@ -170,11 +175,9 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
         clearTimeout(timer);
         resolve(transcript.trim());
       };
-      const timer = setTimeout(() => {
-        try {
-          recognition.stop();
-        } catch {}
-      }, timeoutMs);
+      let timer: ReturnType<typeof setTimeout>;
+      const wait = () => { clearTimeout(timer); timer = setTimeout(() => { try { recognition.stop(); } catch {} }, timeoutMs); };
+      wait();
       recognition.lang = navigator.language || "en-US";
       recognition.continuous = false;
       recognition.interimResults = true;
@@ -182,9 +185,11 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
         let text = "";
         for (let i = 0; i < event.results.length; i++) text += event.results[i][0].transcript;
         transcript = text;
+        if (!done) wait();
       };
       recognition.onend = finish;
       recognition.onerror = (event) => {
+        deadRef.current = event.error !== "no-speech" && event.error !== "aborted";
         if (event.error === "not-allowed") {
           setError("MICROPHONE BLOCKED — allow mic access for this site in your browser");
         } else if (event.error === "service-not-allowed") {
@@ -207,18 +212,21 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
   }, []);
 
   const conversationLoop = useCallback(async () => {
-    emptyRoundsRef.current = 0;
+    // Browsers end a silent listen after a few seconds. Two of those used to
+    // send it to sleep, so a pause to think ended the conversation.
+    let heardAt = Date.now();
     while (stateRef.current !== "off") {
       setBoth("listening");
-      const heard = await listenOnce(10_000);
+      deadRef.current = false;
+      const began = Date.now(), heard = await listenOnce(10_000);
       if ((stateRef.current as AssistantState) === "off") return;
 
       if (!heard) {
-        emptyRoundsRef.current += 1;
-        if (emptyRoundsRef.current >= 2) break; // silence → back to sleep
+        if (deadRef.current || Date.now() - heardAt > PATIENCE_MS) break; // back to sleep
+        // A listen that ends at once would otherwise spin.
+        if (Date.now() - began < 800) await new Promise((r) => setTimeout(r, 800));
         continue;
       }
-      emptyRoundsRef.current = 0;
       setLastHeard(heard);
 
       if (SLEEP_RE.test(heard)) {
@@ -238,6 +246,7 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
       setLastReply(reply);
       setBoth("speaking");
       await speak(reply || "Done.");
+      heardAt = Date.now();
     }
     if (stateRef.current !== "off") wakeLoop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -246,7 +255,10 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
   const wakeLoop = useCallback(async () => {
     setBoth("sleeping");
     while (stateRef.current === "sleeping") {
-      const heard = await listenOnce(15_000);
+      // Nothing to listen with. The panel stays, for typing and for the reason.
+      if (deadRef.current) return;
+      const began = Date.now(), heard = await listenOnce(15_000);
+      if (!heard && Date.now() - began < 800) await new Promise((r) => setTimeout(r, 800));
       if (stateRef.current !== "sleeping") return;
       if (heard && WAKE_RE.test(heard)) {
         setBoth("speaking");
@@ -259,6 +271,7 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
 
   const enable = useCallback(() => {
     if (stateRef.current !== "off") return;
+    deadRef.current = false;
     unlockAudio();
     wakeLoop();
   }, [wakeLoop, unlockAudio]);
@@ -293,6 +306,8 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
     }
     // ChatGPT-style: no spoken preamble — start listening instantly for a
     // tight one-to-one exchange. A short chime cue instead of a TTS round-trip.
+    // The loop runs while the state is not off, so it has to be on first.
+    setBoth("listening");
     conversationLoop();
   }, [conversationLoop, unlockAudio]);
 

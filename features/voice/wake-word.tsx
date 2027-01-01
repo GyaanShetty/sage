@@ -40,12 +40,17 @@ export function WakeWord() {
   const recRef = useRef<RecognitionLike | null>(null);
   const runningRef = useRef(false);
   const voiceOpenRef = useRef(false);
+  const resumeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     // Track whether a voice session is already open so we don't double-fire.
     const onState = (e: Event) => {
       const s = (e as CustomEvent).detail as string;
       voiceOpenRef.current = s !== "off";
+      // Two things cannot hold one microphone: on a phone this one took it
+      // back a few seconds into the conversation.
+      if (voiceOpenRef.current) { try { recRef.current?.stop(); } catch { /* not running */ } }
+      else resumeRef.current?.();
     };
     window.addEventListener("sage:voice-state", onState);
     return () => window.removeEventListener("sage:voice-state", onState);
@@ -61,7 +66,7 @@ export function WakeWord() {
     rec.interimResults = true;
 
     const safeStart = () => {
-      if (runningRef.current) return;
+      if (runningRef.current || voiceOpenRef.current) return;
       try {
         rec.start();
         runningRef.current = true;
@@ -69,6 +74,8 @@ export function WakeWord() {
         /* already started */
       }
     };
+
+    resumeRef.current = () => setTimeout(safeStart, 400);
 
     rec.onresult = (event) => {
       let text = "";
@@ -115,6 +122,7 @@ export function WakeWord() {
         /* noop */
       }
       runningRef.current = false;
+      resumeRef.current = null;
     };
   }, [enabled]);
 

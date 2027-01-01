@@ -2,10 +2,11 @@
 
 import { readSound } from "@/core/sound";
 import { useSound } from "@/features/sound/use-sound";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { APP_NAME, HUMAN_RULES, moodClause, OWNER, TZ } from "@/lib/config";
 import { useShellStore } from "@/features/shell/store";
 import { capturePage } from "@/features/voice/page-context";
+import { nextLink, STEADY_MS, type Ended, type Link } from "@/features/voice/link";
 
 export type LiveState = "off" | "connecting" | "listening" | "speaking";
 
@@ -130,7 +131,9 @@ const LIVE_TOOLS = [
  * the mic streams continuously, replies stream back as audio, and speaking
  * over her interrupts the reply instantly (server-side VAD + barge-in).
  */
-export function useLiveVoice() {
+export function useLiveVoice(onLost?: () => void) {
+  const lostRef = useRef(onLost);
+  useEffect(() => { lostRef.current = onLost; });
   const [state, setState] = useState<LiveState>("off");
   const [error, setError] = useState<string | null>(null);
   const [captions, setCaptions] = useState<{ you: string; sage: string }>({ you: "", sage: "" });
@@ -178,6 +181,30 @@ export function useLiveVoice() {
    */
   const abandonTurnRef = useRef(false);
 
+  /** Which line is the current one. A dropped one's last words are ignored. */
+  const lineRef = useRef(0);
+  /** Which conversation. Closing one and opening another must not leave two dialling. */
+  const runRef = useRef(0);
+  const linkRef = useRef<Link>({ model: 0, handle: null, quick: 0 });
+  /** Why the last line ended, for the server's log. */
+  const whyRef = useRef("");
+  /** Tools still running. Some models hang up if they hear anything meanwhile. */
+  const busyRef = useRef(0);
+  /** The service has asked us to move to a new line, at the next pause. */
+  const moveRef = useRef<(() => void) | null>(null);
+  const turnsRef = useRef<{ role: "you" | "sage"; text: string }[]>([]);
+  const wakeRef = useRef<(() => void) | null>(null);
+
+  /** What has been said so far goes into the history as a finished exchange. */
+  const flush = useCallback(() => {
+    const you = youBufRef.current.trim(), sage = sageBufRef.current.trim();
+    youBufRef.current = ""; sageBufRef.current = "";
+    setCaptions({ you: "", sage: "" });
+    if (!you && !sage) return;
+    turnsRef.current = [...turnsRef.current, ...(you ? [{ role: "you" as const, text: you }] : []), ...(sage ? [{ role: "sage" as const, text: sage }] : [])].slice(-40);
+    setTurns(turnsRef.current);
+  }, []);
+
   const setBoth = (s: LiveState) => {
     stateRef.current = s;
     setState(s);
@@ -185,6 +212,11 @@ export function useLiveVoice() {
 
   const stop = useCallback(() => {
     setBoth("off");
+    lineRef.current += 1;
+    runRef.current += 1;
+    busyRef.current = 0;
+    moveRef.current = null;
+    if (wakeRef.current) { document.removeEventListener("visibilitychange", wakeRef.current); wakeRef.current = null; }
     // A session that ended is not a muted microphone. Leaving this set made
     // the next session start showing "muted" while the mic was in fact live.
     setMicMuted(false);
@@ -209,28 +241,25 @@ export function useLiveVoice() {
     setError(null);
     setCaptions({ you: "", sage: "" });
     setTurns([]);
+    turnsRef.current = [];
+    linkRef.current = { model: 0, handle: null, quick: 0 };
+    whyRef.current = "";
     youBufRef.current = "";
     sageBufRef.current = "";
     setMicMuted(false);
     deafUntilRef.current = 0;
     setBoth("connecting");
+    const run = ++runRef.current, gone = () => run !== runRef.current;
 
     try {
       // 1. Mic first — inside the tap gesture, so permission and audio unlock.
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-      });
+      const listen = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const stream = await listen();
+      if (gone()) { stream.getTracks().forEach((t) => t.stop()); return true; }
       streamRef.current = stream;
 
-      // 2. Ephemeral token from the server.
-      const res = await fetch("/api/voice/live-token", { method: "POST" });
-      const json = await res.json();
-      if (!json.ok) throw new Error(json.error ?? "token failed");
-      const { token, model } = json.data as { token: string; model: string };
-
-      // 3. Realtime WebSocket straight to Gemini.
       const { GoogleGenAI, Modality } = await import("@google/genai");
-      const ai = new GoogleGenAI({ apiKey: token, httpOptions: { apiVersion: "v1alpha" } });
+      let models = 1;
 
       const outCtx = new AudioContext();
       outCtxRef.current = outCtx;
@@ -249,7 +278,43 @@ export function useLiveVoice() {
         }, remaining * 1000 + TAIL_MS);
       };
 
-      const session = await ai.live.connect({
+      /** 2. Open one line. Null once it is talking, or how it ended if it never did. */
+      const dial = async (link: Link): Promise<Ended | null> => {
+        const line = ++lineRef.current, mine = () => line === lineRef.current && stateRef.current !== "off";
+        linkRef.current = link;
+        busyRef.current = 0;
+        moveRef.current = null;
+
+        const res = await fetch("/api/voice/live-token", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ why: whyRef.current }), signal: AbortSignal.timeout(15_000) }).catch(() => null);
+        const json = await res?.json().catch(() => null);
+        if (json && !json.ok && res!.status < 502 && !turnsRef.current.length) throw new Error(json.error ?? "token failed");
+        if (!json?.ok) { whyRef.current = "no token"; return { ready: false, aged: 0, net: true }; }
+        const { token, models: names } = json.data as { token: string; models: string[] };
+        models = names.length;
+        const model = names[Math.min(link.model, names.length - 1)];
+        const ai = new GoogleGenAI({ apiKey: token, httpOptions: { apiVersion: "v1alpha" } });
+        // A line that could not be picked up where it was is told what was said.
+        const before = link.handle ? "" : turnsRef.current.slice(-12).map((t) => `${t.role === "you" ? "Him" : "You"}: ${t.text}`).join("\n");
+
+        let upAt = 0, over: (e: Ended) => void = () => {};
+        const failed = new Promise<Ended>((resolve) => { over = resolve; });
+        const ended = (why: string, net?: boolean, asked?: boolean) => {
+          if (!mine()) return;
+          whyRef.current = `${model}, ${upAt ? `up ${Math.round((Date.now() - upAt) / 1000)}s` : "never opened"}: ${why}`;
+          console.warn(`[live] ${whyRef.current}`);
+          const how: Ended = { ready: !!upAt, aged: asked ? STEADY_MS : upAt ? Date.now() - upAt : 0, ...(net ? { net } : {}) };
+          if (!upAt) { over(how); return; }
+          lineRef.current += 1;
+          sessionRef.current = null;
+          flush();
+          void hold(nextLink(linkRef.current, how, models)).then((ok) => {
+            if (ok || gone()) return;
+            stop();
+            lostRef.current?.();
+          });
+        };
+
+        const connecting = ai.live.connect({
         model,
         config: {
           responseModalities: [Modality.AUDIO],
@@ -257,17 +322,22 @@ export function useLiveVoice() {
           systemInstruction:
             SYSTEM_BASE +
             moodClause(useShellStore.getState().mood) +
-            ` Current datetime: ${new Date().toISOString()} (user timezone: ${TZ}). Use your tools whenever they apply, then confirm the outcome briefly.`,
+            ` Current datetime: ${new Date().toISOString()} (user timezone: ${TZ}). Use your tools whenever they apply, then confirm the outcome briefly.` +
+            (before ? `\nThe line dropped for a moment. Carry on without mentioning it. So far:\n${before}` : ""),
           outputAudioTranscription: {},
           inputAudioTranscription: {},
+          // Without these a conversation is cut off when its memory is full or
+          // its connection reaches its age limit.
+          contextWindowCompression: { slidingWindow: {} },
+          sessionResumption: link.handle ? { handle: link.handle } : {},
           // Plain-JSON declarations; the SDK's Type enum values are these strings.
-          tools: LIVE_TOOLS as never,
+          // The newer models answer before a tool is done unless told to wait.
+          tools: (model.startsWith("gemini-2.5") ? LIVE_TOOLS : LIVE_TOOLS.map((t) => ({ functionDeclarations: t.functionDeclarations.map((f) => ({ ...f, behavior: "BLOCKING" })) }))) as never,
         },
         callbacks: {
-          onopen: () => {
-            if (stateRef.current === "connecting") setBoth("listening");
-          },
           onmessage: (m: {
+            sessionResumptionUpdate?: { newHandle?: string; resumable?: boolean };
+            goAway?: { timeLeft?: string };
             toolCall?: { functionCalls?: { id?: string; name?: string; args?: Record<string, unknown> }[] };
             serverContent?: {
               interrupted?: boolean;
@@ -277,8 +347,18 @@ export function useLiveVoice() {
               modelTurn?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] };
             };
           }) => {
+            if (!mine()) return;
+            if (m.sessionResumptionUpdate?.resumable && m.sessionResumptionUpdate.newHandle) linkRef.current = { ...linkRef.current, handle: m.sessionResumptionUpdate.newHandle };
+            if (m.goAway) {
+              // Asked to leave. Between turns nobody hears it; the close itself is the backstop.
+              const session = sessionRef.current;
+              moveRef.current = () => { moveRef.current = null; ended("asked to move", false, true); try { session?.close(); } catch {} };
+              if (stateRef.current === "listening" && !youBufRef.current && !busyRef.current) moveRef.current();
+              return;
+            }
             // Function calls from the model → run server-side, stream result back.
             if (m.toolCall?.functionCalls?.length) {
+              busyRef.current += 1;
               (async () => {
                 const responses = await Promise.all(
                   m.toolCall!.functionCalls!.map(async (fc) => {
@@ -317,6 +397,7 @@ export function useLiveVoice() {
                       method: "POST",
                       headers: { "content-type": "application/json" },
                       body: JSON.stringify({ name: fc.name, args: fc.args ?? {} }),
+                      signal: AbortSignal.timeout(25_000),
                     })
                       .then((x) => x.json())
                       .catch(() => ({ ok: false, error: "network" }));
@@ -334,10 +415,11 @@ export function useLiveVoice() {
                     return { id: fc.id, name: fc.name ?? "", response: r as Record<string, unknown> };
                   }),
                 );
+                if (!mine()) return;
                 try {
                   sessionRef.current?.sendToolResponse({ functionResponses: responses });
                 } catch {}
-              })();
+              })().catch(() => {}).finally(() => { if (mine()) busyRef.current = Math.max(0, busyRef.current - 1); });
               return;
             }
             const sc = m.serverContent;
@@ -365,18 +447,8 @@ export function useLiveVoice() {
             }
             if (sc.turnComplete) {
               abandonTurnRef.current = false;
-              // Flush the completed exchange into the scrollable history.
-              const you = youBufRef.current.trim();
-              const sage = sageBufRef.current.trim();
-              setTurns((t) => {
-                const next = [...t];
-                if (you) next.push({ role: "you", text: you });
-                if (sage) next.push({ role: "sage", text: sage });
-                return next.slice(-40);
-              });
-              youBufRef.current = "";
-              sageBufRef.current = "";
-              setCaptions({ you: "", sage: "" });
+              flush();
+              if (moveRef.current && !busyRef.current) { moveRef.current(); return; }
             }
             for (const part of sc.modelTurn?.parts ?? []) {
               // You told her to stop; the rest of this turn is not wanted.
@@ -399,25 +471,48 @@ export function useLiveVoice() {
               markSpeaking();
             }
           },
-          onerror: () => {
-            setError("LIVE LINK DROPPED — tap to reconnect");
-            stop();
-          },
-          onclose: () => {
-            if (stateRef.current !== "off") stop();
-          },
+          // The close that follows says more than the error does.
+          onerror: () => {},
+          onclose: (e?: { code?: number; reason?: string }) => ended(`closed ${e?.code ?? "?"} ${e?.reason ?? ""}`.trim(), e?.code === 1006 || !navigator.onLine),
         },
-      });
-      sessionRef.current = session as unknown as LiveSessionLike;
+        });
+        const late = setTimeout(() => ended("no answer in 10s"), 10_000);
+        const session = await Promise.race([connecting, failed]);
+        clearTimeout(late);
+        // One that opens after it was given up on is put down again.
+        if (!mine() || "ready" in session) {
+          void connecting.then((x) => { try { x.close(); } catch {} }, () => {});
+          return "ready" in session ? session : { ready: false, aged: 0 };
+        }
+        upAt = Date.now();
+        sessionRef.current = session as unknown as LiveSessionLike;
+        setBoth("listening");
+        return null;
+      };
 
-      // 4. Stream the mic: capture at native rate, downsample to 16 kHz PCM.
+      /** Keep dialling until a line holds. False when there is nothing left to try. */
+      const hold = async (link: (Link & { wait?: number }) | null): Promise<boolean> => {
+        for (let next = link; next && !gone(); ) {
+          setBoth("connecting");
+          if (next.wait) await new Promise((r) => setTimeout(r, next!.wait));
+          if (gone()) return true;
+          const how = await dial(next).catch((e: unknown) => { if (turnsRef.current.length) return { ready: false, aged: 0 } as Ended; throw e; });
+          if (!how) return true;
+          if (gone()) return true;
+          next = nextLink(linkRef.current, how, models);
+        }
+        return gone();
+      };
+      if (!(await hold(linkRef.current))) throw new Error("no live model would open");
+      if (gone()) return true;
+
+      // 3. Stream the mic: capture at native rate, downsample to 16 kHz PCM.
       const micCtx = new AudioContext();
       micCtxRef.current = micCtx;
       micCtx.resume().catch(() => {});
-      const srcNode = micCtx.createMediaStreamSource(stream);
       const proc = micCtx.createScriptProcessor(4096, 1, 1);
       proc.onaudioprocess = (e) => {
-        if (!sessionRef.current || stateRef.current === "off") return;
+        if (!sessionRef.current || stateRef.current === "off" || busyRef.current) return;
         // Do not feed her own voice back to the server.
         if (Date.now() < deafUntilRef.current) return;
         const data = toPcm16Base64(e.inputBuffer.getChannelData(0), micCtx.sampleRate);
@@ -431,13 +526,32 @@ export function useLiveVoice() {
       // squeal, and the safe version costs one node.
       const sink = micCtx.createGain();
       sink.gain.value = 0;
-      srcNode.connect(proc);
       proc.connect(sink);
       sink.connect(micCtx.destination);
-      nodesRef.current = [srcNode, proc, sink];
+      const hear = (from: MediaStream) => {
+        const src = micCtx.createMediaStreamSource(from);
+        src.connect(proc);
+        nodesRef.current = [src, proc, sink];
+        // A call, another app or a pair of earbuds can take the microphone away.
+        from.getAudioTracks()[0]?.addEventListener("ended", async () => {
+          if (gone() || streamRef.current !== from) return;
+          const again = await listen().catch(() => null);
+          if (!again) { setError("The microphone was taken away. Close this and start again."); return; }
+          if (gone()) { again.getTracks().forEach((t) => t.stop()); return; }
+          src.disconnect();
+          streamRef.current = again;
+          setMicMuted(false);
+          hear(again);
+        });
+      };
+      hear(stream);
+      // Phones suspend sound when the screen goes off and do not start it again.
+      wakeRef.current = () => { if (document.visibilityState === "visible") { micCtx.resume().catch(() => {}); outCtx.resume().catch(() => {}); } };
+      document.addEventListener("visibilitychange", wakeRef.current);
 
       return true;
     } catch (err) {
+      if (gone()) return true;
       const msg = err instanceof Error ? err.message : "connection failed";
       setError(
         /not-?allowed|denied/i.test(msg)
@@ -447,7 +561,7 @@ export function useLiveVoice() {
       stop();
       return false;
     }
-  }, [stop]);
+  }, [stop, flush]);
 
   /**
    * Cut her off.

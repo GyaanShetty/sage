@@ -1,5 +1,5 @@
 import { encode } from "@msgpack/msgpack";
-import { proxyFetch } from "@/infrastructure/http/fetch";
+import { askForAudio, steady } from "./stream";
 
 /**
  * Fish Audio TTS (api.fish.audio).
@@ -110,7 +110,7 @@ export async function fishSpeak(text: string, opts: FishOpts = {}): Promise<Read
   for (const key of keys) {
     if ((keyCooldown.get(key) ?? 0) > now) { cooling += 1; continue; } // spent — try the next
     try {
-      const res = await proxyFetch(ENDPOINT, {
+      const res = await askForAudio(ENDPOINT, {
         method: "POST",
         headers: {
           authorization: `Bearer ${key}`,
@@ -122,11 +122,10 @@ export async function fishSpeak(text: string, opts: FishOpts = {}): Promise<Read
         // Synthesis on the free model is not always quick, and this used to be
         // four seconds — short enough that a healthy key with credit still
         // timed out, silently, and looked exactly like a dead one.
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
+      }, TIMEOUT_MS);
       if (res.ok && res.body) {
         lastError = null;
-        return res.body as ReadableStream<Uint8Array>;
+        return steady(res.body);
       }
 
       // The body carries fish's own explanation ("Invalid Token", "insufficient

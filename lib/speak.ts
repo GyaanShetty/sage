@@ -532,7 +532,8 @@ async function speakOne(
         } catch (e) {
           announce("VOICE STREAM FAILED", `${provider}: ${String(e).slice(0, 90)}`);
           try { if (ms.readyState === "open") ms.endOfStream(); } catch { /* noop */ }
-          opts?.onended?.();
+          // What arrived is still playing, and its own `ended` says when it is done.
+          if (!started) opts?.onended?.();
         }
       })();
 

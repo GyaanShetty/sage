@@ -197,7 +197,8 @@ export function VoiceOverlay() {
   }, [typed, sending, onUtterance]);
 
   const assistant = useVoiceAssistant({ onUtterance });
-  const live = useLiveVoice();
+  // The live line is gone for good: carry on listening the plain way.
+  const live = useLiveVoice(() => { setMode("classic"); void assistant.engage(); });
 
   const open = live.state !== "off" || assistant.state !== "off";
   useDockedFlag(open);
@@ -261,7 +262,7 @@ export function VoiceOverlay() {
   const statusText = liveActive && live.micMuted
     ? "Microphone muted — tap the mic to talk again"
     : thinking
-    ? "Opening secure link…"
+    ? live.turns.length ? "Picking the line back up…" : "Connecting…"
     : speaking
       ? `${APP_NAME} is speaking`
       : listening
@@ -398,7 +399,7 @@ export function VoiceOverlay() {
                 {error && (
                   <div className="rounded-xl border border-neutral-500/30 bg-neutral-500/5 px-3.5 py-2.5 text-[13px] text-neutral-300">
                     {error}
-                    <button onClick={engage} className="mt-1 block text-xs underline underline-offset-2 hover:text-neutral-200">
+                    <button onClick={() => { closeAll(); setTimeout(() => window.dispatchEvent(new CustomEvent("sage:engage-voice")), 80); }} className="mt-1 block text-xs underline underline-offset-2 hover:text-neutral-200">
                       Reconnect
                     </button>
                   </div>

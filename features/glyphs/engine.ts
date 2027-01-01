@@ -1,4 +1,5 @@
 import { MARK_PATH } from "./mark-shape";
+import { SIGNS, type Sign } from "./signs";
 import { CELL, FLY, FLYF, MARBLE, MARBLEF, QUAD, SHOW, source, type Drawn } from "./shaders";
 import { along, distances, keyOf, relief, type Area, type Picture } from "./shapes";
 
@@ -36,6 +37,8 @@ export class Glyphs {
   /** Where the pointer is, in CSS pixels, and how far along each way. */
   pointer = { x: -999, y: -999, u: 0.5, v: 0.45, on: false };
   jolt = 0;
+  /** How much sand is left up top, from 1 to 0. Below nought it runs by itself. */
+  level = -1;
   private gl: GL; private made = new Map<string, Promise<Ready>>(); private progs: Record<string, Prog> = {};
   private quad: WebGLBuffer; private air: WebGLBuffer; private atlas: WebGLTexture | null = null; private shape: WebGLTexture | null = null;
   private small!: Target; private cells!: Target; private head?: { p: Prog; z: WebGLTexture; i: WebGLTexture; vb: WebGLBuffer; ib: WebGLBuffer; n: number };
@@ -86,7 +89,7 @@ export class Glyphs {
     const W = n.x * 2, H = n.y * 3;
     this.rect = [Math.round(W * area.x), Math.round(H * (1 - area.y - area.h)), Math.max(1, Math.round(W * area.w)), Math.max(1, Math.round(H * area.h))];
     // A change of size in mid-air has nowhere to land.
-    if (this.next) this.land();
+    if (this.next) { this.land(); this.after(); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   private target(w: number, h: number, depth: boolean): Target {
@@ -145,8 +148,14 @@ export class Glyphs {
       const { c, x } = paper(300, 300); x.setTransform(2.7, 0, 0, 2.7, 15, 15); x.fill(new Path2D(MARK_PATH), "evenodd");
       return { key, id: p.id, prog: this.prog("mark"), ...this.solid(c, x, 1), own: true };
     }
+    if (p.id === "sign") {
+      const { c, x } = paper(300, 300); x.setTransform(11, 0, 0, 11, 18, 18); x.lineWidth = 2.5; x.lineCap = x.lineJoin = "round"; x.stroke(new Path2D(SIGNS[p.text as Sign] ?? ""));
+      return { key, id: p.id, prog: this.prog("word"), ...this.solid(c, x, 1), own: true };
+    }
     if (p.id === "word" || p.id === "time") {
-      const w = 600, h = 250, { c, x } = paper(w, h), text = (p.text || "SAGE").slice(0, 12); let size = 210;
+      const text = (p.text || "SAGE").slice(0, 16), h = 250, probe = paper(1, 1).x; probe.font = `700 210px ${this.fonts.sans}`;
+      // A short word is set on a narrower sheet, so it stands bigger.
+      const w = Math.round(Math.min(600, Math.max(360, probe.measureText(text).width * 1.06))), { c, x } = paper(w, h); let size = 210;
       const set = () => { x.font = `700 ${size}px ${this.fonts.sans}`; x.letterSpacing = `${-size * 0.03}px`; };
       set(); const m = x.measureText(text).width; if (m > w * 0.94) { size *= (w * 0.94) / m; set(); }
       x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(text, w / 2, h / 2 + size * 0.03);
@@ -189,7 +198,7 @@ export class Glyphs {
         if (m.on) p.f("L", (mu - mid) * 3, (mv - 0.35) * 2, 0.72); else p.f("L", -1.1 + 0.7 * Math.sin(t * 0.8 + 0.8), 0.4, 0.72);
         gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0); gl.disable(gl.DEPTH_TEST);
-      } else if (r.prog) { r.prog.use(r.t ? { A: r.t } : {}).f("R", w, h).f("M", mu, mv).f("Z", ...r.z(w / h)).f("T", t).f("Fr", Math.floor(t * 14)); this.full(); }
+      } else if (r.prog) { r.prog.use(r.t ? { A: r.t } : {}).f("R", w, h).f("M", mu, mv).f("Z", ...r.z(w / h)).f("T", t).f("Fr", Math.floor(t * 14)).f("Lv", this.level); this.full(); }
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, cells.f); gl.viewport(0, 0, n.x, n.y);
     const c = this.progs.cell.use({ L: small.t, G: this.shape }), H = cv.height / box.dpr;
@@ -249,6 +258,8 @@ export class Glyphs {
     // Yesterday's minute, and words that have gone, are not coming back.
     if (was && was.own && (was.id === "time" || was.id === "word" || was.id === "photo") && was.t && was.key !== this.now?.key) { this.gl.deleteTexture(was.t); this.made.delete(was.key); }
   }
+  /** What was asked for while another was in the air. However that one came down, this one is next. */
+  private after() { const w = this.want; this.want = null; if (w) void this.to(w.p, { secs: w.secs }); }
   /** Everything flies out past you, and that is the end of it. */
   burst(secs = 1.1) { if (this.lost || this.away) return; const r = this.now ?? this.next; if (!r) return; this.turn++; this.draw(r, this.at, false, false); const A = this.squares(); this.load(A, this.out(A)); this.near = [1, 12]; this.next = null; this.now = null; this.secs = secs; this.away = true; }
   /** A wave through the characters from a point, in CSS pixels. */
@@ -263,7 +274,7 @@ export class Glyphs {
     if (ring.s) { ring.r += dt * 620; ring.s *= Math.exp(-dt * 2.1); if (ring.s < 0.03) ring.s = 0; }
     if (this.next || this.away) {
       this.k += (dt / this.secs) * (this.want ? 2.6 : 1);
-      if (this.k >= 1) { if (this.away) { this.k = 1; this.draw(null, 0, false); this.show(); return; } this.land(); const w = this.want; this.want = null; if (w) void this.to(w.p, { secs: w.secs }); }
+      if (this.k >= 1) { if (this.away) { this.k = 1; this.draw(null, 0, false); this.show(); return; } this.land(); this.after(); }
       else { this.draw(null, 0, !this.away); this.fly(); return; }
     }
     this.at += dt; this.draw(this.now, this.at, true); this.show();

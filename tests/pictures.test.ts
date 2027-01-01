@@ -1,32 +1,68 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { away, looksLike, pictures, TASTE, tasteFrom, type Known } from "@/features/day/pictures";
+import { away, looksLike, nameFor, pictures, TASTE, tasteFrom, type Known } from "@/features/day/pictures";
 import { readFileSync } from "node:fs";
 import { MARK_PATH } from "@/features/glyphs/mark-shape";
 import type { Slot } from "@/core/life";
 import { along, distances, keyOf, relief } from "@/features/glyphs/shapes";
+import { SIGNS } from "@/features/glyphs/signs";
 
 const slot = (at: string, text: string, more: Partial<Slot> = {}): Slot => ({ at, hour: Number(at.slice(0, 2)) || 0, text, area: "work" as Slot["area"], past: false, ...more });
 const day = (k: Partial<Known> = {}): Known => ({ date: "Thursday 31 December", hm: "16:09", slots: [], late: 0, ...k });
 
+const look = (t: string, area?: Slot["area"]) => { const p = looksLike(t, area); return p && (p.text ? `${p.id} ${p.text}` : p.id); };
+
 test("a thing on the list is drawn as what it is", () => {
-  assert.equal(looksLike("Run at the lake"), "horse");
-  assert.equal(looksLike("Gym, legs"), "dumbbell");
-  assert.equal(looksLike("Lunch with Asha"), "cup");
-  assert.equal(looksLike("DBMS lab"), "eye");
-  assert.equal(looksLike("Train to Delhi"), null, "a train is not training");
-  assert.equal(looksLike("Pay the brunt of it"), null, "only whole words count");
+  assert.equal(look("Run at the lake"), "horse");
+  assert.equal(look("Gym, legs"), "dumbbell");
+  assert.equal(look("Lunch with Asha"), "sign food");
+  assert.equal(look("Coffee with Asha"), "cup");
+  assert.equal(look("Train to Delhi"), "sign train", "a train is not training");
+  assert.equal(look("Pay the brunt of it"), "sign money", "only whole words count");
+  assert.equal(look("Blood test"), "sign doctor", "not every test is an exam");
+  assert.equal(look("Submit the hostel form"), null, "a sentence is not a name");
+  assert.ok(Object.values(SIGNS).every((d) => /^M[\d\s.,a-zA-Z-]+$/.test(d)));
+});
+
+test("a class is shown by its name, however the calendar puts it", () => {
+  for (const t of ["GTA", "GTA class", "GTA lecture 4", "GTA (Room 204)", "Lecture: GTA", "GTA - Prof. Rao", "GTA with Prof Rao", "Graph Theory and Applications", "Tutorial - GTA | LH2"]) assert.equal(look(t, "learning"), "word GTA", t);
+  assert.equal(look("GTA"), "word GTA", "with nothing to say that it is a class");
+  assert.equal(look("DBMS lab"), "word DBMS");
+  assert.equal(look("Intro to DBMS"), "word DBMS");
+  assert.equal(look("Physics II", "learning"), "word Physics II");
+  assert.equal(look("Machine Learning", "learning"), "word ML");
+  assert.equal(look("Thermodynamics", "learning"), "word Thermodynamics", "one long word is left whole");
+  assert.equal(look("Financial Markets", "learning"), "word FM", "a class on markets is a class");
+  assert.equal(look("Yoga class", "learning"), "sign flower");
+  assert.equal(look("Study session"), "sign book"); assert.equal(look("Exam"), "sign pencil");
+  assert.equal(nameFor("गणित class"), "गणित");
 });
 
 test("the next thing leads when it is close, and the day does when it isn't", () => {
-  const soon = pictures(day({ slots: [slot("14:00", "Lunch", { past: true }), slot("18:30", "Evening run")] }));
+  const soon = pictures(day({ slots: [slot("14:00", "Lunch", { past: true, to: "15:00" }), slot("18:30", "Evening run")] }));
   assert.equal(soon[0].id, "horse");
   assert.equal(soon[0].say, "Evening run at 18:30, in 2 h 21 min.");
   assert.equal(soon[1].say, "Thursday 31 December. Two things today, one done.");
-  const later = pictures(day({ hm: "09:00", slots: [slot("18:30", "Dentist.")] }));
-  assert.deepEqual(later.slice(0, 2).map((p) => p.id), ["head", "time"]);
-  assert.equal(later[1].text, "18:30", "with no picture of its own, it is its time");
-  assert.equal(later[1].say, "Dentist at 18:30, in 9 h 30 min.");
+  const later = pictures(day({ hm: "09:00", slots: [slot("18:30", "Submit the hostel form."), slot("20:00", "GTA")] }));
+  assert.deepEqual(later.slice(0, 3).map((p) => p.text ?? p.id), ["head", "18:30", "GTA"], "with no picture of its own, it is its time");
+  assert.equal(later[1].say, "Submit the hostel form at 18:30, in 9 h 30 min.");
+});
+
+test("what is going on now stays up, and a timer goes before the diary", () => {
+  const slots = [slot("15:30", "GTA", { to: "16:30" }), slot("17:00", "Gym")];
+  const p = pictures(day({ slots }));
+  assert.deepEqual([p[0].text, p[0].now, p[0].say], ["GTA", true, "GTA until 16:30, 21 min left."]);
+  assert.equal(p.filter((x) => x.now).length, 1);
+  assert.ok(!pictures(day({ hm: "16:30", slots })).some((x) => x.now), "over on the minute it ends");
+  const f = pictures(day({ slots, focus: { left: 24, on: "DBMS" }, workout: "Push day", sets: 3 }));
+  assert.deepEqual(f.filter((x) => x.now).map((x) => x.id), ["hourglass"]);
+  assert.equal(f[0].say, "Focus on DBMS. 24 min left.");
+  const w = pictures(day({ slots, workout: "Push day", sets: 3 }));
+  assert.deepEqual([w[0].id, w[0].now, w[0].say], ["dumbbell", true, "Push day under way, 3 sets in."]);
+  const night = pictures(day({ hm: "23:50", slots: [slot("23:30", "Movie", { to: "01:30" })] }));
+  assert.deepEqual([night[0].text, night[0].say], ["film", "Movie until 01:30, 1 h 40 min left."]);
+  assert.ok(pictures(day({ slots: [slot("16:00", "Gym", { task: "a" })] }))[0].now, "a task with a time has begun");
+  assert.ok(!pictures(day({ slots: [slot("16:00", "Gym", { task: "a", done: true })] }))[0].now);
 });
 
 test("a task ticked off early is not what comes next", () => {

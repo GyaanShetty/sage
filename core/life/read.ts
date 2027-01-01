@@ -365,7 +365,7 @@ export async function readLife(now = new Date()): Promise<Life> {
 
   const at = now.getTime();
   const slots: Slot[] = [
-    ...events.map((e): Slot & { sort: string } => ({ at: clockFmt.format(new Date(e.start)), hour: Math.floor(minuteOf(e.start) / 60), text: e.text, area: e.area, past: Date.parse(e.start) + e.minutes * 60_000 < at, sort: e.start })),
+    ...events.map((e): Slot & { sort: string } => ({ at: clockFmt.format(new Date(e.start)), to: clockFmt.format(new Date(Date.parse(e.start) + e.minutes * 60_000)), hour: Math.floor(minuteOf(e.start) / 60), text: e.text, area: e.area, past: Date.parse(e.start) + e.minutes * 60_000 < at, sort: e.start })),
     // Due at midnight means due some time that day.
     ...tasks.filter((t) => t.due === today).map((t) => ({ task: t.id, done: t.done, at: minuteOf(t.at) ? clockFmt.format(new Date(t.at)) : "any time", hour: Math.floor(minuteOf(t.at) / 60), text: t.title, area: t.area, past: !t.done && minuteOf(t.at) > 0 && Date.parse(t.at) < at, sort: t.at })),
   ].sort((a, b) => a.sort.localeCompare(b.sort)).map(({ sort: _, ...s }) => s);

@@ -10,8 +10,9 @@ import { setAs } from "@/core/picture";
 import { arrive } from "@/features/glyphs/arrive";
 import { become, forget, loadAsked, stopBecoming, useAsked } from "@/features/glyphs/become";
 import { keptPhoto, photoFrom } from "@/features/glyphs/photo";
-import { keyOf, NAMED, type Area } from "@/features/glyphs/shapes";
+import { keyOf, NAMED, sameAs, type Area } from "@/features/glyphs/shapes";
 import { useGlyphs } from "@/features/glyphs/use-glyphs";
+import { useFocus } from "@/features/focus/use-focus";
 import { TZ } from "@/lib/config";
 import { isCalm } from "@/lib/ease";
 import { useFeed } from "@/lib/feed";
@@ -29,11 +30,12 @@ const FROM: Partial<Record<Said["id"], string>> = { head: "Marble head. Art Inst
  * The top of Home: a picture set in type, of whatever today is about.
  *
  * A run is a horse, lunch is a cup, rain is rain. The line under the greeting
- * says why that one is up. Every few seconds the characters leave it and land
+ * says why that one is up. A class, a workout or a focus timer stays up for as
+ * long as it goes on. The rest of the time, every few seconds the characters leave it and land
  * as the next. Press the picture to hurry it, hold it to keep it, or say what
  * it should be and it becomes that.
  */
-export function Hero({ life, failed, now, sets, children }: { life: Life | null; failed: boolean; now: Date | null; sets: number; children: ReactNode }) {
+export function Hero({ life, failed, now, sets, workout, children }: { life: Life | null; failed: boolean; now: Date | null; sets: number; workout: string | null; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null), all = useRef<HTMLElement>(null);
   const [taste, setTaste] = useState<Taste>(TASTE), [photo, setPhoto] = useState(""), [open, setOpen] = useState(false), [err, setErr] = useState("");
   const [up, setUp] = useState<Said | null>(null), [here, setHere] = useState(false), [ready, setReady] = useState(false);
@@ -52,7 +54,9 @@ export function Hero({ life, failed, now, sets, children }: { life: Life | null;
   const { ok, g, show } = useGlyphs(box, { area: where, cell: its && !busy ? Math.max(4, taste.cell * 0.68) : taste.cell, onReady: () => setReady(true) });
 
   const hm = now ? clock.format(now) : "";
-  const list = useMemo(() => (now ? pictures({ date: date.format(now), hm, slots: life?.slots ?? null, late: life?.late ?? 0, failed, sky, floor, sets }) : []), [now, hm, life, failed, sky, floor, sets]);
+  // The minutes left are for the words. The sand is moved a grain at a time below.
+  const run = useFocus((s) => s.run), [left, setLeft] = useState(0);
+  const list = useMemo(() => (now ? pictures({ date: date.format(now), hm, slots: life?.slots ?? null, late: life?.late ?? 0, failed, sky, floor, sets, workout, focus: run ? { left, on: run.name } : null }) : []), [now, hm, life, failed, sky, floor, sets, workout, run, left]);
   const make = useCallback(async (what: string, other?: "drawn" | "photo") => { setErr(""); const got = await become(what, { other }); if (got) { setAsk(""); sound.success(); change({ pick: `asked:${got.id}` }); } else if (useAsked.getState().error) sound.error(); }, []);
   // Asked for from another page, it arrives in the address.
   useEffect(() => { loadAsked(); const u = new URL(location.href), what = u.searchParams.get("become"); if (what) { u.searchParams.delete("become"); history.replaceState(history.state, "", u); void make(what); } const on = (e: Event) => void make(String((e as CustomEvent).detail ?? "")); window.addEventListener("sage:become", on); return () => window.removeEventListener("sage:become", on); }, [make]);
@@ -71,7 +75,9 @@ export function Hero({ life, failed, now, sets, children }: { life: Life | null;
 
   const s = useRef({ list, up, begun: false }); s.current.list = list; s.current.up = up;
   const turn = useCallback((p: Said, secs?: number) => { setUp(p); void show(p, secs); }, [show]);
-  const next = useCallback(() => { const { list: l, up: u } = s.current; if (!l.length) return; const at = l.findIndex((x) => x.id === u?.id), n = l[(at + 1) % l.length]; if (n && n.id !== u?.id) turn(n); }, [turn]);
+  const next = useCallback(() => { const { list: l, up: u } = s.current; if (!l.length) return; const at = l.findIndex((x) => sameAs(x, u)), n = l[(at + 1) % l.length]; if (n && !sameAs(n, u)) turn(n); }, [turn]);
+  /** By itself it only goes between the things going on now, when there are any. */
+  const drift = useCallback(() => { const { list: l, up: u } = s.current, on = l.filter((x) => x.now), at = on.findIndex((x) => sameAs(x, u)); if (!on.length) next(); else if (at < 0 || on.length > 1) turn(on[(at + 1) % on.length]); }, [next, turn]);
 
   // The first one waits for the day to be read, but not for long: coming in, the mark stands there meanwhile.
   const known = !!life || failed, came = useRef<number | null>(null);
@@ -83,19 +89,28 @@ export function Hero({ life, failed, now, sets, children }: { life: Life | null;
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it can draw and there is something to
   }, [ready, known, !!list.length]);
+  const lead = useRef("");
   // Whatever is up is kept true: the minute turns over, a run is ticked off.
   useEffect(() => {
     if (!s.current.begun || !list.length) return;
-    const u = s.current.up, same = picked ?? list.find((x) => x.id === u?.id) ?? list[0];
-    if (!u || keyOf(same) !== keyOf(u)) turn(same, same.id === u?.id ? 1.1 : 2); else if (same.say !== u.say) setUp(same);
-  }, [picked, list, turn]);
+    // Something has just begun, so it is shown at once.
+    const on = list.find((x) => x.now), began = on ? keyOf(on) : "", fresh = !!began && began !== lead.current && !taste.hold; lead.current = began;
+    const u = s.current.up, same = picked ?? (fresh ? on! : list.find((x) => sameAs(x, u)) ?? list[0]);
+    if (!u || keyOf(same) !== keyOf(u)) turn(same, sameAs(same, u) ? 1.1 : 2); else if (same.say !== u.say) setUp(same);
+  }, [picked, list, turn, taste.hold]);
   useEffect(() => {
     if (!ready || picked || taste.hold || open) return;
-    const t = setInterval(() => { if (!document.hidden && !isCalm() && !all.current?.querySelector("input:focus")) next(); }, STAY);
+    const t = setInterval(() => { if (!document.hidden && !isCalm() && !all.current?.querySelector("input:focus")) drift(); }, STAY);
     return () => clearInterval(t);
-  }, [ready, picked, taste.hold, open, next, up?.id]);
+  }, [ready, picked, taste.hold, open, drift, up]);
   // The one after this is built while this one is up.
-  useEffect(() => { if (!up || picked) return; const at = list.findIndex((x) => x.id === up.id), n = list[(at + 1) % list.length], t = setTimeout(() => { if (n) g.current?.ahead(n); }, 2600); return () => clearTimeout(t); }, [up, list, picked, g]);
+  useEffect(() => { if (!up || picked) return; const at = list.findIndex((x) => sameAs(x, up)), n = list[(at + 1) % list.length], t = setTimeout(() => { if (n) g.current?.ahead(n); }, 2600); return () => clearTimeout(t); }, [up, list, picked, g]);
+
+  useEffect(() => {
+    const flow = () => { const ms = run ? Math.max(0, run.ends - Date.now()) : 0; setLeft(Math.floor(ms / 60_000)); if (g.current) g.current.level = run ? Math.min(1, ms / (run.mins * 60_000)) : -1; };
+    flow(); if (!run) return;
+    const t = setInterval(flow, 1000); return () => clearInterval(t);
+  }, [run, ready, g]);
 
   const press = () => { if (picked) return; sound.tick(); next(); };
   const pick = (p: Pick | null) => { setErr(""); sound.tick(); change({ pick: p }); if (!p) s.current.up = null; };

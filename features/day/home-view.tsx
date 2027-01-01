@@ -18,6 +18,7 @@ import { notifyDataChanged } from "@/lib/live";
 import { sound } from "@/lib/sound";
 import { FitnessCard } from "./fitness-card";
 import { Hero } from "./hero";
+import { useLive } from "@/features/fitness/use-routines";
 import { useGym } from "@/features/health/use-gym";
 import { useHabits } from "@/features/habits/use-habits";
 import { Planner } from "./planner";
@@ -121,10 +122,10 @@ export function HomeView() {
   const feed = useFeed<Life>("/api/life", { everyMs: 2 * 60_000 }), life = feed.data, now = useNow();
   // Held here because the box and the cards change the same rows. Two copies
   // would each save over what the other had just added.
-  const gym = useGym(), habits = useHabits();
+  const gym = useGym(), habits = useHabits(), { live } = useLive(gym);
   return (
     <div className="k-page hd">
-      <Hero life={life} failed={feed.failed} now={now} sets={gym.log.length}><Planner gym={gym} habits={habits.list} /></Hero>
+      <Hero life={life} failed={feed.failed} now={now} sets={gym.log.length} workout={live && live.day === gym.today ? live.name : null}><Planner gym={gym} habits={habits.list} /></Hero>
       <div className="hd-row two"><Today life={life} failed={feed.failed} now={now} /><FitnessCard gym={gym} /></div>
       <BrainHome />
       <div className="hd-row news"><Papers /><Market /></div>

@@ -22,13 +22,13 @@ out vec2 u;
 void main() { u = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
 
 /** Which number each shape goes by in there. The head has a program of its own. */
-export const SHAPES = { mark: 0, horse: 1, dumbbell: 2, market: 3, cup: 4, rain: 5, eye: 6, photo: 7, word: 8 } as const;
+export const SHAPES = { mark: 0, horse: 1, dumbbell: 2, market: 3, cup: 4, rain: 5, eye: 6, photo: 7, word: 8, hourglass: 9 } as const;
 export type Drawn = keyof typeof SHAPES;
 
 const SOURCE = `in vec2 u;
 out vec4 o;
 uniform vec2 R,M,Z;
-uniform float T,Fr;
+uniform float T,Fr,Lv;
 uniform sampler2D A;
 mat2 ro(float a){float c=cos(a),s=sin(a);
 return mat2(c,-s,s,c);}
@@ -59,7 +59,7 @@ return d;}
 float t=texture(A,clamp(e*.5+.5,0.,1.)).r;
 vec2 ou=max(abs(e)-1.,0.)*Z;
 float d2=-t+length(ou);
-vec2 w=vec2(d2,abs(p.z)-.13);
+vec2 w=vec2(d2,abs(p.z)-(S==8?.10:.13));
 return (min(max(w.x,w.y),0.)+length(max(w,0.)))*.8-.012;}
 void main(){vec2 p=(u-.5)*2.*vec2(R.x/R.y,1.);
 float fit=min(1.,R.x/R.y*.86);p/=fit;
@@ -86,11 +86,24 @@ float v=mix(sc,iris,ir);v*=smoothstep(.13,.155,r);v+=smoothstep(.075,.05,length(
   float lid=abs(q.y-up);l=max(l,smoothstep(.05,.01,lid)*step(abs(q.x),w)*.9);l=max(l,smoothstep(.03,.0,abs(q.y-dn))*step(abs(q.x),w)*.5);
 float cr=.86*(1.-pow(abs(q.x/1.25),2.));l=max(l,smoothstep(.05,.0,abs(q.y-cr))*.55*step(abs(q.x),1.1));
 float ls=fract(q.x*7.+q.y*q.x*2.);l=max(l,step(0.,q.y-up)*step(q.y-up,.16)*smoothstep(.16,.0,abs(ls-.5))*step(abs(q.x),1.05)*.75*(1.-bl));}
+ else if(S==9){vec2 q=p*1.2;
+float f=Lv<0.?1.-fract(T/24.):Lv,s=sqrt(clamp(f,0.,1.)),y=q.y,a=abs(y),H=.78,t=a/H;
+float r=.05+.47*smoothstep(0.,.66,t)*(1.-.10*smoothstep(.8,1.,t)),nx=q.x/r,z=sqrt(max(0.,1.-nx*nx)),in1=step(abs(nx),1.)*step(a,H);
+float top=H*.94*s,bot=-H*.94*s;
+float heap=step(y,0.)*step(y,bot+.13*(1.-s)*(1.-abs(nx)*1.6));
+float left=step(0.,y)*step(y,top-.09*s*z*z);
+float sand=(heap+left)*in1*step(.002,y>0.?f:1.-f);
+l=in1*(.085+.05*z)+in1*.34*smoothstep(.10,.0,abs(nx+.58-m.x*.5))*smoothstep(.16,.5,t);
+l=mix(l,.44+.42*z+.26*(hs(floor(q*46.)+floor(T*3.)*.07)-.5),sand);
+if(f>0.)l=max(l,step(abs(q.x),.022)*step(y,.06)*step(bot,y)*(.62+.38*step(.45,fract(y*9.+T*3.2))));
+l=max(l,smoothstep(.045,.0,abs(abs(q.x)-r))*step(a,H)*.8);
+float cap=step(H,a)*step(a,.94)*step(abs(q.x),.66);l=max(l,cap*(.50+.45*sqrt(max(0.,1.-pow(q.x/.66,2.)))-.25*step(a,H+.035)));
+l=max(l,step(abs(abs(q.x)-.605),.026)*step(a,H)*.46);}
  else if(S==7){vec2 q=p*fit;
 vec2 e=q/Z*.5+.5;
 if(e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.){l=dot(texture(A,e).rgb,vec3(.3,.59,.11));l*=.86+.3*smoothstep(-.2,1.,sin(q.x*1.7+q.y*.8-T*.55+m.x*3.));l*=smoothstep(0.,.05,e.x)*smoothstep(1.,.95,e.x)*smoothstep(0.,.05,e.y)*smoothstep(1.,.95,e.y);}}
  else{vec3 ro3=vec3(0,0,4.2),rd=normalize(vec3(p*.98,-4.));
-float ya=S==0||S==8?sin(T*.7)*.62+m.x*.9:S==3?-.5+.22*sin(T*.4)+m.x*.8:S==4?.35+.3*sin(T*.5)+m.x*1.2:S==5?.25*sin(T*.4)+m.x*.6:-.45+m.x;
+float ya=S==0?sin(T*.7)*.62+m.x*.9:S==8?sin(T*.7)*.30+m.x*.7:S==3?-.5+.22*sin(T*.4)+m.x*.8:S==4?.35+.3*sin(T*.5)+m.x*1.2:S==5?.25*sin(T*.4)+m.x*.6:-.45+m.x;
 float pi=S==4?.50:S==3?.16:S==2?.12:.0;pi-=m.y*.5;
 float t=2.6;
 bool h=false;
@@ -107,7 +120,7 @@ float d=max(dot(n,L),0.);l=.10+.72*d+.6*pow(max(dot(n,normalize(L+V)),0.),30.)+.
    if(S==3){float id=floor(q.x/.235+.5);l*=hs(vec2(id,8.))>.36?1.:.42;}if(S==4&&q.y>-.0&&length(q.xz)<.37&&n.y>.8)l=.16+.1*ns(q.xz*9.+T);
 if(S==5)l=.18+l*.8;
 if(S==0||S==8){float w=q.x*1.1+q.y*.9;
-float b=sin(w*4.2-T*1.1+ya*5.);l=mix(l,.16+.84*smoothstep(-.35,.75,b),.72*smoothstep(.6,.95,n.z));}if(S==2)l=l*.9+.25*smoothstep(.2,.9,sin(q.y*9.+q.z*6.+1.))*step(.8,abs(n.x));}
+float b=sin(w*4.2-T*1.1+ya*5.);l=mix(l,mix(S==8?.52:.16,1.,smoothstep(-.35,.75,b)),.72*smoothstep(.6,.95,n.z));}if(S==2)l=l*.9+.25*smoothstep(.2,.9,sin(q.y*9.+q.z*6.+1.))*step(.8,abs(n.x));}
   if(S==4){vec2 s=p-vec2(0.,.42);
 float y=s.y;
 float x=s.x+.10*sin(y*5.-T*1.6)+.05*sin(y*11.-T*2.3);

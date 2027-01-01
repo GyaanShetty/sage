@@ -204,7 +204,7 @@ export interface Fact { label: string; value: string; bad?: boolean }
 export interface Area { id: AreaId; value: string; say: string; bad?: boolean; goal: Goal | null; next: Next[]; facts: Fact[]; opens: { label: string; href: string }[] }
 export interface Goal { text: string; by?: string; done: number }
 /** `task` is set when it can be ticked off where it stands. */
-export interface Slot { at: string; hour: number; text: string; area: AreaId; past: boolean; task?: string; done?: boolean }
+export interface Slot { at: string; hour: number; text: string; area: AreaId; past: boolean; /** When it ends, for what has an end. */ to?: string; task?: string; done?: boolean }
 export interface Life {
   today: string; hour: number;
   span: string[];

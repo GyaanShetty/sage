@@ -1,8 +1,12 @@
 import type { Drawn } from "./shaders";
+import type { Sign } from "./signs";
 
 export type Shape = "head" | Exclude<Drawn, "word"> | "time";
-/** What to draw. `text` is the word or the time; `photo` is the address of a picture. */
-export interface Picture { id: Shape | "word"; text?: string; photo?: string }
+/** What to draw. `text` is the word, the time or the name of a sign; `photo` is the address of a picture. */
+export interface Picture { id: Shape | "word" | "sign"; text?: string; photo?: string }
+export const sign = (s: Sign): Picture => ({ id: "sign", text: s });
+/** The same one, if perhaps a minute later. */
+export const sameAs = (a?: Picture | null, b?: Picture | null) => !!a && !!b && a.id === b.id && (a.id === "time" || (a.text === b.text && a.photo === b.photo));
 /** Where the picture goes, as parts of the canvas from its top left. */
 export interface Area { x: number; y: number; w: number; h: number }
 export const keyOf = (p: Picture) => `${p.id}${p.text ?? ""}${p.photo ? p.photo.length + p.photo.slice(p.photo.length >> 1).slice(0, 24) : ""}`;
@@ -10,7 +14,7 @@ export const keyOf = (p: Picture) => `${p.id}${p.text ?? ""}${p.photo ? p.photo.
 /** The ones that can be asked for by name. */
 export const NAMED: { id: Shape; name: string }[] = [
   { id: "head", name: "Head" }, { id: "horse", name: "Horse" }, { id: "mark", name: "Mark" }, { id: "dumbbell", name: "Dumbbell" },
-  { id: "market", name: "Candles" }, { id: "cup", name: "Cup" }, { id: "eye", name: "Eye" }, { id: "rain", name: "Rain" }, { id: "time", name: "Time" },
+  { id: "market", name: "Candles" }, { id: "cup", name: "Cup" }, { id: "eye", name: "Eye" }, { id: "rain", name: "Rain" }, { id: "hourglass", name: "Hourglass" }, { id: "time", name: "Time" },
 ];
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));

@@ -43,26 +43,29 @@ export type ModelTier = "fast" | "smart";
  * retired id has no fallback at all — the whole mechanism depends on there
  * being somewhere left to go. Retired ids are removed here rather than left in
  * place, since each one also wastes a round trip before the list moves on.
+ *
+ * 2.5-flash then did the same thing from the same place: the live ids were
+ * slow, the list ran on to the dead one, and its 404 was the answer. So a dead
+ * id no longer ends a call either. It is dropped, and the ones that were only
+ * busy are asked again while there is time.
  */
 const MODEL_IDS: Record<ModelTier, string[]> = {
   smart: [
     ...(process.env.GOOGLE_MODEL_SMART ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     "gemini-flash-latest",
-    // Named by Google's own retirement notice for 2.0-flash. Behind the alias
-    // deliberately: if `-latest` already points here, this is never reached,
-    // and if Google moves on again the alias keeps working without a deploy.
+    // Named ids sit behind the alias deliberately: if Google moves on again,
+    // the alias keeps working without a deploy.
+    "gemini-3.8-flash",
     "gemini-3.6-flash",
-    "gemini-2.5-flash",
+    // Last, and a lighter model on purpose: when the big ones are all busy, a
+    // plainer answer beats none. Google names it as what 2.5-flash became.
+    "gemini-3.5-flash-lite",
   ],
   fast: [
     ...(process.env.GOOGLE_MODEL_FAST ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     "gemini-flash-lite-latest",
-    // Inferred sibling of gemini-3.6-flash — Google names the lite tier this
-    // way, but unlike the id above it was not confirmed by a retirement
-    // notice. Safe to list regardless: an id that does not exist fails as a
-    // model error and the list simply advances past it.
-    "gemini-3.6-flash-lite",
-    "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
   ],
 };
 
@@ -71,6 +74,16 @@ const MODEL_IDS: Record<ModelTier, string[]> = {
  * discovering it again on every call.
  */
 const chosen = new Map<ModelTier, string>();
+
+/** Ids Google has said are gone. Not asked again by this instance. */
+const gone = new Set<string>();
+
+/**
+ * Ids that went quiet or said they were busy, and until when to ask them last.
+ * Without this every question in a slow spell waited out the same silence.
+ */
+const slow = new Map<string, number>();
+const SLOW_MS = 3 * 60_000;
 
 /** A retired or misspelt model id — the fix is another id, not another key. */
 export function isModelError(err: unknown): boolean {
@@ -252,9 +265,13 @@ function build(key: string, tier: ModelTier, modelId: string): LanguageModel {
 
 /** The ids to try for a tier, best-known-good first. */
 function idsFor(tier: ModelTier): string[] {
-  const all = MODEL_IDS[tier];
+  const live = MODEL_IDS[tier].filter((id) => !gone.has(id));
+  // Every id refused: ask them all again rather than have nothing to ask.
+  const all = live.length ? live : MODEL_IDS[tier];
   const known = chosen.get(tier);
-  return known ? [known, ...all.filter((id) => id !== known)] : all;
+  const first = known && all.includes(known) ? [known, ...all.filter((id) => id !== known)] : all;
+  const now = Date.now(), late = (id: string) => (slow.get(id) ?? 0) > now;
+  return [...first.filter((id) => !late(id)), ...first.filter(late)];
 }
 
 /**
@@ -330,14 +347,19 @@ function observed(first: string | null, tier: ModelTier, box: Timebox): Language
             );
             strikes.delete(key);                              // a clean call clears the record
             if (!movedForOverload) chosen.set(tier, ids[idIndex]); // remember what actually works
+            slow.delete(ids[idIndex]);
             noteCall(tier, true);
             return out;
           } catch (err) {
             // He closed the page. That is not the model failing, and nobody is
             // waiting for another try.
             if (options.abortSignal?.aborted) throw err;
-            lastErr = err;
+            // What went wrong with a working model says more than a dead id's 404.
+            if (!lastErr || !isModelError(err)) lastErr = err;
             noteCall(tier, false);
+            const failed = ids[idIndex];
+            if (!isQuotaError(err)) console.warn(`[llm] ${failed}: ${(err instanceof Error ? err.message : String(err)).slice(0, 160)}`);
+            if (isTimeout(err) || isOverloadedError(err)) slow.set(failed, Date.now() + SLOW_MS);
 
             // Gone quiet, which is an overload that does not say so. Straight to
             // the next model id: waiting first would spend what time is left.
@@ -353,8 +375,11 @@ function observed(first: string | null, tier: ModelTier, box: Timebox): Language
             // A retired model id fails on every key, so rotating keys would
             // just burn the ring. Move to the next id instead.
             if (isModelError(err)) {
-              idIndex += 1;
-              if (idIndex >= ids.length) throw err;
+              gone.add(failed);
+              ids.splice(idIndex, 1);
+              if (!ids.length) throw lastErr;
+              // Off the end: back to the top, where the ones that were only busy are.
+              idIndex %= ids.length;
               impl = build(key, tier, ids[idIndex]) as unknown as Record<string, unknown>;
               continue;
             }

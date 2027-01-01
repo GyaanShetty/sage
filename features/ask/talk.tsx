@@ -148,7 +148,7 @@ export function Talk({ chat, blank, quote = "", onQuote, draft = "", autoFocus, 
           {messages.map((m) => (
             <section key={m.id} className={m.role === "user" ? "ak-q" : "ak-a"} aria-label={m.role === "user" ? "You" : APP_NAME}>
               {m.role === "user" ? <Asked m={m} /> : <Answer m={m} live={busy && m === last} seen={seen} onSay={(id, yes) => void addToolApprovalResponse({ id, approved: yes })} />}
-              {m.role === "assistant" && m === last && !busy && !waiting && <Tools m={m} again={() => { stuck.current = true; void regenerate({ messageId: m.id }); }} />}
+              {m.role === "assistant" && m === last && !busy && !waiting && !error && <Tools m={m} again={() => { stuck.current = true; void regenerate({ messageId: m.id }); }} />}
             </section>
           ))}
           {busy && <TypingIndicator phase={status === "streaming" ? "streaming" : "submitted"} />}

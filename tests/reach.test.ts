@@ -249,3 +249,24 @@ test("every internal link goes to a page that exists", () => {
   for (const d of ["app", "core", "features", "components", "lib"]) walk(path.join(process.cwd(), d));
   assert.deepEqual(lost, []);
 });
+
+const body = (code: number, message: string, status: string) => new Response(JSON.stringify({ error: { code, message, status } }), { status: code, headers: { "content-type": "application/json" } });
+
+test("a retired model at the end of the list does not end the call", async () => {
+  // The first is busy once, everything after it is gone, and the first is back by then.
+  let lead = "", turns = 0;
+  await withGoogle(
+    async (id) => {
+      lead ||= id;
+      if (id !== lead) return body(404, `This model models/${id} is no longer available to new users.`, "NOT_FOUND");
+      turns += 1;
+      return turns === 1 ? body(503, "This model is currently experiencing high demand", "UNAVAILABLE") : reply("back");
+    },
+    async (asked) => {
+      const { text } = await generateText({ model: getModel("fast", { attemptMs: 2_000, totalMs: 9_000 })!, prompt: "hi" });
+      assert.equal(text, "back");
+      assert.ok(asked.length >= 3);
+      assert.equal(asked[asked.length - 1], lead);
+    },
+  );
+});

@@ -2289,7 +2289,7 @@ test("no tier ends on a model id known to be retired", async () => {
    * gemini-2.0-flash was the LAST id in the list, so advancing ran off the
    * end. The mechanism only works if there is somewhere left to go.
    */
-  const RETIRED = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"];
+  const RETIRED = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
   for (const dead of RETIRED) {
     assert.ok(
       !new RegExp(`"${dead}"`).test(src),

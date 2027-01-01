@@ -2,6 +2,7 @@ import { db, DEFAULT_USER_ID, ensureDefaultUser } from "@/infrastructure/db/supa
 import type { BoardDoc } from "@/core/board/types";
 import { journalDay } from "@/lib/config";
 import { boardEntry, cleanFolder, cleanTitle, freeTitle, joinFirst, key, noteEntry, relink, type Entry, type Shelf } from "./index";
+import { mergeDocs, stamp } from "@/core/offline/merge";
 import { docToMd, mdToDoc, type Doc } from "./md";
 
 const SHELF = "brain.shelf", BOARD = "board.doc", MOST = 1000;
@@ -35,9 +36,10 @@ export async function shelve(item: string, by: { folder?: string; pinned?: boole
   if (error) throw new Error(error.message);
 }
 
-export async function addNote(title: string, content: Doc, folder = ""): Promise<NoteRow> {
+/** With an `id` the device made, sending it twice makes one note. */
+export async function addNote(title: string, content: Doc, folder = "", id: string = crypto.randomUUID()): Promise<NoteRow> {
   await ensureDefaultUser();
-  const row = { id: crypto.randomUUID(), userId: DEFAULT_USER_ID, kind: "doc", title: cleanTitle(title) || "Untitled", content, updatedAt: new Date().toISOString() };
+  const row = { id, userId: DEFAULT_USER_ID, kind: "doc", title: cleanTitle(title) || "Untitled", content, updatedAt: new Date().toISOString() };
   const { error } = await db.from("Note").insert(row);
   if (error) throw new Error(error.message);
   if (cleanFolder(folder)) await shelve(row.id, { folder });
@@ -49,21 +51,52 @@ export async function freeName(want: string): Promise<string> {
   return freeTitle((data ?? []) as { title: string }[], cleanTitle(want) || "Untitled");
 }
 
+export async function noteBy(id: string): Promise<NoteRow | null> {
+  const { data, error } = await db.from("Note").select("id, kind, title, content, updatedAt, journalDate").eq("id", id).eq("userId", DEFAULT_USER_ID).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as NoteRow | null;
+}
+
+/**
+ * A note as one device now has it.
+ *
+ * `from` is the stamp of what that device started with. If the note is still
+ * that, this is the whole of it. If something else has changed it meanwhile,
+ * the two are put together, which needs what it started with in full: without
+ * it the answer is "base", and it is sent again with that.
+ */
+export async function saveNote(id: string, mine: Doc, from?: string, base?: Doc | null): Promise<"gone" | "base" | { content: Doc; joined: boolean }> {
+  for (let go = 0; go < 4; go++) {
+    const n = await noteBy(id);
+    if (!n) return "gone";
+    const now = stamp(n.content), same = now === stamp(mine);
+    if (same) return { content: mine, joined: false };
+    const clean = now === (from ?? (base !== undefined ? stamp(base) : now));
+    if (!clean && base === undefined) return "base";
+    const content = clean ? mine : mergeDocs(base, mine, n.content);
+    const { data, error } = await db.from("Note").update({ content, updatedAt: new Date().toISOString() }).eq("id", id).eq("userId", DEFAULT_USER_ID).eq("updatedAt", n.updatedAt).select("id");
+    if (error) throw new Error(error.message);
+    // Nothing matched: somebody saved between the reading and the writing.
+    if (data?.length) return { content, joined: !clean };
+  }
+  throw new Error("Something else kept changing that note. Try again.");
+}
+
 /** Today's own note, made the first time it is asked for. */
-export async function todayNote(): Promise<NoteRow> {
+export async function todayNote(today = journalDay(), id: string = crypto.randomUUID()): Promise<NoteRow> {
   await ensureDefaultUser();
-  const today = journalDay(), read = () => db.from("Note").select("id, kind, title, content, updatedAt, journalDate").eq("userId", DEFAULT_USER_ID).eq("kind", "journal").eq("journalDate", today.toISOString()).order("createdAt").limit(1).maybeSingle();
+  const read = () => db.from("Note").select("id, kind, title, content, updatedAt, journalDate").eq("userId", DEFAULT_USER_ID).eq("kind", "journal").eq("journalDate", today.toISOString()).order("createdAt").limit(1).maybeSingle();
   const { data, error } = await read();
   if (error) throw new Error(error.message);
   if (data) return data as NoteRow;
-  const row = { id: crypto.randomUUID(), userId: DEFAULT_USER_ID, kind: "journal", title: today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }), content: { type: "doc", content: [] } as Doc, journalDate: today.toISOString(), updatedAt: new Date().toISOString() };
+  const row = { id, userId: DEFAULT_USER_ID, kind: "journal", title: today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }), content: { type: "doc", content: [] } as Doc, journalDate: today.toISOString(), updatedAt: new Date().toISOString() };
   const made = await db.from("Note").insert(row);
   if (made.error) throw new Error(made.error.message);
   return row;
 }
 /** Put at the end of today. With `once`, not if today already says exactly that. */
-export async function addToToday(md: string, once = false): Promise<NoteRow> {
-  const n = await todayNote();
+export async function addToToday(md: string, once = false, today = journalDay(), id?: string): Promise<NoteRow> {
+  const n = await todayNote(today, id);
   if (once && docToMd(n.content).includes(docToMd(mdToDoc(md)).trim())) return n;
   const had = n.content?.content ?? [], content: Doc = { type: "doc", content: [...had.filter((b, i) => i < had.length - 1 || b.type !== "paragraph" || b.content?.length), ...mdToDoc(md).content!] }, updatedAt = new Date().toISOString();
   const { error } = await db.from("Note").update({ content, updatedAt }).eq("id", n.id).eq("userId", DEFAULT_USER_ID);

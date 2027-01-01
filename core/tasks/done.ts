@@ -19,9 +19,9 @@ import { tzDay } from "@/lib/config";
 const TYPE = "task.done";
 const idFor = (taskId: string, day = tzDay()) => `${TYPE}.${taskId}.${day}`;
 
-export async function logTaskDone(task: { id: string; title: string }): Promise<void> {
+export async function logTaskDone(task: { id: string; title: string }, at = new Date()): Promise<void> {
   const { error } = await db.from("Event").upsert(
-    { id: idFor(task.id), userId: DEFAULT_USER_ID, type: TYPE, payload: { taskId: task.id, title: task.title } },
+    { id: idFor(task.id, tzDay(at)), userId: DEFAULT_USER_ID, type: TYPE, payload: { taskId: task.id, title: task.title }, createdAt: at.toISOString() },
     { onConflict: "id", ignoreDuplicates: true },
   );
   // The task itself is already done by now. Losing the note about when must
@@ -31,8 +31,8 @@ export async function logTaskDone(task: { id: string; title: string }): Promise<
 }
 
 /** It was a mis-tap: today's completion never happened. */
-export async function unlogTaskDone(taskId: string): Promise<void> {
-  await db.from("Event").delete().eq("id", idFor(taskId)).eq("userId", DEFAULT_USER_ID);
+export async function unlogTaskDone(taskId: string, at = new Date()): Promise<void> {
+  await db.from("Event").delete().eq("id", idFor(taskId, tzDay(at))).eq("userId", DEFAULT_USER_ID);
 }
 
 /** Titles finished since then, newest first. */

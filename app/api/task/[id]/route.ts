@@ -5,6 +5,7 @@ import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { getTaskMeta, setTaskMeta, toggleTaskTimer } from "@/core/tasks/meta";
 import { linksFor } from "@/core/links/graph";
 import { logTaskDone, unlogTaskDone } from "@/core/tasks/done";
+import { lately } from "@/lib/lately";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,6 +33,8 @@ const patchSchema = z.object({
   estimateMin: z.number().int().min(0).max(10_000).optional(),
   tags: z.array(z.string().max(40)).max(12).optional(),
   notes: z.string().max(4000).optional(),
+  /** When it was done, for one that waited for a connection. */
+  at: z.string().datetime().optional(),
   /** Start/stop the clock. */
   timer: z.literal("toggle").optional(),
 });
@@ -52,8 +55,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { data: saved, error } = await db.from("Task").update(row)
       .eq("id", id).eq("userId", DEFAULT_USER_ID).select("title").maybeSingle();
     if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-    if (p.status === "done" && saved) await logTaskDone({ id, title: saved.title as string });
-    else if (p.status !== undefined) await unlogTaskDone(id);
+    if (p.status === "done" && saved) await logTaskDone({ id, title: saved.title as string }, lately(p.at));
+    else if (p.status !== undefined) await unlogTaskDone(id, lately(p.at));
   }
 
   if (p.timer === "toggle") {

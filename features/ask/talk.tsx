@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FileUIPart, UIMessage } from "ai";
 import { ArrowUp, Check, Copy, FileText, Mic, NotebookPen, Paperclip, RotateCcw, Square, X } from "lucide-react";
 import { asTool, isTool, splitNext, textOf } from "@/core/ask";
+import { mathsAloud } from "@/core/maths";
 import { Markdown } from "@/features/chat/components/markdown";
 import { PlanChecklist, type PlanState } from "@/features/chat/components/plan-checklist";
 import { TypingIndicator } from "@/features/chat/components/typing-indicator";
@@ -113,7 +114,7 @@ export function Talk({ chat, blank, quote = "", onQuote, draft = "", autoFocus, 
   useEffect(() => {
     const last = messages.at(-1);
     if (status !== "ready" || !aloud.current || last?.role !== "assistant") return;
-    aloud.current = false; const t = splitNext(textOf(last)).body.replace(/[*#`_>]/g, ""); if (t) voice.speak(t);
+    aloud.current = false; const t = mathsAloud(splitNext(textOf(last)).body).replace(/[*#`_>]/g, ""); if (t) voice.speak(t);
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Follow the answer down, unless somebody has gone back up to read.

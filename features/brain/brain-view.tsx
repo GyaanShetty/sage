@@ -97,6 +97,9 @@ export function BrainView({ initial, boards }: { initial: Entry[] | null; boards
     return () => { off = true; };
   }, [id, turn]);
 
+  // Started without a connection, on a day that already had a note. It went into that one.
+  useEffect(() => { const f = (e: Event) => { const { from, to } = (e as CustomEvent<{ from: string; to: string }>).detail; put(from, null); if (id === from) go(to); }; window.addEventListener("sage:note-moved", f); return () => window.removeEventListener("sage:note-moved", f); }, [id, go, put]);
+
   const took = useCallback((n: Note, folder = "") => { put(n.id, { ...noteEntry(n as never), folder }); setFresh(n.id); go(n.id); notifyDataChanged("notes"); }, [put, go]);
   const make = useCallback(async (title: string, md = "", folder = "") => {
     setBusy(true); const r = await tell<Note>({ op: "add", title, md, folder }); setBusy(false);

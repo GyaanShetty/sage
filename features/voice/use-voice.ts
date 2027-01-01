@@ -1,5 +1,6 @@
 "use client";
 
+import { mathsAloud } from "@/core/maths";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface SpeechRecognitionLike {
@@ -73,7 +74,7 @@ export function useVoice({ onTranscript }: { onTranscript: (text: string) => voi
     // Strip markdown noise before speaking. Nothing is truncated: this used to
     // cut at 1200 characters, so any long answer was simply not finished, and
     // the cut fell wherever it fell — usually mid-word.
-    const clean = text
+    const clean = mathsAloud(text)
       .replace(/```[\s\S]*?```/g, " code block omitted ")
       .replace(/[*_#`>\[\]()]/g, "")
       .trim();

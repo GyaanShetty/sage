@@ -20,7 +20,7 @@ export function PickText() {
       setTimeout(() => {
         const s = getSelection(), text = s?.toString().replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim() ?? "", from = s?.anchorNode?.parentElement;
         const field = document.activeElement?.matches("input, textarea, [contenteditable='true']");
-        if (!s || s.isCollapsed || text.length < LEAST || field || !from?.closest("main") || from.closest(".bd, [contenteditable='true'], .cl-editor")) { setAt(null); return; }
+        if (!s || s.isCollapsed || text.length < LEAST || field || !from?.closest("main") || from.closest(".bd, .rd-doc, [contenteditable='true'], .cl-editor")) { setAt(null); return; }
         const r = s.getRangeAt(0).getBoundingClientRect(), under = r.top < 90;
         setAt({ x: Math.max(120, Math.min(innerWidth - 120, r.left + r.width / 2)), y: under ? Math.min(innerHeight - 60, r.bottom + 10) : r.top - 10, text: text.slice(0, MOST), under });
       }, 0);

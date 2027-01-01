@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { lineNow, offlineStore } from "@/lib/offline";
 import { DATA_CHANGED, notifyDataChanged } from "@/lib/live";
 import Link from "next/link";
 import { EisenhowerMatrix } from "./matrix";
@@ -42,9 +43,17 @@ function TasksPanel({ tasks: initial }: { tasks: TaskRow[] }) {
 
   // The matrix beside this holds the same tasks, so a change in either is
   // announced and both read again.
-  useEffect(() => setTasks(initial), [initial]);
   useEffect(() => {
-    const again = () => router.refresh();
+    setTasks(initial);
+    // The page may be the one kept from yesterday. What has changed since is laid over it.
+    if (!lineNow().waiting && navigator.onLine) return;
+    let on = true;
+    void offlineStore().then((s) => s.tasks(initial)).then((t) => { if (on) setTasks(t); }).catch(() => undefined);
+    return () => { on = false; };
+  }, [initial]);
+  useEffect(() => {
+    // Without a connection there is nothing newer to fetch, and asking would reload the page.
+    const again = () => { if (navigator.onLine) router.refresh(); };
     window.addEventListener(DATA_CHANGED, again);
     return () => window.removeEventListener(DATA_CHANGED, again);
   }, [router]);

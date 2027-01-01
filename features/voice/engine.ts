@@ -1,5 +1,6 @@
 "use client";
 
+import { mathsAloud } from "@/core/maths";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { speakLowLatency, forgetRest } from "@/lib/speak";
 
@@ -105,7 +106,7 @@ export function useVoiceAssistant({ onUtterance }: { onUtterance: (text: string)
     // Not truncated. This used to cut at 1400 characters, so a long answer was
     // silently abridged before it was ever spoken — the length is handled by
     // splitting into parts downstream, not by throwing the tail away.
-    const clean = text
+    const clean = mathsAloud(text)
       .replace(/```[\s\S]*?```/g, " I've put the code on screen. ")
       .replace(/[*_#`>\[\]()|]/g, "")
       .trim();

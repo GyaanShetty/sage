@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, CheckCircle2, LogOut, Music } from "lucide-react";
 import { Box, PageHead } from "@/components/page";
 import { APP_NAME } from "@/lib/config";
-import { forgetAll } from "@/lib/share";
+import { signOut } from "@/lib/sign-out";
 import { Preferences } from "./preferences";
 import { Diagnostics } from "./diagnostics";
 import { Vitals } from "./vitals";
@@ -57,11 +57,6 @@ export function SettingsView({
   const on = [googleConnected, spotifyConnected, ticktickConnected].filter(Boolean).length;
   const out = expired.length;
 
-  const signOut = () => {
-    // Hard navigation: the cookie is gone, and every cached page rendered
-    // behind it has to go with it.
-    void Promise.all([fetch("/api/auth/logout", { method: "POST" }), forgetAll()]).finally(() => { window.location.href = "/login"; });
-  };
 
   return (
     <div className="pg set">
@@ -69,7 +64,7 @@ export function SettingsView({
         title={out ? `${out} connection${out === 1 ? " has" : "s have"} signed out` : on ? `${on} connected` : "Nothing connected yet"}
         facts={["Switches are kept on this device."]}
       >
-        <button onClick={signOut} className="act"><LogOut aria-hidden /> Log out</button>
+        <button onClick={() => void signOut()} className="act"><LogOut aria-hidden /> Log out</button>
       </PageHead>
 
       <div className="pg-half">

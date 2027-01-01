@@ -225,7 +225,7 @@ html[data-look="field"] main.hud-grid h1:not(:is(.hm *)) { font-size: clamp(28px
 html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *)) { text-transform: none !important; }
 
 /* One family, except that code is still code. */
-html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *, pre, pre *, code, samp, .cl-editor, .cl-editor *)),
+html[data-look="field"] main.hud-grid :not(:is(.hm, .hm *, pre, pre *, code, samp, .cl-editor, .cl-editor *)):not(:where(.katex, .katex *)),
 html[data-look="field"] main.hud-grid .cl-statement { font-family: var(--mono) !important; }
 html[data-look="field"] main.hud-grid :is(pre:not(.cl-statement), code, samp, .cl-editor textarea) { font-family: var(--code) !important; }
 

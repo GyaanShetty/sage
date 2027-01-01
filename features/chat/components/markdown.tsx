@@ -4,13 +4,20 @@ import { memo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Diagram } from "@/components/diagram";
+import { Sum } from "@/components/maths";
+import { MARK, shield } from "@/core/maths";
 
-/** A fence that says mermaid is drawn. Anything else is code. */
+/** A fence that says mermaid is drawn, and one that says math is set. Anything else is code. */
 const parts: Components = {
   pre({ node, children }) {
     const code = node?.children[0];
     if (code?.type === "element" && [code.properties.className].flat().includes("language-mermaid")) return <Diagram text={code.children.map((c) => (c.type === "text" ? c.value : "")).join("")} />;
+    if (code?.type === "element" && [code.properties.className].flat().includes("language-math")) return <Sum block tex={code.children.map((c) => (c.type === "text" ? c.value : "")).join("").trim()} />;
     return <pre>{children}</pre>;
+  },
+  code({ node, children, className }) {
+    const c = node?.children[0], text = c?.type === "text" ? c.value : "";
+    return text.startsWith(MARK) ? <Sum tex={text.slice(1)} /> : <code className={className}>{children}</code>;
   },
 };
 
@@ -29,7 +36,7 @@ export const Markdown = memo(function Markdown({ children }: { children: string 
         [&_pre_code]:bg-transparent [&_pre_code]:p-0
         [&_table]:my-3 [&_table]:w-full [&_td]:border [&_td]:border-border-glass [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-border-glass [&_th]:px-2 [&_th]:py-1 [&_th]:text-left"
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={parts}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={parts}>{shield(children)}</ReactMarkdown>
     </div>
   );
 });

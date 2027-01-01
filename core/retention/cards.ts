@@ -10,6 +10,7 @@ export interface Card {
   front: string;
   back: string;
   source: string;
+  from?: string;
   dueAt: string;     // ISO
 }
 type Stored = Omit<Card, "id"> & Row & { /** Every answer given, with its day, so the timing can be fitted to one person later. */ log?: [string, number][] };
@@ -17,7 +18,7 @@ type Stored = Omit<Card, "id"> & Row & { /** Every answer given, with its day, s
 const TYPE = "review.card";
 
 /** What is due, and how the whole pile stands. Each card says how long every answer would put it away for. */
-export async function readDeck(limit = 30, now = new Date()): Promise<{ cards: (Pick<Card, "id" | "front" | "back" | "source"> & { ahead: number[] })[] } & Deck> {
+export async function readDeck(limit = 30, now = new Date()): Promise<{ cards: (Pick<Card, "id" | "front" | "back" | "source" | "from"> & { ahead: number[] })[] } & Deck> {
   const rows: (Stored & { id: string })[] = [], page = 1000;
   // A read stops at a thousand rows whatever it is asked for.
   for (let from = 0; from < 10 * page; from += page) {
@@ -27,23 +28,27 @@ export async function readDeck(limit = 30, now = new Date()): Promise<{ cards: (
     if ((data?.length ?? 0) < page) break;
   }
   const due = rows.filter((r) => !(Date.parse(r.dueAt) > now.getTime())).slice(0, limit);
-  return { ...deck(rows, now, tzDay), cards: due.map((r) => ({ id: r.id, front: r.front, back: r.back, source: r.source, ahead: ahead(r, now) })) };
+  return { ...deck(rows, now, tzDay), cards: due.map((r) => ({ id: r.id, front: r.front, back: r.back, source: r.source, ...(r.from ? { from: r.from } : {}), ahead: ahead(r, now) })) };
 }
 
-export async function gradeCard(id: string, grade: number): Promise<boolean> {
-  const { data } = await db.from("Event").select("payload").eq("id", id).eq("userId", DEFAULT_USER_ID).eq("type", TYPE).maybeSingle();
+/** `at` is when it was answered. An answer that waited, for a card answered again since, changes nothing. */
+export async function gradeCard(id: string, grade: number, at = new Date()): Promise<"saved" | "gone" | "failed"> {
+  const { data, error: bad } = await db.from("Event").select("payload").eq("id", id).eq("userId", DEFAULT_USER_ID).eq("type", TYPE).maybeSingle();
   const c = data?.payload as Stored | undefined;
-  if (!c) return false;
-  const { dueInDays, ...next } = schedule(c, grade), rest = { ...c };
+  if (bad) return "failed";
+  if (!c) return "gone";
+  if (c.last && Date.parse(c.last) >= at.getTime()) return "saved";
+  const { dueInDays, ...next } = schedule(c, grade, at), rest = { ...c };
   delete rest.ease;
-  const { error } = await db.from("Event").update({ payload: { ...rest, ...next, dueAt: new Date(Date.now() + dueInDays * 864e5).toISOString(), log: [...(c.log ?? []), [tzDay(new Date()), Math.min(5, Math.max(0, Math.round(grade) || 0))]].slice(-60) } }).eq("id", id);
-  return !error;
+  const { error } = await db.from("Event").update({ payload: { ...rest, ...next, dueAt: new Date(at.getTime() + dueInDays * 864e5).toISOString(), log: [...(c.log ?? []), [tzDay(at), Math.min(5, Math.max(0, Math.round(grade) || 0))]].slice(-60) } }).eq("id", id);
+  return error ? "failed" : "saved";
 }
 
-export async function addCards(cards: { front: string; back: string }[], source: string): Promise<number> {
+/** `from` is a page in here the card came from, such as a place in a book. */
+export async function addCards(cards: { front: string; back: string }[], source: string, from?: string): Promise<number> {
   const rows = cards.filter((c) => c.front?.trim() && c.back?.trim()).map((c) => ({
     id: crypto.randomUUID(), userId: DEFAULT_USER_ID, type: TYPE,
-    payload: { front: c.front.trim(), back: c.back.trim(), source, reps: 0, dueAt: new Date().toISOString() },
+    payload: { front: c.front.trim(), back: c.back.trim(), source, ...(from ? { from } : {}), reps: 0, dueAt: new Date().toISOString() },
   }));
   if (!rows.length) return 0;
   const { error } = await db.from("Event").insert(rows);

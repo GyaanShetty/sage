@@ -13,6 +13,7 @@ import { JumpKeys } from "@/features/shell/components/jump-keys";
 import { FieldBar } from "@/features/shell/components/field-bar";
 import { AskHost } from "@/features/ask/host";
 import { AddHost } from "@/features/add/host";
+import { OfflinePill } from "@/components/offline-pill";
 import { LecturePill } from "@/features/lecture/pill";
 import { Fast } from "@/components/fast";
 import { Later } from "@/components/later";
@@ -48,6 +49,7 @@ export default function ShellLayout({ children }: { children: React.ReactNode })
       <JumpKeys />
       <AddHost />
       <LecturePill />
+      <OfflinePill />
       <Later />
       <Fast />
       <ErrorReporter />

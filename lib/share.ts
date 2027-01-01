@@ -1,5 +1,6 @@
 "use client";
 
+import { offlineStore, withOffline } from "@/lib/offline";
 import { WARM, dated, keepable } from "@/lib/warm";
 
 /**
@@ -152,12 +153,14 @@ let watching = false;
 export function watchWrites(): void {
   if (watching || typeof window === "undefined") return;
   watching = true;
-  const real = window.fetch.bind(window);
+  let out = false;
+  const real = withOffline(window.fetch.bind(window));
   window.fetch = async (input, init) => {
     const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
     const res = await real(input, init);
     // Signed out: what was kept is no longer this browser's to show.
-    if (res.status === 401 && kept.size) void forgetAll();
+    if (res.ok) out = false;
+    if (res.status === 401 && (kept.size || !out)) { out = true; void Promise.all([forgetAll(), offlineStore().then((s) => s.forget(false))]).catch(() => undefined); }
     if (method !== "GET" && method !== "HEAD" && res.ok) {
       const path = new URL(input instanceof Request ? input.url : String(input), location.href);
       if (path.origin === location.origin && path.pathname.startsWith("/api/") && !QUIET.test(path.pathname)) invalidate();

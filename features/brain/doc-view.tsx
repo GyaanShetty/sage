@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { Diagram } from "@/components/diagram";
+import { Maths } from "@/components/maths";
 import { LINK } from "@/core/brain";
 import type { Doc } from "@/core/brain/md";
 
@@ -19,8 +20,8 @@ export function DocView({ doc, onLink }: { doc: Doc; onLink?: (title: string) =>
   const kids = doc.content?.map((c, i) => <DocView key={i} doc={c} onLink={onLink} />);
   switch (doc.type) {
     case "text": {
-      let el: ReactNode = <Words text={doc.text ?? ""} onLink={onLink} />;
-      for (const m of doc.marks ?? []) el = m.type === "bold" ? <strong>{el}</strong> : m.type === "italic" ? <em>{el}</em> : m.type === "strike" ? <s>{el}</s> : m.type === "code" ? <code>{doc.text}</code> : el;
+      let el: ReactNode = <Maths text={doc.text ?? ""} words={(s) => <Words text={s} onLink={onLink} />} />;
+      for (const m of doc.marks ?? []) el = m.type === "bold" ? <strong>{el}</strong> : m.type === "italic" ? <em>{el}</em> : m.type === "strike" ? <s>{el}</s> : m.type === "code" ? <code>{doc.text}</code> : m.type === "link" && /^(https?:|\/(?!\/))/.test(String(m.attrs?.href)) ? <a href={String(m.attrs!.href)} {...(String(m.attrs!.href).startsWith("/") ? {} : { target: "_blank", rel: "noreferrer noopener" })} onPointerDown={(e) => e.stopPropagation()}>{el}</a> : el;
       return el;
     }
     case "heading": return <p className="h">{kids}</p>;

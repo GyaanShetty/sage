@@ -4,6 +4,8 @@ import { z } from "zod";
 import { db, DEFAULT_USER_ID, ensureDefaultUser } from "@/infrastructure/db/supabase";
 
 const createSchema = z.object({
+  /** Made by the device that wrote it down, so the same task sent twice is one task. */
+  id: z.string().uuid().optional(),
   title: z.string().min(1).max(200),
   dueAt: z.string().datetime().optional(),
   priority: z.number().int().min(0).max(3).optional(),
@@ -23,13 +25,18 @@ export async function POST(req: Request) {
   }
   await ensureDefaultUser();
   const task = {
-    id: crypto.randomUUID(),
+    id: parsed.data.id ?? crypto.randomUUID(),
     userId: DEFAULT_USER_ID,
     title: parsed.data.title,
     priority: parsed.data.priority ?? 2,
     ...(parsed.data.dueAt ? { dueAt: parsed.data.dueAt } : {}),
   };
   const { error } = await db.from("Task").insert(task);
+  // It did arrive the first time. Only the answer was lost.
+  if (error?.code === "23505" && parsed.data.id) {
+    const { data: had } = await db.from("Task").select("id, title, priority, dueAt").eq("id", task.id).eq("userId", DEFAULT_USER_ID).maybeSingle();
+    if (had) return NextResponse.json({ ok: true, data: { ...had, mirroredToTickTick: false } });
+  }
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
 
   // Mirror into TickTick, exactly as the voice/agent path already did. Only

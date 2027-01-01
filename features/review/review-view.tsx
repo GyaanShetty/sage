@@ -1,14 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
+import { Maths } from "@/components/maths";
 import { PageHead } from "@/components/page";
 import { Standby } from "@/components/standby";
 import { notifyDataChanged } from "@/lib/live";
 import "@/features/dashboard/command.css";
 import "./review.css";
 
-interface Card { id: string; front: string; back: string; source: string; ahead: number[]; /** Missed a moment ago. It is only shown, and the answer is not counted twice. */ second?: true }
+interface Card { id: string; front: string; back: string; source: string; from?: string; ahead: number[]; /** Missed a moment ago. It is only shown, and the answer is not counted twice. */ second?: true }
 interface Pile { cards: Card[]; total: number; due: number; fresh: number; known: number | null; week: number[] }
 
 const GRADES = [["Again", 2], ["Hard", 3], ["Good", 4], ["Easy", 5]] as const;
@@ -65,8 +67,8 @@ export function ReviewView() {
       {card && (
         <div className="rv-stage">
           <button key={`${card.id}${card.second ?? ""}`} className="rv-card" onClick={() => setFlipped(!flipped)} aria-live="polite">
-            <span className="rv-src">{card.second ? "once more" : card.source}</span>
-            <span className="rv-face"><span className={flipped ? "rv-was" : "rv-q"}>{card.front}</span>{flipped ? <span className="rv-a">{card.back}</span> : <span className="rv-hint">Press for the answer</span>}</span>
+            <span className="rv-src">{card.second ? "once more" : card.from?.startsWith("/reader?") ? <Link href={card.from}>{card.source}</Link> : card.source}</span>
+            <span className="rv-face"><span className={flipped ? "rv-was" : "rv-q"}><Maths text={card.front} /></span>{flipped ? <span className="rv-a"><Maths text={card.back} /></span> : <span className="rv-hint">Press for the answer</span>}</span>
           </button>
           <div className="rv-grades" data-off={!flipped || undefined}>
             {card.second ? <button className="rv-g" disabled={!flipped} onClick={() => answer(4)}>Got it</button>

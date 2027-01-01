@@ -1,3 +1,4 @@
+import { signOut } from "@/lib/sign-out";
 import {
   Activity, AlarmClock, Boxes, Bug, CalendarClock, CalendarRange, CheckSquare, Crosshair, Feather, Flame, GraduationCap, Hand, IdCard, Keyboard, Layers, LogOut, Mic, Moon, MoonStar, NotebookPen, Palette, Radar, Receipt, Scan,
   Sparkles, Split, Sunrise, Tag, Vault, Volume2, type LucideIcon, Timer
@@ -72,7 +73,6 @@ export const ACTS: Act[] = [
   { id: "keys", label: "Keyboard shortcuts", hint: "?", words: "keys jump help", icon: Keyboard, run: fire("sage:keys") },
   {
     id: "logout", label: "Log out", hint: "end this session", words: "sign out lock exit leave", icon: LogOut,
-    // A full reload: the cookie is gone and every page held behind it must go too.
-    run: () => { void fetch("/api/auth/logout", { method: "POST" }).finally(() => { window.location.href = "/login"; }); },
+    run: () => { void signOut(); },
   },
 ];

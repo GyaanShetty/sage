@@ -83,7 +83,7 @@ main .cc-btn.cc-scan { color: var(--arc); border-color: var(--arc-2); background
 main .cc-btn:disabled { opacity: .45; cursor: default; }
 
 /* One typeface everywhere, in the terminal look. The other look sets its own. */
-html:not([data-look="field"]) main.hud-grid :not(svg, svg *) { font-family: var(--mono) !important; }
+html:not([data-look="field"]) main.hud-grid :not(svg, svg *):not(:where(.katex, .katex *)) { font-family: var(--mono) !important; }
 
 /* Pages that draw their own cards: flat, square, and in ordinary case. */
 main .pg :is(h1, h2, h3, h4, span, b, i, label, button, legend, div, text, th) { text-transform: none; }

@@ -1,7 +1,7 @@
 import {
-  Activity, AudioLines, Dumbbell, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
+  Activity, AudioLines, Dumbbell, Boxes, BookMarked, BookOpen, BookOpenText, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
   FolderKanban, GitBranch, GraduationCap, HeartPulse, House, LayoutDashboard, Mail, Map as MapIcon,
-  BrainCircuit, MessageSquare, Mic, Newspaper, PiggyBank, Radio, Repeat, Rotate3d, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise, Table2, Captions,
+  BrainCircuit, MessageSquare, Mic, Newspaper, PiggyBank, Radio, Repeat, Rotate3d, Scale, ScanSearch, ScanText, Settings, Sparkles, Speech, SquareTerminal, Sunrise, Table2, Captions,
   Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -29,6 +29,7 @@ export const PAGES: Item[] = [
   { href: "/career", label: "Career", icon: Briefcase, hint: "applications", group: "WORK" },
   { href: "/mail", label: "Mail", icon: Mail, hint: "both inboxes", group: "WORK" },
   { href: "/code", label: "Code", icon: Code2, hint: "lab", group: "WORK" },
+  { href: "/scan", label: "Scanner", icon: ScanText, hint: "paper to notes · pdf", group: "WORK" },
   { href: "/data", label: "Data", icon: Table2, hint: "ask a spreadsheet · python", group: "WORK" },
   { href: "/push", label: "Push", icon: GitBranch, hint: "to github", group: "WORK" },
   { href: "/products", label: "Products", icon: Boxes, hint: "what you run and sell", group: "WORK" },
@@ -42,6 +43,7 @@ export const PAGES: Item[] = [
   { href: "/budget", label: "Budget", icon: PiggyBank, hint: "the month's money", group: "MONEY" },
 
   { href: "/knowledge", label: "Knowledge", icon: BookOpen, hint: "sources · papers", group: "MIND" },
+  { href: "/reader", label: "Reader", icon: BookOpenText, hint: "pdfs · highlights", group: "MIND" },
   { href: "/read", label: "Read", icon: FileText, hint: "research", group: "MIND" },
   { href: "/study", label: "Study", icon: GraduationCap, hint: "subjects · units · hours", group: "MIND" },
   { href: "/lecture", label: "Lectures", icon: Captions, hint: "record · notes · cards", group: "MIND" },
@@ -94,6 +96,8 @@ export const ALIASES: Record<string, string> = {
   home: "/dashboard", main: "/dashboard", life: "/dashboard", year: "/dashboard", wall: "/console", terminal: "/console",
   ar: "/space", vr: "/space", xr: "/space", "augmented reality": "/space", "virtual reality": "/space", "hand tracking": "/space", "hand tracker": "/space", hologram: "/space",
   music: "/sound", song: "/sound", playlist: "/sound", radio: "/sound", noise: "/sound", "brown noise": "/sound", "white noise": "/sound", ambient: "/sound", ambience: "/sound", rain: "/sound", spotify: "/sound", player: "/sound", equaliser: "/sound", equalizer: "/sound",
+  pdf: "/reader", book: "/reader", textbook: "/reader", ebook: "/reader", highlight: "/reader", library: "/reader",
+  scan: "/scan", ocr: "/scan", handout: "/scan", "document scanner": "/scan", camera: "/scan",
   person: "/people", friend: "/people", family: "/people", contact: "/people", birthday: "/people", chore: "/house", housework: "/house", cleaning: "/house", status: "/sitrep", situation: "/sitrep",
   decision: "/decisions", call: "/decisions", bet: "/decisions", calibration: "/decisions",
   git: "/push", github: "/push", commit: "/push", dsa: "/push", solution: "/push",

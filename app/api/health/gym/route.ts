@@ -11,8 +11,9 @@ export async function GET() {
 
 /** A day's sets as they now stand, today's unless it says which. An empty list takes the session back. */
 export async function PUT(req: Request) {
-  const b = (await req.json().catch(() => null)) as { log?: unknown; day?: unknown } | null, log = tidyLog(b?.log), day = trainedOn(b?.day);
+  const b = (await req.json().catch(() => null)) as { log?: unknown; day?: unknown; had?: unknown } | null, log = tidyLog(b?.log), day = trainedOn(b?.day);
   if (!log) return no("That is not a list of sets", 400);
   if (!day) return no("That is not a day you could have trained on", 400);
-  try { await saveDay(day, log, tidyMore(b)); return NextResponse.json({ ok: true }); } catch (e) { return no(e, 500); }
+  const had = Array.isArray(b?.had) ? b.had.filter((x): x is string => typeof x === "string").slice(0, 400) : undefined;
+  try { await saveDay(day, log, tidyMore(b), had); return NextResponse.json({ ok: true }); } catch (e) { return no(e, 500); }
 }

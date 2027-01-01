@@ -1,18 +1,20 @@
 /** A note as the editor keeps it, to Markdown and back, so a vault can come in and go out whole. */
 export interface Doc { type?: string; text?: string; attrs?: Record<string, unknown>; marks?: { type: string; attrs?: Record<string, unknown> }[]; content?: Doc[] }
 
-const INLINE = /`([^`\n]+)`|\*\*(?=\S)([\s\S]*?\S)\*\*|~~(?=\S)([\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?!\*)|(?<![\w_])_(?=[^\s_])([^_\n]*?[^\s_])_(?!\w)|!?\[([^\[\]\n]*)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g;
+/** Maths first: an underscore inside it is not italics. */
+const INLINE = /(\$\$[^$\n]+\$\$|(?<![\\$\w])\$(?![\s$])(?:\\.|[^$\n\\])+?(?<!\s)\$(?![\d$])|\\\([^\n]+?\\\))|`([^`\n]+)`|\*\*(?=\S)([\s\S]*?\S)\*\*|~~(?=\S)([\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])([^*\n]*?[^\s*])\*(?!\*)|(?<![\w_])_(?=[^\s_])([^_\n]*?[^\s_])_(?!\w)|!?\[([^\[\]\n]*)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/(?![/\\])[^\s)]*)\)/g;
 
 function inline(s: string, marks: NonNullable<Doc["marks"]> = []): Doc[] {
   const out: Doc[] = [], put = (text: string, more: NonNullable<Doc["marks"]> = []) => { if (text) out.push({ type: "text", text, ...(marks.length + more.length ? { marks: [...marks, ...more] } : {}) }); };
   let at = 0;
   for (const m of s.matchAll(INLINE)) {
     put(s.slice(at, m.index)); at = m.index + m[0].length;
-    if (m[1] !== undefined) put(m[1], [{ type: "code" }]);
-    else if (m[2] !== undefined) out.push(...inline(m[2], [...marks, { type: "bold" }]));
-    else if (m[3] !== undefined) out.push(...inline(m[3], [...marks, { type: "strike" }]));
-    else if (m[4] !== undefined || m[5] !== undefined) out.push(...inline((m[4] ?? m[5])!, [...marks, { type: "italic" }]));
-    else put(m[6] || m[7], [{ type: "link", attrs: { href: m[7] } }]);
+    if (m[1] !== undefined) put(m[1]);
+    else if (m[2] !== undefined) put(m[2], [{ type: "code" }]);
+    else if (m[3] !== undefined) out.push(...inline(m[3], [...marks, { type: "bold" }]));
+    else if (m[4] !== undefined) out.push(...inline(m[4], [...marks, { type: "strike" }]));
+    else if (m[5] !== undefined || m[6] !== undefined) out.push(...inline((m[5] ?? m[6])!, [...marks, { type: "italic" }]));
+    else put(m[7] || m[8], [{ type: "link", attrs: { href: m[8] } }]);
   }
   put(s.slice(at));
   return out;
@@ -67,6 +69,12 @@ export function mdToDoc(md: string): Doc {
       const text = body.join("\n");
       out.push({ type: "codeBlock", attrs: { language: fence[2] || null }, ...(text ? { content: [{ type: "text", text }] } : {}) });
       continue;
+    }
+    // Maths over several lines is one thing, so it is kept on one.
+    const sum = /^\s*(\$\$|\\\[)(.*)$/.exec(l), shut = sum?.[1] === "$$" ? "$$" : "\\]";
+    if (sum && !sum[2].includes(shut)) {
+      const end = lines.findIndex((x, n) => n > i && x.includes(shut));
+      if (end > 0 && end - i < 40) { const body = [sum[2], ...lines.slice(i + 1, end), lines[end].slice(0, lines[end].indexOf(shut))].map((x) => x.trim()).filter(Boolean).join(" "); out.push({ type: "paragraph", content: [{ type: "text", text: `$$${body}$$` }] }); i = end + 1; continue; }
     }
     const h = /^(#{1,6})\s+(.*?)\s*#*$/.exec(l);
     if (h) { const c = inline(h[2]); out.push({ type: "heading", attrs: { level: Math.min(3, h[1].length) }, ...(c.length ? { content: c } : {}) }); i++; continue; }

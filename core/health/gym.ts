@@ -2,6 +2,7 @@ import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 import { trashRow } from "@/core/ops/trash";
 import { today } from "./store";
 import { normaliseWorkout } from "./store";
+import { mergeSets } from "@/core/offline";
 import { MUSCLE_NAMES, sessionOf, type Exercise, type Muscle, type Session, type SetKind, type SetLog } from "./lift";
 
 const TYPE = "health.workout";
@@ -62,10 +63,12 @@ export function trainedOn(v: unknown, now = today()): string | null {
  * The page sends the list as it now stands rather than what changed, so a
  * request sent twice or a dropped one put right leaves the same row.
  */
-export async function saveDay(day: string, log: SetLog[], more: More = {}): Promise<void> {
+export async function saveDay(day: string, sent: SetLog[], more: More = {}, had?: string[]): Promise<void> {
   const { data, error: bad } = await db.from("Event").select("id, payload").eq("userId", DEFAULT_USER_ID).eq("type", TYPE).eq("payload->>by", "sage").eq("payload->>day", day).order("createdAt").limit(5);
   if (bad) throw new Error(bad.message);
   const mine = (data ?? []) as { id: string; payload: Bag }[];
+  // Sets that waited on one device go in beside what another has added since.
+  const log = had ? mergeSets(sent, had, tidyLog(mine[0]?.payload.log) ?? []) : sent;
   if (!log.length) { for (const r of mine) await trashRow("Event", r.id); return; }
   const with_ = { ...tidyMore(mine[0]?.payload), ...more }, s = sessionOf(log, with_), payload = { by: "sage", type: s.title, kind: s.title, intensity: "moderate", day, log, ...with_, ...s };
   const { error } = mine.length

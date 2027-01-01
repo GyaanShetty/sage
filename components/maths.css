@@ -1,0 +1,3 @@
+.mx { white-space: normal; } .mx-b { display: block; margin: .7em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.mx .katex { font-size: 1.12em; color: inherit; } .mx-b .katex-display { margin: 0; text-align: left; } .mx-b .katex-display > .katex { text-align: left; }
+.mx-raw { font-family: var(--mono, monospace); font-size: .92em; color: var(--ink-2); }

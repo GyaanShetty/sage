@@ -6,6 +6,7 @@ import { Loader2, Mic, MicOff, Paperclip, Send, Square, Volume2, VolumeX, X } fr
 import { cn } from "@/lib/utils";
 import { useVoiceAssistant } from "../engine";
 import { useLiveVoice } from "../live";
+import { mathsAloud } from "@/core/maths";
 import { sound } from "@/lib/sound";
 import { findPage, wantsToGo } from "@/lib/command";
 import { ALIASES, PAGES } from "@/features/shell/components/pages";
@@ -113,7 +114,7 @@ async function speakReply(text: string) {
   }
   const synth = window.speechSynthesis;
   if (!synth) return;
-  const u = new SpeechSynthesisUtterance(text.replace(/[*_#`>[\]()]/g, ""));
+  const u = new SpeechSynthesisUtterance(mathsAloud(text).replace(/[*_#`>[\]()]/g, ""));
   const v =
     synth.getVoices().find((x) => /en-GB/i.test(x.lang) && /male|daniel|george|arthur/i.test(x.name)) ??
     synth.getVoices().find((x) => /en-GB/i.test(x.lang)) ??

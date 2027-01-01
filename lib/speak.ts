@@ -1,5 +1,6 @@
 "use client";
 
+import { mathsAloud } from "@/core/maths";
 import { splitIntoParts, handoffLine, splitForSpeech, SPEAK_CHUNK_CHARS } from "@/lib/speech-split";
 
 /**
@@ -597,7 +598,7 @@ function browserSpeak(text: string, onended?: () => void): null {
   if (!synth) return null;
   synth.cancel();
 
-  const clean = text.replace(/[*_#`>[\]()]/g, "");
+  const clean = mathsAloud(text).replace(/[*_#`>[\]()]/g, "");
   // Chunk by PARAGRAPH only — let the voice handle sentence pauses itself, so
   // abbreviations like "U.S." don't cause a hard stop mid-sentence.
   const chunks = clean.split(/\n{2,}|\n/).map((p) => p.trim()).filter(Boolean);

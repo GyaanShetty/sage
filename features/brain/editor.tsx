@@ -1,10 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
-import { Brackets, Code2, Heading, List, ListChecks, ListOrdered, Minus, Quote, Redo2, Undo2, Workflow } from "lucide-react";
+import { Brackets, Code2, Heading, List, ListChecks, ListOrdered, Minus, Quote, Redo2, Sigma, Undo2, Workflow } from "lucide-react";
 import { key } from "@/core/brain";
 import { again, parts } from "./marks";
+import type { Doc } from "@/core/brain/md";
+import { canon } from "@/core/offline/merge";
+import { saveNote } from "@/lib/offline-store";
 import { going, type Note } from "./note";
 import "./brain.css";
 
@@ -17,6 +21,7 @@ const CMDS: Cmd[] = [
   { id: "quote", name: "Quote", icon: Quote, run: (e) => e.chain().focus().toggleBlockquote().run() },
   { id: "code", name: "Code", icon: Code2, run: (e) => e.chain().focus().toggleCodeBlock().run() },
   { id: "diagram", name: "Diagram", icon: Workflow, run: (e) => e.chain().focus().insertContent({ type: "codeBlock", attrs: { language: "mermaid" }, content: [{ type: "text", text: "flowchart LR\n  A[Start] --> B{Is it clear?}\n  B -->|Yes| C[Do it]\n  B -->|No| D[Ask]" }] }).run() },
+  { id: "maths", name: "Maths", icon: Sigma, run: (e) => { e.chain().focus().insertContent("$$x^2$$").setTextSelection(e.state.selection.from + 2).run(); e.commands.setTextSelection({ from: e.state.selection.from, to: e.state.selection.from + 3 }); } },
   { id: "line", name: "Line", icon: Minus, run: (e) => e.chain().focus().setHorizontalRule().run() },
   { id: "link", name: "Link a note", icon: Brackets, run: (e) => e.chain().focus().insertContent("[[").run() },
 ];
@@ -32,27 +37,41 @@ export const NoteEditor = forwardRef<EditorHandle, {
 }>(function NoteEditor({ note, names, tags, auto, onLink, onTag, onChange, onState }, ref) {
   const [ask, setAsk] = useState<Ask | null>(null), [at, setAt] = useState(0), [state, setState] = useState("");
   const box = useRef<HTMLDivElement>(null), timer = useRef<ReturnType<typeof setTimeout> | null>(null), waiting = useRef<JSONContent | null>(null);
-  const known = useRef(new Set<string>()), live = useRef({ onLink, onTag, onChange, onState });
-  live.current = { onLink, onTag, onChange, onState };
+  const router = useRouter(), known = useRef(new Set<string>()), live = useRef({ onLink, onTag, onChange, onState, go: router.push });
+  live.current = { onLink, onTag, onChange, onState, go: router.push };
   const say = useCallback((s: string) => { setState(s); live.current.onState?.(s); }, []);
 
-  const flush = useCallback(async () => {
+  // The note as this editor and the server last agreed on it.
+  const agreed = useRef<JSONContent>(note.content), ed = useRef<Editor | null>(null);
+  /** Somebody else had changed it too. What was put together goes in, unless more has been typed since. */
+  const take = useCallback((sent: unknown, now: unknown) => {
+    const e = ed.current;
+    agreed.current = sent as JSONContent;
+    if (!e || e.isDestroyed || waiting.current || canon(now) === canon(sent) || canon(e.getJSON()) !== canon(sent)) return;
+    const { from, to } = e.state.selection, most = () => e.state.doc.content.size;
+    e.commands.setContent(now as JSONContent, { emitUpdate: false });
+    agreed.current = e.getJSON(); live.current.onChange?.(agreed.current);
+    if (e.isFocused) e.commands.setTextSelection({ from: Math.min(from, most()), to: Math.min(to, most()) });
+  }, []);
+  useEffect(() => { const f = (e: Event) => { const d = (e as CustomEvent<{ id: string; sent: unknown; content: unknown }>).detail; if (d.id === note.id) take(d.sent, d.content); }; window.addEventListener("sage:note", f); return () => window.removeEventListener("sage:note", f); }, [note.id, take]);
+
+  const flush = useCallback(async (leaving = false) => {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }
     const content = waiting.current;
     if (!content) { await going.get(note.id); return true; }
     waiting.current = null;
-    const body = JSON.stringify({ content });
-    // One at a time, in order. A browser refuses keepalive above 64 KB, so a long note goes without it.
-    const send = () => fetch(`/api/note/${note.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body, keepalive: body.length < 60_000 }).then((r) => r.ok).catch(() => false);
+    // One at a time, in order, each from where the last one left it.
+    let kept = false;
+    const send = async () => { const r = await saveNote(note.id, content as Doc, agreed.current as Doc, leaving); kept = !!r.waiting; if (r.ok && !r.waiting) take(content, r.content ?? content); return r.ok; };
     const before = going.get(note.id), mine = before ? before.then(send) : send();
     going.set(note.id, mine);
     const ok = await mine;
     if (going.get(note.id) === mine) going.delete(note.id);
     if (!ok) waiting.current ??= content;
-    say(ok ? "Saved" : "Not saved");
+    say(!ok ? "Not saved" : kept ? "Saved on this device" : "Saved");
     return ok;
-  }, [note.id, say]);
-  useImperativeHandle(ref, () => ({ flush }), [flush]);
+  }, [note.id, say, take]);
+  useImperativeHandle(ref, () => ({ flush: () => flush() }), [flush]);
 
   const look = (e: Editor) => {
     const { selection: s } = e.state, $f = s.$from;
@@ -72,6 +91,9 @@ export const NoteEditor = forwardRef<EditorHandle, {
       attributes: { class: "bn-doc", "aria-label": note.title || "Note", role: "textbox", "aria-multiline": "true" },
       handleKeyDown: (_, e) => keys.current(e),
       handleClick: (_v, _p, e) => {
+        // A link to a place in here, such as a page of a book, opens in here.
+        const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a[href^='/']");
+        if (a && !a.getAttribute("href")!.startsWith("//") && !e.metaKey && !e.ctrlKey) { e.preventDefault(); e.stopPropagation(); live.current.go(a.getAttribute("href")!); return true; }
         const el = (e.target as HTMLElement).closest<HTMLElement>("[data-to], [data-tag]");
         if (!el || e.shiftKey) return false;
         if (el.dataset.to) live.current.onLink(el.dataset.to); else live.current.onTag?.(el.dataset.tag!);
@@ -86,11 +108,12 @@ export const NoteEditor = forwardRef<EditorHandle, {
     onSelectionUpdate: ({ editor: e }) => look(e), onBlur: () => setTimeout(() => setAsk(null), 160),
   });
 
+  ed.current = editor;
   useEffect(() => { known.current = new Set(names.map(key)); if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(again, true)); }, [names, editor]);
   useEffect(() => {
-    const go = () => void flush();
+    const go = () => void flush(true);
     window.addEventListener("pagehide", go);
-    return () => { window.removeEventListener("pagehide", go); go(); };
+    return () => { window.removeEventListener("pagehide", go); void flush(); };
   }, [flush]);
 
   const q = ask ? key(ask.q) : "", near = (list: string[]) => list.filter((n) => key(n).includes(q)).sort((a, b) => Number(key(b).startsWith(q)) - Number(key(a).startsWith(q))).slice(0, 7);

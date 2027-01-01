@@ -5,6 +5,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { LINK, TAG } from "@/core/brain";
+import { Code } from "./code-block";
 
 export const again = new PluginKey<DecorationSet>("brain-links");
 
@@ -39,8 +40,8 @@ function draw(state: EditorState, known: (title: string) => boolean): Decoration
 
 /** What a note can hold. Everything that opens one uses this list: an editor that lacks a part of it throws that part away. */
 export const parts = (known: (title: string) => boolean, hint: string) => [
-  StarterKit.configure({ heading: { levels: [1, 2, 3] }, link: { openOnClick: true, HTMLAttributes: { rel: "noreferrer noopener", target: "_blank" } } }),
-  TaskList, TaskItem.configure({ nested: true }), Placeholder.configure({ placeholder: hint }),
+  StarterKit.configure({ codeBlock: false, heading: { levels: [1, 2, 3] }, link: { openOnClick: true, HTMLAttributes: { rel: "noreferrer noopener", target: "_blank" } } }),
+  Code, TaskList, TaskItem.configure({ nested: true }), Placeholder.configure({ placeholder: hint }),
   Extension.create({
     name: "brainLinks",
     addProseMirrorPlugins: () => [new Plugin<DecorationSet>({

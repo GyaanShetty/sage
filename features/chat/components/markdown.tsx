@@ -1,8 +1,18 @@
 "use client";
 
 import { memo } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Diagram } from "@/components/diagram";
+
+/** A fence that says mermaid is drawn. Anything else is code. */
+const parts: Components = {
+  pre({ node, children }) {
+    const code = node?.children[0];
+    if (code?.type === "element" && [code.properties.className].flat().includes("language-mermaid")) return <Diagram text={code.children.map((c) => (c.type === "text" ? c.value : "")).join("")} />;
+    return <pre>{children}</pre>;
+  },
+};
 
 /** Assistant message renderer — styled for the pure-black glass theme. */
 export const Markdown = memo(function Markdown({ children }: { children: string }) {
@@ -19,7 +29,7 @@ export const Markdown = memo(function Markdown({ children }: { children: string 
         [&_pre_code]:bg-transparent [&_pre_code]:p-0
         [&_table]:my-3 [&_table]:w-full [&_td]:border [&_td]:border-border-glass [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-border-glass [&_th]:px-2 [&_th]:py-1 [&_th]:text-left"
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={parts}>{children}</ReactMarkdown>
     </div>
   );
 });

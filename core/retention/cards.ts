@@ -2,6 +2,7 @@ import { startOfTodayUtc, tzDay } from "@/lib/config";
 import { generateObject } from "ai";
 import { z } from "zod";
 import { getModel } from "@/infrastructure/llm";
+import { ahead, deck, schedule, type Deck, type Row } from "./schedule";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
 
 export interface Card {
@@ -9,97 +10,45 @@ export interface Card {
   front: string;
   back: string;
   source: string;
-  ease: number;      // SM-2 ease factor
-  interval: number;  // days
-  reps: number;
   dueAt: string;     // ISO
 }
+type Stored = Omit<Card, "id"> & Row & { /** Every answer given, with its day, so the timing can be fitted to one person later. */ log?: [string, number][] };
 
 const TYPE = "review.card";
 
-export async function dueCards(limit = 20): Promise<Card[]> {
-  const { data } = await db
-    .from("Event").select("id, payload")
-    .eq("userId", DEFAULT_USER_ID).eq("type", TYPE)
-    .lte("payload->>dueAt", new Date().toISOString())
-    .limit(limit);
-  return (data ?? []).map((r) => ({ id: r.id as string, ...(r.payload as Omit<Card, "id">) }));
-}
-
-export async function allCardsCount(): Promise<number> {
-  const { count } = await db.from("Event").select("id", { count: "exact", head: true })
-    .eq("userId", DEFAULT_USER_ID).eq("type", TYPE);
-  return count ?? 0;
-}
-
-/**
- * SM-2 lite: grade 0-5 (again<3, good=4, easy=5).
- *
- * Pure, so it can be tested exactly. It used to trust its inputs, and every
- * one of them could ruin a card permanently rather than for one review:
- *
- * - An out-of-range or non-numeric grade fed straight into the ease formula.
- *   grade=7 nudges ease UP by more than a perfect answer should; NaN poisons
- *   ease, then interval, and `new Date(NaN)` throws when serialised — a card
- *   that can never be scheduled again.
- * - A card missing `ease` (an older row, a partial write) produced the same
- *   NaN cascade.
- * - Nothing capped the interval, so a long streak could schedule the next
- *   review a decade out. That is not retention, that is deletion with extra
- *   steps.
- */
-export const MAX_INTERVAL_DAYS = 365;
-
-export function schedule(
-  card: { ease?: number; interval?: number; reps?: number },
-  rawGrade: number,
-): { ease: number; interval: number; reps: number; dueInDays: number } {
-  // Clamp rather than reject: a grade is a UI affordance, and refusing the
-  // review outright would lose the answer the user actually gave.
-  const grade = Number.isFinite(rawGrade) ? Math.min(5, Math.max(0, Math.round(rawGrade))) : 0;
-
-  let ease = Number.isFinite(card.ease) ? (card.ease as number) : 2.5;
-  let interval = Number.isFinite(card.interval) ? (card.interval as number) : 0;
-  let reps = Number.isFinite(card.reps) ? (card.reps as number) : 0;
-
-  if (grade < 3) {
-    // A lapse resets the schedule but keeps the ease it has earned — SM-2
-    // treats difficulty as a property of the card, not of one bad morning.
-    reps = 0;
-    interval = 1;
-  } else {
-    reps += 1;
-    interval = reps === 1 ? 1 : reps === 2 ? 6 : Math.round(interval * ease);
-    ease = Math.max(1.3, ease + (0.1 - (5 - grade) * (0.08 + (5 - grade) * 0.02)));
+/** What is due, and how the whole pile stands. Each card says how long every answer would put it away for. */
+export async function readDeck(limit = 30, now = new Date()): Promise<{ cards: (Pick<Card, "id" | "front" | "back" | "source"> & { ahead: number[] })[] } & Deck> {
+  const rows: (Stored & { id: string })[] = [], page = 1000;
+  // A read stops at a thousand rows whatever it is asked for.
+  for (let from = 0; from < 10 * page; from += page) {
+    const { data, error } = await db.from("Event").select("id, payload").eq("userId", DEFAULT_USER_ID).eq("type", TYPE).order("payload->>dueAt").order("id").range(from, from + page - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []).map((r) => ({ id: r.id as string, ...(r.payload as Stored) })));
+    if ((data?.length ?? 0) < page) break;
   }
-
-  interval = Math.min(MAX_INTERVAL_DAYS, Math.max(1, interval));
-  return { ease, interval, reps, dueInDays: interval };
+  const due = rows.filter((r) => !(Date.parse(r.dueAt) > now.getTime())).slice(0, limit);
+  return { ...deck(rows, now, tzDay), cards: due.map((r) => ({ id: r.id, front: r.front, back: r.back, source: r.source, ahead: ahead(r, now) })) };
 }
 
-export async function gradeCard(id: string, grade: number): Promise<void> {
-  const { data } = await db.from("Event").select("payload").eq("id", id).maybeSingle();
-  const c = data?.payload as Omit<Card, "id"> | undefined;
-  if (!c) return;
-  const next = schedule(c, grade);
-  const dueAt = new Date(Date.now() + next.dueInDays * 864e5).toISOString();
-  await db
-    .from("Event")
-    .update({ payload: { ...c, ease: next.ease, interval: next.interval, reps: next.reps, dueAt } })
-    .eq("id", id);
+export async function gradeCard(id: string, grade: number): Promise<boolean> {
+  const { data } = await db.from("Event").select("payload").eq("id", id).eq("userId", DEFAULT_USER_ID).eq("type", TYPE).maybeSingle();
+  const c = data?.payload as Stored | undefined;
+  if (!c) return false;
+  const { dueInDays, ...next } = schedule(c, grade), rest = { ...c };
+  delete rest.ease;
+  const { error } = await db.from("Event").update({ payload: { ...rest, ...next, dueAt: new Date(Date.now() + dueInDays * 864e5).toISOString(), log: [...(c.log ?? []), [tzDay(new Date()), Math.min(5, Math.max(0, Math.round(grade) || 0))]].slice(-60) } }).eq("id", id);
+  return !error;
 }
 
-async function addCards(cards: { front: string; back: string }[], source: string): Promise<number> {
-  let n = 0;
-  for (const c of cards) {
-    if (!c.front?.trim() || !c.back?.trim()) continue;
-    await db.from("Event").insert({
-      id: crypto.randomUUID(), userId: DEFAULT_USER_ID, type: TYPE,
-      payload: { front: c.front.trim(), back: c.back.trim(), source, ease: 2.5, interval: 0, reps: 0, dueAt: new Date().toISOString() },
-    });
-    n++;
-  }
-  return n;
+export async function addCards(cards: { front: string; back: string }[], source: string): Promise<number> {
+  const rows = cards.filter((c) => c.front?.trim() && c.back?.trim()).map((c) => ({
+    id: crypto.randomUUID(), userId: DEFAULT_USER_ID, type: TYPE,
+    payload: { front: c.front.trim(), back: c.back.trim(), source, reps: 0, dueAt: new Date().toISOString() },
+  }));
+  if (!rows.length) return 0;
+  const { error } = await db.from("Event").insert(rows);
+  if (error) throw new Error(error.message);
+  return rows.length;
 }
 
 const genSchema = z.object({ cards: z.array(z.object({ front: z.string(), back: z.string() })) });

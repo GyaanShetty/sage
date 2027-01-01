@@ -103,7 +103,7 @@ function Lab({ slug, view, solved, failed }: { slug?: string; view: View; solved
   /** The last code that was kept because it was right, so pressing Run twice keeps it once. */
   const keptCode = useRef("");
   const [run, setRun] = useState<RunResult | null>(null);
-  const [running, setRunning] = useState(false);
+  const [running, setRunning] = useState(false), [stage, setStage] = useState("Running");
   const [coaching, setCoaching] = useState<Coaching | null>(null);
   const [coachBusy, setCoachBusy] = useState<Level | null>(null);
   const [helpUsed, setHelpUsed] = useState<Level[]>([]);
@@ -210,8 +210,8 @@ function Lab({ slug, view, solved, failed }: { slug?: string; view: View; solved
   };
   const execute = async () => {
     if (running || !code.trim()) return;
-    setRunning(true); setRun(null); setChecks(null);
-    const body = stdin.trim() ? null : harness(lang, code, all), r = await runCode(lang, body ?? code, stdin);
+    setRunning(true); setStage("Running"); setRun(null); setChecks(null);
+    const body = stdin.trim() ? null : harness(lang, code, all), r = await runCode(lang, body ?? code, stdin, setStage);
     setRunning(false);
     if (!body || r.error) { setRun(r); return; }
     const { checks: out, rest } = readChecks(r.stdout, all);
@@ -365,7 +365,7 @@ function Lab({ slug, view, solved, failed }: { slug?: string; view: View; solved
               {/* Solving it and filing it are one thought, so they are one press apart. */}
               <button className="act" onClick={sendToPush} disabled={!code.trim()}><Upload aria-hidden /> Push</button>
               <button className="act" onClick={() => void note()} disabled={!code.trim() || !!noted}><BrainCircuit aria-hidden /> {noted && noted !== "busy" ? "In your brain" : "To brain"}</button>
-              <button className="act go" onClick={() => void execute()} disabled={running || !code.trim()} title="Ctrl or ⌘ and Enter">{running ? <i className="spin-b" aria-hidden /> : <Play aria-hidden />} {running ? "Running" : "Run"}</button>
+              <button className="act go" onClick={() => void execute()} disabled={running || !code.trim()} title="Ctrl or ⌘ and Enter">{running ? <i className="spin-b" aria-hidden /> : <Play aria-hidden />} {running ? stage : "Run"}</button>
             </header>
             {saveErr && <p className="k-err" role="alert">That did not save. The code is still here, so try again.</p>}
             {noted && noted !== "busy" && <p className="k-note">It is a page in your brain now. <Link href={`/board?n=${noted}`}>Say what made it work</Link></p>}

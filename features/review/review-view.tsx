@@ -1,93 +1,85 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2, Sparkles } from "lucide-react";
 import { PageHead } from "@/components/page";
 import { Standby } from "@/components/standby";
-import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, RotateCcw, Sparkles, Check } from "lucide-react";
-import { readJson } from "@/lib/share";
+import { notifyDataChanged } from "@/lib/live";
 import "@/features/dashboard/command.css";
+import "./review.css";
 
-interface Card { id: string; front: string; back: string; source: string }
+interface Card { id: string; front: string; back: string; source: string; ahead: number[]; /** Missed a moment ago. It is only shown, and the answer is not counted twice. */ second?: true }
+interface Pile { cards: Card[]; total: number; due: number; fresh: number; known: number | null; week: number[] }
+
+const GRADES = [["Again", 2], ["Hard", 3], ["Good", 4], ["Easy", 5]] as const;
+const gap = (d: number) => (d < 30 ? `${d} day${d === 1 ? "" : "s"}` : d < 360 ? `${Math.round(d / 30.4)} mo` : "1 year");
+const dayName = (i: number) => (i === 0 ? "Today" : new Date(Date.now() + i * 864e5).toLocaleDateString("en-GB", { weekday: "short" }));
 
 export function ReviewView() {
-  const [cards, setCards] = useState<Card[] | null>(null);
-  const [total, setTotal] = useState(0);
-  const [i, setI] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const [genning, setGenning] = useState(false);
-  const [doneCount, setDoneCount] = useState(0);
-
-  const show = useCallback((j: { data?: { cards?: Card[]; total?: number } } | null) => {
-    setCards(j?.data?.cards ?? []);
-    setTotal(j?.data?.total ?? 0);
-    setI(0); setFlipped(false); setDoneCount(0);
+  const [pile, setPile] = useState<Pile | null>(null), [cards, setCards] = useState<Card[]>([]), [i, setI] = useState(0), [flipped, setFlipped] = useState(false);
+  const [genning, setGenning] = useState(false), [done, setDone] = useState(0), [bad, setBad] = useState("");
+  const load = useCallback(async () => {
+    const j = await fetch("/api/review", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    if (!j?.ok) { setBad("Your cards did not load."); return; }
+    setBad(""); setPile(j.data as Pile); setCards((j.data as Pile).cards); setI(0); setFlipped(false); setDone(0);
   }, []);
-  const load = useCallback(async () => show(await readJson("/api/review").catch(() => null)), [show]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
-  const card = cards?.[i];
-
-  const grade = async (g: number) => {
-    if (!card) return;
-    await fetch("/api/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: card.id, grade: g }) });
-    setDoneCount((n) => n + 1);
-    setFlipped(false);
-    setI((x) => x + 1);
+  const card = cards[i], left = cards.length - i;
+  const answer = (g: number) => {
+    if (!card || !flipped) return;
+    setFlipped(false); setI(i + 1);
+    if (card.second) return;
+    setDone((n) => n + 1);
+    // Missed ones come round once more before the end, while they are still warm.
+    if (g < 3) setCards((c) => [...c, { ...card, second: true }]);
+    void fetch("/api/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: card.id, grade: g }), keepalive: true })
+      .then((r) => r.ok).catch(() => false).then((ok) => { if (ok) notifyDataChanged("review"); else setBad(`“${card.front.slice(0, 60)}” was not saved, so it will be asked again.`); });
   };
-
   const generate = async () => {
-    setGenning(true);
-    await fetch("/api/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "generate" }) });
-    setGenning(false);
-    load();
+    setGenning(true); setBad("");
+    const j = await fetch("/api/review", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "generate" }) }).then((r) => r.json()).catch(() => null);
+    setGenning(false); await load();
+    if (!j?.ok) setBad("No cards were made. Try it again."); else if (!j.data.generated) setBad("There was nothing new to make cards from today.");
   };
 
-  const finished = cards && i >= cards.length;
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
+  keys.current = (e) => {
+    if (!card || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea, [contenteditable=true], [role=dialog]")) return;
+    const n = Number(e.key);
+    if (e.key === " " && !(e.target as HTMLElement).closest?.("button")) { e.preventDefault(); setFlipped(!flipped); }
+    else if (flipped && n >= 1 && n <= 4) { e.preventDefault(); answer(GRADES[n - 1][1]); }
+  };
+  useEffect(() => { const f = (e: KeyboardEvent) => keys.current(e); window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
 
+  const most = Math.max(1, ...(pile?.week ?? []));
   return (
     <div className="pg">
-      <PageHead title={!cards ? "Review" : cards.length - i > 0 ? `${cards.length - i} to go` : "Nothing due"} facts={[`${total} card${total === 1 ? "" : "s"} in the deck`, doneCount > 0 && `${doneCount} done just now`]}>
-        <button onClick={generate} disabled={genning} className="act go">{genning ? <i className="spin-b" /> : <Sparkles aria-hidden />} Make cards from today</button>
+      <PageHead title={!pile ? "Review" : left > 0 ? `${left} to go` : "Nothing due"} facts={[pile && `${pile.total} card${pile.total === 1 ? "" : "s"}`, pile?.known != null && `you know about ${Math.round(pile.known * 100)}% of them right now`, done > 0 && `${done} done just now`]}>
+        <button onClick={() => void generate()} disabled={genning} className="act go">{genning ? <i className="spin-b" /> : <Sparkles aria-hidden />} Make cards from today</button>
       </PageHead>
+      {bad && <p className="rv-bad" role="alert">{bad} {!pile && <button className="act" onClick={() => void load()}>Try again</button>}</p>}
+      {!pile && !bad && <div className="mb-load"><Loader2 className="size-5 animate-spin" /></div>}
 
-      {cards === null && <div className="mb-load"><Loader2 className="size-5 animate-spin" /></div>}
-
-      {cards && cards.length === 0 && (
-        <Standby sight="orbits" title="All caught up">New cards come from your morning reading and your notes, once a day. Each one returns just before you would have forgotten it.</Standby>
-      )}
-
-      {card && !finished && (
+      {pile && !cards.length && <Standby sight="orbits" title="All caught up">New cards come from your morning reading, your notes and your lectures. Each one returns just before you would have forgotten it.</Standby>}
+      {card && (
         <div className="rv-stage">
-          <div className="rv-progress">{i + 1} / {cards.length}</div>
-          <motion.button key={card.id} className="rv-card" onClick={() => setFlipped((f) => !f)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <span className="rv-src">{card.source}</span>
-            <AnimatePresence mode="wait">
-              {!flipped ? (
-                <motion.div key="f" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rv-face">
-                  <p className="rv-q">{card.front}</p>
-                  <span className="rv-hint">tap to reveal</span>
-                </motion.div>
-              ) : (
-                <motion.div key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rv-face">
-                  <p className="rv-a">{card.back}</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.button>
-
-          {flipped && (
-            <motion.div className="rv-grades" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-              <button onClick={() => grade(2)} className="rv-g again"><RotateCcw className="size-3.5" /> Again</button>
-              <button onClick={() => grade(4)} className="rv-g good">Good</button>
-              <button onClick={() => grade(5)} className="rv-g easy"><Check className="size-3.5" /> Easy</button>
-            </motion.div>
-          )}
+          <button key={`${card.id}${card.second ?? ""}`} className="rv-card" onClick={() => setFlipped(!flipped)} aria-live="polite">
+            <span className="rv-src">{card.second ? "once more" : card.source}</span>
+            <span className="rv-face"><span className={flipped ? "rv-was" : "rv-q"}>{card.front}</span>{flipped ? <span className="rv-a">{card.back}</span> : <span className="rv-hint">Press for the answer</span>}</span>
+          </button>
+          <div className="rv-grades" data-off={!flipped || undefined}>
+            {card.second ? <button className="rv-g" disabled={!flipped} onClick={() => answer(4)}>Got it</button>
+              : GRADES.map(([name, g], n) => <button key={name} className="rv-g" disabled={!flipped} title={`${n + 1} on the keyboard`} onClick={() => answer(g)}><b>{name}</b><small>{gap(card.ahead[n])}</small></button>)}
+          </div>
         </div>
       )}
+      {pile && cards.length > 0 && !card && <Standby sight="orbits" title={`${done} card${done === 1 ? "" : "s"} done`} actions={<button onClick={() => void load()} className="act">Check for more</button>}>Each comes back when you would be about one in ten likely to have lost it.</Standby>}
 
-      {finished && cards.length > 0 && (
-        <Standby sight="orbits" title={`${doneCount} card${doneCount === 1 ? "" : "s"} done`} actions={<button onClick={load} className="act">Check for more</button>}>They come back when they are due.</Standby>
+      {pile && pile.total > 0 && (
+        <section className="rv-week" aria-label="Cards coming back this week">
+          {pile.week.map((n, d) => <div key={d}><i style={{ height: `${(n / most) * 100}%` }} aria-hidden /><b>{n}</b><small>{dayName(d)}</small></div>)}
+        </section>
       )}
     </div>
   );

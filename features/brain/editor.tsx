@@ -2,7 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
-import { Brackets, Code2, Heading, List, ListChecks, ListOrdered, Minus, Quote, Redo2, Undo2 } from "lucide-react";
+import { Brackets, Code2, Heading, List, ListChecks, ListOrdered, Minus, Quote, Redo2, Undo2, Workflow } from "lucide-react";
 import { key } from "@/core/brain";
 import { again, parts } from "./marks";
 import { going, type Note } from "./note";
@@ -16,6 +16,7 @@ const CMDS: Cmd[] = [
   { id: "numbers", name: "Numbers", icon: ListOrdered, run: (e) => e.chain().focus().toggleOrderedList().run() },
   { id: "quote", name: "Quote", icon: Quote, run: (e) => e.chain().focus().toggleBlockquote().run() },
   { id: "code", name: "Code", icon: Code2, run: (e) => e.chain().focus().toggleCodeBlock().run() },
+  { id: "diagram", name: "Diagram", icon: Workflow, run: (e) => e.chain().focus().insertContent({ type: "codeBlock", attrs: { language: "mermaid" }, content: [{ type: "text", text: "flowchart LR\n  A[Start] --> B{Is it clear?}\n  B -->|Yes| C[Do it]\n  B -->|No| D[Ask]" }] }).run() },
   { id: "line", name: "Line", icon: Minus, run: (e) => e.chain().focus().setHorizontalRule().run() },
   { id: "link", name: "Link a note", icon: Brackets, run: (e) => e.chain().focus().insertContent("[[").run() },
 ];

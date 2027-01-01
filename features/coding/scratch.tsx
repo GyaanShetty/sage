@@ -15,7 +15,7 @@ const fresh = (): Scrap => ({ id: crypto.randomUUID(), name: "", lang: "python3"
 /** Code that belongs to no problem: try a thing, and find it again. */
 export function Scratch() {
   const feed = useFeed<Scrap[]>("/api/code/scratch", {}), [mine, setMine] = useState<Scrap[] | null>(null), list = mine ?? (feed.old ? null : feed.data);
-  const [it, setIt] = useState<Scrap | null>(null), [run, setRun] = useState<RunResult | null>(null), [busy, setBusy] = useState(false), [state, setState] = useState<"" | "saving" | "saved" | "failed">(""), [sure, setSure] = useState(false);
+  const [it, setIt] = useState<Scrap | null>(null), [run, setRun] = useState<RunResult | null>(null), [busy, setBusy] = useState(false), [state, setState] = useState<"" | "saving" | "saved" | "failed">(""), [sure, setSure] = useState(false), [stage, setStage] = useState("Running");
   const live = useRef(it), timer = useRef<ReturnType<typeof setTimeout> | null>(null), dirty = useRef(false), from = useRef(list);
   live.current = it; from.current = list;
   useEffect(() => { if (list && !it) setIt(list[0] ?? fresh()); }, [list, it]);
@@ -31,7 +31,7 @@ export function Scratch() {
   useEffect(() => { const f = () => void put.current(); window.addEventListener("pagehide", f); return () => { window.removeEventListener("pagehide", f); f(); }; }, []);
   const edit = (by: Partial<Scrap>) => { setIt((s) => (s ? { ...s, ...by } : s)); dirty.current = true; setState(""); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => void put.current(), 900); };
   const open = (s: Scrap) => { void save(); setIt(s); setRun(null); setSure(false); setState(""); };
-  const go = async () => { if (!it || busy || !it.code.trim()) return; setBusy(true); setRun(null); setRun(await runCode(it.lang, it.code, it.stdin)); setBusy(false); };
+  const go = async () => { if (!it || busy || !it.code.trim()) return; setBusy(true); setStage("Running"); setRun(null); setRun(await runCode(it.lang, it.code, it.stdin, setStage)); setBusy(false); };
   const drop = async () => {
     if (!it) return;
     if (!sure) { setSure(true); setTimeout(() => setSure(false), 4000); return; }
@@ -51,7 +51,7 @@ export function Scratch() {
           <select className="fld" value={it.lang} aria-label="Language" onChange={(e) => { const l = e.target.value; if (isLang(l)) edit({ lang: l, ...(Object.values(START).includes(it.code) || !it.code.trim() ? { code: START[l] } : {}) }); }}>{LANGS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select>
           <span className="k-note" role="status">{{ "": "", saving: "Saving", saved: "Saved", failed: "Not saved" }[state]}</span>
           <button className={`act${sure ? "" : " icon"}`} onClick={() => void drop()} aria-label={sure ? undefined : "Delete this file"}>{sure ? "Delete it for good" : <Trash2 aria-hidden />}</button>
-          <button className="act go" onClick={() => void go()} disabled={busy || !it.code.trim()} title="Ctrl or ⌘ and Enter">{busy ? <i className="spin-b" aria-hidden /> : <Play aria-hidden />} {busy ? "Running" : "Run"}</button>
+          <button className="act go" onClick={() => void go()} disabled={busy || !it.code.trim()} title="Ctrl or ⌘ and Enter">{busy ? <i className="spin-b" aria-hidden /> : <Play aria-hidden />} {busy ? stage : "Run"}</button>
         </header>
         <Editor code={it.code} lang={it.lang} label="Scratch code" onChange={(code) => edit({ code })} onRun={() => void go()} />
         <details className="cl-stdin" open={!!it.stdin || undefined}><summary>Give it something to read</summary><textarea className="fld" value={it.stdin} onChange={(e) => edit({ stdin: e.target.value })} placeholder="Whatever your program reads from standard input" aria-label="Standard input" rows={3} /></details>

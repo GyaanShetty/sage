@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { Diagram } from "@/components/diagram";
 import { LINK } from "@/core/brain";
 import type { Doc } from "@/core/brain/md";
 
@@ -28,7 +29,7 @@ export function DocView({ doc, onLink }: { doc: Doc; onLink?: (title: string) =>
     case "taskItem": return <li className={doc.attrs?.checked ? "done" : ""}><i aria-hidden />{kids}</li>;
     case "listItem": return <li>{kids}</li>;
     case "blockquote": return <blockquote>{kids}</blockquote>;
-    case "codeBlock": return <pre>{doc.content?.[0]?.text}</pre>;
+    case "codeBlock": return doc.attrs?.language === "mermaid" ? <Diagram text={doc.content?.[0]?.text ?? ""} /> : <pre>{doc.content?.[0]?.text}</pre>;
     case "horizontalRule": return <hr />;
     case "hardBreak": return <br />;
     case "paragraph": return <p>{kids}</p>;

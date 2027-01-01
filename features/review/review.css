@@ -1,0 +1,14 @@
+.rv-card { font: inherit; color: inherit; }
+.rv-was { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.rv-stage .rv-hint { color: var(--muted); }
+.rv-stage .rv-src { color: var(--muted); }
+.rv-stage .rv-a { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-grades { width: min(560px, 92vw); transition: opacity .18s; } .rv-grades[data-off] { opacity: 0; pointer-events: none; }
+.rv-grades .rv-g { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 8px; border-radius: 12px; color: var(--ink); font-size: 14px; cursor: pointer; }
+.rv-grades .rv-g:hover { background: var(--panel-hi); border-color: var(--ink-4); }
+.rv-grades b { font-weight: 500; } .rv-grades small { font-size: 12px; color: var(--muted); }
+.rv-bad { margin: 12px 0; font-size: 13px; color: var(--down); }
+.rv-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; width: min(560px, 92vw); margin: 40px auto 0; }
+.rv-week > div { display: grid; grid-template-rows: 56px auto auto; justify-items: center; align-items: end; gap: 4px; font-variant-numeric: tabular-nums; }
+.rv-week i { width: 100%; min-height: 2px; border-radius: 4px; background: var(--ink-4); } .rv-week > div:first-child i { background: var(--ink); }
+.rv-week b { font-size: 13px; font-weight: 500; } .rv-week small { font-size: 12px; color: var(--muted); }

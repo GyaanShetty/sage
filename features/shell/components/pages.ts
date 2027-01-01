@@ -1,7 +1,7 @@
 import {
   Activity, AudioLines, Dumbbell, Boxes, BookMarked, BookOpen, Bot, Brain, Briefcase, CalendarDays, CandlestickChart, Code2, FileText,
   FolderKanban, GitBranch, GraduationCap, HeartPulse, House, LayoutDashboard, Mail, Map as MapIcon,
-  BrainCircuit, MessageSquare, Mic, Newspaper, PiggyBank, Radio, Repeat, Rotate3d, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise,
+  BrainCircuit, MessageSquare, Mic, Newspaper, PiggyBank, Radio, Repeat, Rotate3d, Scale, ScanSearch, Settings, Sparkles, Speech, SquareTerminal, Sunrise, Table2, Captions,
   Timer, UsersRound, Vault, Wallet, Waypoints, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -29,6 +29,7 @@ export const PAGES: Item[] = [
   { href: "/career", label: "Career", icon: Briefcase, hint: "applications", group: "WORK" },
   { href: "/mail", label: "Mail", icon: Mail, hint: "both inboxes", group: "WORK" },
   { href: "/code", label: "Code", icon: Code2, hint: "lab", group: "WORK" },
+  { href: "/data", label: "Data", icon: Table2, hint: "ask a spreadsheet · python", group: "WORK" },
   { href: "/push", label: "Push", icon: GitBranch, hint: "to github", group: "WORK" },
   { href: "/products", label: "Products", icon: Boxes, hint: "what you run and sell", group: "WORK" },
   { href: "/automations", label: "Automations", icon: Zap, hint: "when this, do that · apps", group: "WORK" },
@@ -43,6 +44,7 @@ export const PAGES: Item[] = [
   { href: "/knowledge", label: "Knowledge", icon: BookOpen, hint: "sources · papers", group: "MIND" },
   { href: "/read", label: "Read", icon: FileText, hint: "research", group: "MIND" },
   { href: "/study", label: "Study", icon: GraduationCap, hint: "subjects · units · hours", group: "MIND" },
+  { href: "/lecture", label: "Lectures", icon: Captions, hint: "record · notes · cards", group: "MIND" },
   { href: "/education", label: "Skills", icon: Sparkles, hint: "the 0-5 ledger", group: "MIND" },
   { href: "/exam", label: "Exams", icon: Timer, hint: "countdown · practice", group: "MIND" },
   { href: "/explain", label: "Explain", icon: Speech, hint: "say it back, get marked", group: "MIND" },
@@ -100,6 +102,7 @@ export const ALIASES: Record<string, string> = {
   dictate: "/capture", voice: "/capture", screenshot: "/capture",
   ramble: "/capture", jot: "/capture",
   backup: "/pulse", heartbeat: "/pulse", clock: "/pulse", jobs: "/pulse", diagnostics: "/pulse", broken: "/pulse",
+  spreadsheet: "/data", csv: "/data", excel: "/data", python: "/data", "bank statement": "/data", table: "/data", lecture: "/lecture", transcribe: "/lecture", transcript: "/lecture", recording: "/lecture",
   feynman: "/explain", concept: "/explain", understand: "/explain", flashcard: "/review",
   test: "/exam", revision: "/exam", syllabus: "/exam", countdown: "/exam",
 };

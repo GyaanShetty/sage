@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getModel } from "@/infrastructure/llm";
 import { HUMAN_RULES, OWNER } from "@/lib/config";
 import { db, DEFAULT_USER_ID } from "@/infrastructure/db/supabase";
-import { schedule } from "@/core/retention/cards";
+import { schedule } from "@/core/retention/schedule";
 
 /**
  * The Feynman loop.
@@ -21,7 +21,7 @@ import { schedule } from "@/core/retention/cards";
  * it has never seen, and mark you up for fluent nonsense that happens to sound
  * like the literature.
  *
- * The grade drives spacing through the same SM-2 code the flashcards use.
+ * The grade drives spacing through the same code the flashcards use.
  * There is no reason for this to have its own scheduler, and two schedulers
  * would be two things to get wrong.
  */
@@ -47,8 +47,12 @@ export interface Concept {
   /** Optional link back to a skill, so the education page can group them. */
   skillId?: string;
   attempts: Attempt[];
-  /** SM-2 state, shared with the flashcards. */
-  ease: number;
+  /** When to ask again, kept the way the flashcards keep it. `ease` is from before, and read once. */
+  ease?: number;
+  stability?: number;
+  difficulty?: number;
+  lapses?: number;
+  last?: string;
   interval: number;
   reps: number;
   dueAt: string;
@@ -58,9 +62,9 @@ export interface Concept {
 }
 
 /**
- * Score → SM-2 grade.
+ * Score → a grade.
  *
- * The 0-100 score is what a grader can express; SM-2 wants 0-5. Mapped so that
+ * The 0-100 score is what a grader can express; the schedule wants 0-5. Mapped so that
  * anything under 60 counts as a lapse, because an explanation with a real hole
  * in it should come back tomorrow, not in a fortnight.
  */
@@ -113,7 +117,6 @@ export async function addConcept(input: {
     ...(input.sourceUrl?.trim() ? { sourceUrl: input.sourceUrl.trim().slice(0, 500) } : {}),
     ...(input.skillId ? { skillId: input.skillId } : {}),
     attempts: [],
-    ease: 2.5,
     interval: 0,
     reps: 0,
     // Due immediately: he marked it because he does not understand it.
@@ -204,7 +207,7 @@ export async function gradeExplanation(id: string, explanation: string): Promise
     // Attempts are kept whole — the trail is the point, and rereading a bad
     // early explanation next to a good later one is most of the value.
     attempts: [...(prev.attempts ?? []), attempt].slice(-30),
-    ease: next.ease, interval: next.interval, reps: next.reps, dueAt,
+    stability: next.stability, difficulty: next.difficulty, lapses: next.lapses, last: next.last, interval: next.interval, reps: next.reps, dueAt,
   };
 
   await db.from("Event").update({ payload }).eq("id", id);

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { dueCards, gradeCard, allCardsCount, generateDailyCards } from "@/core/retention/cards";
+import { gradeCard, generateDailyCards, readDeck } from "@/core/retention/cards";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [cards, total] = await Promise.all([dueCards(30), allCardsCount()]);
-  return NextResponse.json({ ok: true, data: { cards, total } });
+  try { return NextResponse.json({ ok: true, data: await readDeck() }); }
+  catch (e) { return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 503 }); }
 }
 
 export async function POST(req: Request) {
@@ -15,8 +15,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, data: { generated: n } });
   }
   if (body.id && typeof body.grade === "number") {
-    await gradeCard(body.id, body.grade);
-    return NextResponse.json({ ok: true });
+    return (await gradeCard(body.id, body.grade)) ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: "That answer was not saved." }, { status: 500 });
   }
   return NextResponse.json({ ok: false, error: "bad request" }, { status: 400 });
 }

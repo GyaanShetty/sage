@@ -1,0 +1,7 @@
+.py-chart, .py-sheet { margin: 0; min-width: 0; }
+.py-chart img { display: block; width: 100%; max-width: 920px; height: auto; border-radius: var(--k-r-sm, 10px); background: #141414; }
+.py-sheet { display: grid; gap: 8px; justify-items: start; } .py-sheet figcaption { font-size: 13.5px; color: var(--ink); }
+.py-sheet > div { max-width: 100%; overflow-x: auto; } .py-sheet > div:focus-visible { outline: 1px solid var(--ink-3); outline-offset: 2px; }
+.py-sheet table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.py-sheet :is(th, td) { padding: 7px 18px 7px 0; text-align: left; white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--line); }
+.py-sheet th { font-weight: 400; color: var(--muted); } .py-sheet .n { text-align: right; } .py-sheet td { color: var(--ink); }

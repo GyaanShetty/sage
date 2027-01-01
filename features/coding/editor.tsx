@@ -2,6 +2,8 @@
 
 import { useMemo, useRef } from "react";
 import { tint } from "@/core/code/tint";
+import type { Rich, Stage } from "@/features/python/run";
+import { Charts } from "@/features/python/charts";
 import { onTab, onShiftTab, onEnter, onCloseBracket, type EditState } from "./indent";
 
 export const LANGS = [
@@ -16,8 +18,11 @@ export const LANGS = [
 export type LangKey = (typeof LANGS)[number]["key"];
 export const isLang = (v: unknown): v is LangKey => LANGS.some((l) => l.key === v);
 
-export interface RunResult { ok: boolean; stdout: string; stderr: string; code: number | null; error?: string; timedOut: boolean }
-export const runCode = async (lang: string, source: string, stdin = ""): Promise<RunResult> => {
+const STAGES: Record<Stage, string> = { start: "Starting Python", packages: "Getting parts", run: "Running" };
+export interface RunResult { ok: boolean; stdout: string; stderr: string; code: number | null; error?: string; timedOut: boolean; /** Tables and charts, from Python. */ rich?: Rich[]; here?: boolean }
+/** Python runs on this device. If it can't, or for anything else, the code goes to a public runner. */
+export const runCode = async (lang: string, source: string, stdin = "", onStage?: (say: string) => void): Promise<RunResult> => {
+  if (lang === "python3") { const r = await (await import("@/features/python/run")).runPython(source, { stdin, patience: 20_000, onStage: (s) => onStage?.(STAGES[s]) }); if (!r.error) return { ...r, here: true }; onStage?.("Running it elsewhere"); }
   const j = await fetch("/api/code/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lang, source, stdin }) }).then((r) => r.json()).catch(() => null);
   return j?.ok ? (j.data as RunResult) : { ok: false, stdout: "", stderr: "", code: null, timedOut: false, error: j?.error ?? "The runner didn't answer." };
 };
@@ -59,7 +64,8 @@ export function Out({ run }: { run: RunResult }) {
     <div className={`cl-out ${run.ok ? "ok" : "bad"}`} role="status">
       <h2>{run.error ? "The runner did not run it" : run.timedOut ? "Ran out of time" : run.ok ? "It ran" : `Stopped with code ${run.code ?? "?"}`}</h2>
       {run.error && <pre>{run.error}</pre>}{run.stdout && <pre>{run.stdout}</pre>}{run.stderr && <pre>{run.stderr}</pre>}
-      {!run.error && !run.stdout && !run.stderr && <p className="k-note">It printed nothing.</p>}
+      {run.rich && <Charts rich={run.rich} />}
+      {!run.error && !run.stdout && !run.stderr && !run.rich?.length && <p className="k-note">It printed nothing.</p>}
     </div>
   );
 }

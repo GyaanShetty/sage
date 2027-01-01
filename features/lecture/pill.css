@@ -1,0 +1,1 @@
+.lc-pill { position: fixed; z-index: 60; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 16px; border-radius: 20px; background: #f2f2f0; color: #101010; font-size: 13.5px; text-decoration: none; } .lc-pill i { width: 8px; height: 8px; border-radius: 50%; background: #e5484d; }

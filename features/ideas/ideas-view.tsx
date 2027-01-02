@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check, ChevronLeft, FilePlus2, Layers, Play, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, FilePlus2, Layers, Play, Plus, Search, Shuffle, Trash2, X } from "lucide-react";
 import { Scenery } from "@/components/kit";
 import { Lines } from "@/components/skeleton";
 import { answered, find, GRADES, ideaBy, IDEAS, levelOf, ofTheDay, PATHS, placeOf, round, SUBJECTS, subjects, type Idea, type Question, type States, type Subject } from "@/core/ideas";
@@ -19,6 +19,10 @@ const tell = <T,>(b: object): Promise<{ ok: boolean; data?: T; error?: string }>
   fetch("/api/ideas", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json()).catch(() => ({ ok: false, error: navigator.onLine ? "Nothing answered. Try it once more." : "That needs a connection." }));
 const SAYS = { new: "Not read yet", read: "Started", known: "Known" } as const;
 const MINE = "mine";
+const SHOW = { all: "All of them", new: "Not read yet", read: "Started", known: "Known", disputed: "Disputed" } as const;
+type Show = keyof typeof SHOW;
+/** Where you were in the list, so coming back from an idea doesn't start you at the top. */
+const left: { d: Subject | typeof MINE | ""; q: string; show: Show; top: number; page: number } = { d: "", q: "", show: "all", top: 0, page: 0 };
 
 export function IdeasView() {
   const q = useSearchParams(), id = q.get("i"), go = q.get("practise");
@@ -37,9 +41,20 @@ interface Shared { states: States | null; setStates: (f: (s: States | null) => S
 /* ── everything ─────────────────────────────────────────────────────────── */
 
 function Library({ states, own, setOwn, all, bad }: Shared & { bad: string }) {
-  const [d, setD] = useState<Subject | typeof MINE | "">(""), [q, setQ] = useState(""), want = useDeferredValue(q);
+  const [d, setD] = useState(left.d), [q, setQ] = useState(left.q), [show, setShow] = useState(left.show), box = useRef<HTMLDivElement>(null), to = useRouter(), want = useDeferredValue(q);
   const s = states ?? {}, today = states ? ofTheDay(s) : null, known = all.filter((i) => levelOf(s[i.id]) === "known").length, read = all.filter((i) => s[i.id]?.read).length;
-  const list = find(want, d === MINE ? own : d ? all.filter((i) => i.d === d) : all);
+  useEffect(() => { Object.assign(left, { d, q, show }); }, [d, q, show]);
+  useEffect(() => {
+    const scroller = document.querySelector("main") ?? document.documentElement, { top, page } = left;
+    const f = requestAnimationFrame(() => { if (box.current) box.current.scrollTop = top; if (page) scroller.scrollTop = page; });
+    return () => cancelAnimationFrame(f);
+  }, []);
+  const mark = () => { left.top = box.current?.scrollTop ?? 0; left.page = (document.querySelector("main") ?? document.documentElement).scrollTop; };
+  const fits = (i: Idea) => show === "all" || (show === "disputed" ? i.ev.grade === "disputed" : levelOf(s[i.id]) === show);
+  const list = find(want, d === MINE ? own : d ? all.filter((i) => i.d === d) : all).filter(fits);
+  // A search is in order of fit. Everything at once is easier to walk through by subject.
+  const groups = !d && !want.trim() ? subjects.map((x) => ({ x, of: list.filter((i) => i.d === x) })).filter((g) => g.of.length) : null;
+  const rows = (of: Idea[]) => <ul>{of.map((i) => { const l = levelOf(s[i.id]); return <li key={i.id}><Link href={placeOf(i.id)} prefetch={false} onClick={mark}><span className="lv" data-l={l} role="img" aria-label={SAYS[l]}>{l === "known" && <Check aria-hidden />}</span><b>{i.name}</b><span>{i.gist}</span></Link></li>; })}</ul>;
   return (
     <div className="k-page id">
       <Scenery plate="night">
@@ -56,17 +71,20 @@ function Library({ states, own, setOwn, all, bad }: Shared & { bad: string }) {
           return <li key={p.id}><Link href={`${placeOf(next)}&path=${p.id}`}><b>{p.name}</b><span>{p.says}</span><small>{done === p.ids.length ? "All read" : `${done} of ${p.ids.length} read`}</small><span className="k-bar"><i style={{ width: `${(done / p.ids.length) * 100}%` }} /></span></Link></li>;
         })}</ul></section>
         <nav className="id-subjects" aria-label="Subjects">
-          <button aria-pressed={!d} onClick={() => setD("")}><b>Everything</b><small>{known} of {all.length} known</small></button>
-          {subjects.map((x) => { const of = all.filter((i) => i.d === x), k = of.filter((i) => levelOf(s[i.id]) === "known").length; return <button key={x} aria-pressed={d === x} onClick={() => setD(x)}><b>{SUBJECTS[x].name}</b><small>{k ? `${k} of ${of.length} known` : SUBJECTS[x].says}</small></button>; })}
+          <button aria-pressed={!d} onClick={() => setD("")}><b>Everything</b><small>{all.length}</small></button>
+          {subjects.map((x) => { const of = all.filter((i) => i.d === x), r = of.filter((i) => levelOf(s[i.id]) !== "new").length; return <button key={x} aria-pressed={d === x} onClick={() => setD(x)}><b>{SUBJECTS[x].name}</b><small>{r ? <><span className="sr-only">{r} read, of </span><span aria-hidden>{r}/</span></> : null}{of.length}</small></button>; })}
           {own.length > 0 && <button aria-pressed={d === MINE} onClick={() => setD(MINE)}><b>Added by you</b><small>{own.length}</small></button>}
         </nav>
         <section className="id-list" aria-labelledby="id-list">
-          <header><h2 id="id-list">{d === MINE ? "Added by you" : d ? SUBJECTS[d].name : "Every idea"}</h2><label className="id-find"><Search aria-hidden /><input className="fld" type="search" placeholder="Find an idea" aria-label="Find an idea" value={q} onChange={(e) => setQ(e.target.value)} /></label>{d && d !== MINE && <Link className="act" href={`/ideas?practise=${d}`}><Play aria-hidden /> Practise these</Link>}</header>
-          {list.length ? <ul>{list.map((i) => { const l = levelOf(s[i.id]); return <li key={i.id}><Link href={placeOf(i.id)}><span className="lv" data-l={l} role="img" aria-label={SAYS[l]}>{l === "known" && <Check aria-hidden />}</span><b>{i.name}</b><span>{i.gist}</span></Link></li>; })}</ul>
-            : <p className="k-note id-none">Nothing here matches &ldquo;{want}&rdquo;. You can have it written below.</p>}
+          <header><h2 id="id-list">{d === MINE ? "Added by you" : d ? SUBJECTS[d].name : "Every idea"}</h2><label className="id-find"><Search aria-hidden /><input className="fld" type="search" placeholder="Find an idea" aria-label="Find an idea" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+            <select className="fld id-show" aria-label="Which to show" value={show} onChange={(e) => setShow(e.target.value as Show)}>{(Object.keys(SHOW) as Show[]).map((k) => <option key={k} value={k}>{SHOW[k]}</option>)}</select>
+            <button className="act" disabled={!list.length} onClick={() => to.push(placeOf(list[Math.floor(Math.random() * list.length)].id))}><Shuffle aria-hidden /> Any one</button>{d && d !== MINE && <Link className="act" href={`/ideas?practise=${d}`}><Play aria-hidden /> Practise these</Link>}</header>
+          {d && d !== MINE && <p className="k-note">{SUBJECTS[d].says}.</p>}
+          {list.length ? <div ref={box} className="id-all" key={`${d}${show}`} tabIndex={0} role="group" aria-labelledby="id-list">{groups ? groups.map((g) => <section key={g.x} aria-label={SUBJECTS[g.x].name}><h3>{SUBJECTS[g.x].name} <small>{g.of.length}</small></h3>{rows(g.of)}</section>) : rows(list)}</div>
+            : <p className="k-note id-none">{want.trim() ? <>Nothing here matches &ldquo;{want}&rdquo;{show === "all" ? ". You can have it written below." : ` among ${SHOW[show].toLowerCase()}.`}</> : "None yet."}</p>}
         </section>
         <Ask all={all} />
-        <Add key={list.length ? "" : want} start={list.length ? "" : want} setOwn={setOwn} />
+        <Add key={list.length || show !== "all" ? "" : want} start={list.length || show !== "all" ? "" : want} setOwn={setOwn} />
       </div>
     </div>
   );

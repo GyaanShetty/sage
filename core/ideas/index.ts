@@ -1,17 +1,26 @@
 import { tzDay } from "@/lib/config";
-import { IDEAS } from "./list";
+import { IDEAS as FIRST } from "./list";
+import { MORE } from "./more";
 import type { Figure } from "./figures";
 
 /** Mental models and concepts: what they are, how one is practised, and when it counts as known. */
 
 export const SUBJECTS = {
   think: { name: "Thinking", says: "Deciding well when you aren't sure" },
+  argue: { name: "Arguments", says: "Spotting a bad one, your own first" },
   mind: { name: "Psychology", says: "How minds go wrong, yours included" },
   business: { name: "Business", says: "Why some companies last" },
   money: { name: "Money", says: "What it does when you aren't looking" },
+  economy: { name: "Economics", says: "Why people trade, hoard and queue" },
+  numbers: { name: "Numbers", says: "Chance, averages and being fooled by both" },
+  systems: { name: "Systems", says: "Loops, limits and delays" },
+  science: { name: "Science", says: "Borrowed from physics, chemistry and biology" },
+  strategy: { name: "Strategy", says: "When other people are also choosing" },
+  living: { name: "Philosophy", says: "How to live, and what's fair" },
+  tech: { name: "Computing", says: "Building things that keep working" },
+  design: { name: "Design and story", says: "Making it clear, and making it land" },
   body: { name: "Fitness", says: "What makes a body change" },
   learn: { name: "Learning", says: "Making things stick" },
-  systems: { name: "Systems", says: "Loops, limits and numbers" },
   people: { name: "People", says: "Persuading, dealing, working together" },
 } as const;
 export type Subject = keyof typeof SUBJECTS;
@@ -23,7 +32,7 @@ export interface Idea {
   /** A small story that this idea explains. */ ask: string;
   rel: string[]; fig?: Figure; ev: { grade: Grade; note?: string; ref?: string; doi?: string };
 }
-export { IDEAS };
+export const IDEAS: Idea[] = [...FIRST, ...MORE];
 export const GRADES: Record<Grade, { name: string; says: string }> = {
   studied: { name: "Well supported", says: "Research backs it." },
   disputed: { name: "Disputed", says: "The popular version is stronger than the evidence." },
@@ -45,6 +54,12 @@ export const PATHS: Path[] = [
   { id: "strong", name: "Get stronger", says: "The few things that do most of it", ids: ["progressive-overload", "training-volume", "near-failure", "protein", "recovery", "daily-steps"] },
   { id: "study", name: "Study less, keep more", says: "For this semester", ids: ["testing-effect", "spacing", "interleaving", "feynman", "deliberate-practice", "implementation-intentions"] },
   { id: "persuade", name: "Work with people", says: "Ask, answer and agree", ids: ["incentives", "framing", "anchoring", "batna", "steelman", "bystander"] },
+  { id: "debate", name: "Win an honest argument", says: "Spot the trick, and don't use it", ids: ["straw-man", "false-dilemma", "motte-bailey", "burden-of-proof", "ad-hominem", "moving-goalposts", "charity-principle"] },
+  { id: "news", name: "Read the news", says: "Numbers that are true and misleading", ids: ["denominator", "relative-absolute", "correlation-causation", "averages-lie", "sampling-bias", "significant", "p-hacking"] },
+  { id: "myths", name: "Things that aren't so", says: "Famous, repeated, and shaky", ids: ["learning-styles", "habit-days", "power-posing", "prison-experiment", "backfire", "spot-reduction", "protein-timing", "marshmallow"] },
+  { id: "rupees", name: "Your first salary", says: "What to do with it, in order", ids: ["emergency-fund", "pay-yourself-first", "credit-card-trap", "human-capital", "insurance", "fees", "index-investing", "lifestyle-creep"] },
+  { id: "rivals", name: "Play the long game", says: "When the other side is thinking too", ids: ["prisoners-dilemma", "repeated-games", "nash", "zero-sum", "costly-signal", "concentration", "asymmetric-warfare"] },
+  { id: "calm", name: "Live with it better", says: "Old answers that still work", ids: ["dichotomy-control", "negative-visualisation", "golden-mean", "middle-way", "memento-mori", "veil-of-ignorance", "paradox-hedonism"] },
 ];
 
 /* ── what you know ──────────────────────────────────────────────────────── */
@@ -63,6 +78,10 @@ export type States = Record<string, State>;
 const mix = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
 const shuffled = <T>(list: T[], seed: string, key: (x: T) => string): T[] => [...list].sort((a, b) => mix(seed + key(a)) - mix(seed + key(b)));
 
+/** What each idea is joined to, from either end. */
+const JOINED = new Map<string, Set<string>>(IDEAS.map((i) => [i.id, new Set(i.rel)]));
+for (const i of IDEAS) for (const r of i.rel) JOINED.get(r)?.add(i.id);
+
 /** One for the day, the same all day on every device, from those not read before today. */
 export function ofTheDay(states: States, day = tzDay()): Idea {
   const old = IDEAS.filter((i) => { const r = states[i.id]?.read; return !r || tzDay(new Date(r)) === day; });
@@ -79,7 +98,8 @@ export function round(states: States, seed: string, n = 6, from: Idea[] = IDEAS,
   const rank = (i: Idea) => { const s = states[i.id], l = levelOf(s); return s?.day === day && s.right > 0 ? 4 : l === "read" ? 0 : l === "known" ? (ago(s) >= 14 ? 1 : 3) : 2; };
   return shuffled(from, seed, (i) => i.id).sort((a, b) => rank(a) - rank(b)).slice(0, n).map((idea) => {
     // Its neighbours could be argued for, so they aren't offered as wrong answers.
-    const near = new Set([idea.id, ...idea.rel, ...IDEAS.filter((i) => i.rel.includes(idea.id)).map((i) => i.id)]);
+    // With hundreds to draw from, their neighbours are left out as well.
+    const next = [...(JOINED.get(idea.id) ?? [])], near = new Set([idea.id, ...next, ...next.flatMap((x) => [...(JOINED.get(x) ?? [])])]);
     const others = shuffled(IDEAS.filter((i) => !near.has(i.id)), seed + idea.id, (i) => i.id), same = others.filter((i) => i.d === idea.d).slice(0, 2);
     const wrong = [...same, ...others.filter((i) => !same.includes(i))].slice(0, 3);
     return { idea, options: shuffled([idea, ...wrong], `${seed}?${idea.id}`, (i) => i.id) };

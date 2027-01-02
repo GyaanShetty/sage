@@ -5,13 +5,14 @@ import { FIGURES, grown, posterior, type Figure } from "@/core/ideas/figures";
 
 test("every idea is whole, and everything it points at is there", () => {
   const ids = IDEAS.map((i) => i.id);
-  assert.equal(new Set(ids).size, ids.length); assert.ok(ids.length >= 64);
-  for (const d of subjects) assert.ok(IDEAS.filter((i) => i.d === d).length >= 8, d);
+  assert.equal(new Set(ids).size, ids.length); assert.ok(ids.length >= 450);
+  for (const d of subjects) assert.ok(IDEAS.filter((i) => i.d === d).length >= 14, d);
   for (const i of IDEAS) {
     for (const k of ["name", "gist", "how", "eg", "use", "trap", "ask"] as const) assert.ok(i[k].length > (k === "name" ? 2 : 20), `${i.id}.${k}`);
     assert.ok(i.gist.length <= 120, `${i.id} says its point in ${i.gist.length}`);
     for (const r of i.rel) assert.ok(ideaBy(r) && r !== i.id, `${i.id} points at ${r}`);
     assert.ok(!i.ask.toLowerCase().includes(i.name.toLowerCase()), `${i.id} gives itself away`);
+    assert.equal(new Set(i.rel).size, i.rel.length, `${i.id} points at one twice`); for (const p of PATHS) assert.ok(!(subjects as string[]).includes(p.id));
     assert.equal(!!i.ev.ref, !!i.ev.doi, i.id); if (i.ev.doi) assert.match(i.ev.doi, /^10\.\d{4,}\/\S+$/);
     if (i.ev.grade === "disputed") assert.ok(i.ev.note, `${i.id} is disputed and doesn't say why`);
     if (i.fig) assert.ok(FIGURES[i.fig]);
